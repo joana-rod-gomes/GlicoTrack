@@ -13,6 +13,9 @@ import { medicoGuard } from './core/guards/medico.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
 import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-medico.component';
 import { MedicoPacienteDetalhesComponent } from './pages/medico/paciente-detalhes/medico-paciente-detalhes.component';
+import { RefeicoesComponent } from './pages/paciente/refeicoes/refeicoes.component';
+
+
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
