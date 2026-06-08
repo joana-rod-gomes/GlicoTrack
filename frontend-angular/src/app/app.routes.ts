@@ -15,11 +15,6 @@ import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-med
 import { MedicoPacienteDetalhesComponent } from './pages/medico/paciente-detalhes/medico-paciente-detalhes.component';
 import { MedicoPlanoRefeicoesComponent } from './pages/medico/plano-refeicoes/medico-plano-refeicoes.component';
 
-//Pacientes
-import { RefeicoesComponent } from './pages/paciente/refeicoes/refeicoes.component';
-
-
-
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent },

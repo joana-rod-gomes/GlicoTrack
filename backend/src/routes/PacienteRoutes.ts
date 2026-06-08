@@ -1,7 +1,10 @@
 import express = require('express');
+import mongoose = require('mongoose');
 const router = express.Router();
 
 const Paciente = require('../models/paciente');
+const Medico = require('../models/medico');
+const User = require('../models/user');
 const Refeicao = require('../models/refeicoes');
 const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
@@ -129,23 +132,65 @@ router.get('/:id', verifyToken, async (req, res) => {
 // Atualizar paciente
 router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) => {
   try {
-    const canAccess = await canAccessPacienteId((req as any).user, req.params.id);
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID de paciente invalido' });
+    }
+
+    let paciente = await Paciente.findOne({
+      $or: [{ _id: req.params.id }, { userId: req.params.id }]
+    });
+
+    if (!paciente) {
+      const user = await User.findOne({ _id: req.params.id, role: 'paciente' });
+
+      if (!user || (req as any).user.role !== 'admin') {
+        return res.status(404).json({
+          message: 'Paciente nao encontrado. O utilizador indicado nao possui perfil Paciente.'
+        });
+      }
+
+      paciente = new Paciente({ userId: user._id });
+    }
+
+    const canAccess = await canAccessPacienteId((req as any).user, String(paciente._id));
 
     if (!canAccess) {
       return res.status(403).json({ error: 'Sem permissao para atualizar este paciente' });
     }
 
-    const paciente = await Paciente.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
-
-    if (!paciente) {
-      return res.status(404).json({ message: 'Paciente não encontrado' });
+    if ((req as any).user.role === 'paciente') {
+      delete req.body.medicoId;
     }
 
-    res.json(paciente);
+    if (req.body.medicoId !== undefined && req.body.medicoId !== null) {
+      if (!mongoose.isValidObjectId(req.body.medicoId)) {
+        return res.status(400).json({ error: 'ID de medico invalido' });
+      }
+
+      const medico = await Medico.findOne({
+        $or: [{ _id: req.body.medicoId }, { userId: req.body.medicoId }]
+      });
+
+      if (!medico) {
+        return res.status(404).json({
+          message: 'Medico nao encontrado. Use o _id do documento Medico ou o userId associado.'
+        });
+      }
+
+      req.body.medicoId = medico._id;
+    }
+
+    Object.assign(paciente, req.body);
+    await paciente.save();
+
+    const pacienteAtualizado = await Paciente.findById(paciente._id)
+      .populate('userId')
+      .populate({
+        path: 'medicoId',
+        populate: { path: 'userId' }
+      });
+
+    res.json(pacienteAtualizado);
   } catch (error) {
     res.status(400).json({ error: (error as Error).message });
   }
