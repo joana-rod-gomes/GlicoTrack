@@ -5,3 +5,4 @@
 .profile-grid div { background: #f8fbf9; border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
 .profile-grid span { color: var(--muted); display: block; font-size: .78rem; font-weight: 800; margin-bottom: 7px; text-transform: uppercase; }
 .profile-actions { margin-top: 22px; }
+.managed-note { background: var(--primary-soft); border: 1px solid var(--border); border-radius: 8px; color: var(--primary); line-height: 1.55; margin-top: 20px; padding: 14px; }

@@ -1,30 +1,40 @@
 import { CommonModule } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoPerfilService } from '../../../core/services/medico-perfil.service';
-import { AlterarPasswordPayload } from '../../../shared/models/medico-perfil.model';
+import { PerfilMedico } from '../../../shared/models/medico-perfil.model';
 
-@Component({ selector: 'app-medico-alterar-password', imports: [CommonModule, FormsModule, RouterLink], templateUrl: './medico-alterar-password.component.html', styleUrl: './medico-alterar-password.component.css' })
-export class MedicoAlterarPasswordComponent {
+@Component({ selector: 'app-medico-alterar-password', imports: [CommonModule, RouterLink], templateUrl: './medico-alterar-password.component.html', styleUrl: './medico-alterar-password.component.css' })
+export class MedicoAlterarPasswordComponent implements OnInit {
   private readonly service = inject(MedicoPerfilService);
-  private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  modelo: AlterarPasswordPayload = { passwordAtual: '', novaPassword: '', confirmarPassword: '' };
-  saving = false; mostrarPasswords = false; error = '';
+  perfil: PerfilMedico | null = null;
+  loading = true;
+  sending = false;
+  error = '';
+  message = '';
 
-  get valido(): boolean {
-    return Boolean(this.modelo.passwordAtual && this.modelo.novaPassword.length >= 6 && this.modelo.novaPassword === this.modelo.confirmarPassword);
+  ngOnInit(): void {
+    this.service.getPerfil().pipe(finalize(() => {
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (perfil) => this.perfil = perfil,
+      error: () => this.error = 'Não foi possível carregar os dados do perfil.'
+    });
   }
 
-  guardar(): void {
-    if (!this.valido) { this.error = 'Confirme as passwords e use pelo menos 6 caracteres na nova password.'; return; }
-    this.saving = true; this.error = '';
-    this.service.alterarPassword(this.modelo).pipe(finalize(() => { this.saving = false; this.modelo = { passwordAtual: '', novaPassword: '', confirmarPassword: '' }; this.changeDetector.markForCheck(); })).subscribe({
-      next: () => this.router.navigate(['/medico/perfil']),
-      error: (requestError: HttpErrorResponse) => this.error = requestError.error?.error || 'Não foi possível alterar a password.'
+  enviarLink(): void {
+    this.sending = true;
+    this.error = '';
+    this.message = '';
+    this.service.enviarLinkAlteracaoPassword().pipe(finalize(() => {
+      this.sending = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (response) => this.message = response.message,
+      error: () => this.error = 'Não foi possível enviar o link de alteração de palavra-passe. Tente novamente.'
     });
   }
 }

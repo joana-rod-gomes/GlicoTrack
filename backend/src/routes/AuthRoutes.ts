@@ -1,4 +1,5 @@
 import express = require('express');
+import crypto = require('crypto');
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -6,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/user');
 const Paciente = require('../models/paciente');
 const Medico = require('../models/medico');
+const PasswordResetToken = require('../models/passwordResetToken');
 const { getJwtSecret } = require('../config/env');
 const { verifyToken } = require('../middleware/auth');
 
@@ -166,6 +168,37 @@ router.get('/me', verifyToken, async (req, res) => {
     res.status(401).json({
       error: 'Token invalido ou expirado'
     });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const token = String(req.body?.token || '');
+    const novaPassword = String(req.body?.novaPassword || '');
+    const confirmarPassword = String(req.body?.confirmarPassword || '');
+
+    if (!token) return res.status(400).json({ error: 'Token obrigatório' });
+    if (novaPassword.length < 6) return res.status(400).json({ error: 'A nova password deve ter pelo menos 6 caracteres' });
+    if (novaPassword !== confirmarPassword) return res.status(400).json({ error: 'As passwords não coincidem' });
+
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const resetToken = await PasswordResetToken.findOne({
+      tokenHash,
+      usedAt: { $exists: false },
+      expiresAt: { $gt: new Date() }
+    });
+    if (!resetToken) return res.status(400).json({ error: 'Link inválido ou expirado' });
+
+    const user = await User.findById(resetToken.userId);
+    if (!user) return res.status(400).json({ error: 'Link inválido ou expirado' });
+
+    user.password = await bcrypt.hash(novaPassword, 10);
+    resetToken.usedAt = new Date();
+    await Promise.all([user.save(), resetToken.save()]);
+    await PasswordResetToken.deleteMany({ userId: user._id, _id: { $ne: resetToken._id } });
+    return res.json({ message: 'Palavra-passe alterada com sucesso.' });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
   }
 });
 

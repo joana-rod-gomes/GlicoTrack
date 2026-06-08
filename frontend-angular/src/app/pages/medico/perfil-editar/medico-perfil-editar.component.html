@@ -1,8 +1,0 @@
-<section class="page-header"><span>Conta do médico</span><h1>Editar perfil</h1><p>Atualize os dados pessoais e profissionais associados à sua conta.</p></section>
-<div *ngIf="loading" class="message">A carregar perfil...</div><div *ngIf="error" class="message error">{{ error }}</div>
-<form *ngIf="!loading" class="form-card profile-form" (ngSubmit)="guardar()">
-  <label>Nome<input name="nome" [(ngModel)]="modelo.nome" required></label>
-  <label>Email<input type="email" name="email" [(ngModel)]="modelo.email" required email></label>
-  <label>Nº cédula profissional<input name="cedula" [(ngModel)]="modelo.numeroCedulaProfissional" required></label>
-  <div class="actions"><button type="submit" [disabled]="saving">{{ saving ? 'A guardar...' : 'Guardar alterações' }}</button><button type="button" class="secondary" routerLink="/medico/perfil">Cancelar</button></div>
-</form>

@@ -4,6 +4,7 @@
 </section>
 <div *ngIf="loading" class="message">A carregar perfil...</div>
 <div *ngIf="error" class="message error">{{ error }}</div>
+<div *ngIf="message" class="message">{{ message }}</div>
 <section *ngIf="perfil && !loading" class="panel profile-card">
   <div class="section-title">
     <div><span class="eyebrow">Conta profissional</span><h2>Dados do médico</h2></div>
@@ -16,5 +17,6 @@
     <div><span>Estado da conta</span><strong>{{ perfil.ativo ? 'Ativa' : 'Inativa' }}</strong></div>
     <div><span>Data de criação</span><strong>{{ perfil.createdAt ? (perfil.createdAt | date:'dd/MM/yyyy') : 'Não definido' }}</strong></div>
   </div>
-  <div class="actions profile-actions"><button type="button" [routerLink]="['/medico/perfil/editar']">Editar perfil</button><button type="button" class="secondary" [routerLink]="['/medico/perfil/alterar-password']">Alterar password</button></div>
+  <div class="managed-note">Os dados profissionais da conta são geridos pelo administrador da plataforma. Para corrigir nome, email ou cédula profissional, contacte o administrador.</div>
+  <div class="actions profile-actions"><button type="button" (click)="enviarLink()" [disabled]="sending">{{ sending ? 'A enviar link...' : 'Enviar link para alterar palavra-passe' }}</button><button type="button" class="secondary" [routerLink]="['/medico/perfil/alterar-password']">Mais informações</button></div>
 </section>

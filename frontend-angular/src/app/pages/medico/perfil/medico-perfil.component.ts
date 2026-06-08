@@ -16,7 +16,9 @@ export class MedicoPerfilComponent implements OnInit {
   private readonly changeDetector = inject(ChangeDetectorRef);
   perfil: PerfilMedico | null = null;
   loading = true;
+  sending = false;
   error = '';
+  message = '';
 
   ngOnInit(): void {
     this.service.getPerfil().pipe(finalize(() => {
@@ -25,6 +27,19 @@ export class MedicoPerfilComponent implements OnInit {
     })).subscribe({
       next: (perfil) => this.perfil = perfil,
       error: () => this.error = 'Não foi possível carregar os dados do perfil.'
+    });
+  }
+
+  enviarLink(): void {
+    this.sending = true;
+    this.error = '';
+    this.message = '';
+    this.service.enviarLinkAlteracaoPassword().pipe(finalize(() => {
+      this.sending = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (response) => this.message = response.message,
+      error: () => this.error = 'Não foi possível enviar o link de alteração de palavra-passe. Tente novamente.'
     });
   }
 }

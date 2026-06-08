@@ -1,11 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  AlterarPasswordPayload,
-  AtualizarPerfilMedicoPayload,
-  PerfilMedico
-} from '../../shared/models/medico-perfil.model';
+import { PerfilMedico } from '../../shared/models/medico-perfil.model';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -18,11 +14,7 @@ export class MedicoPerfilService {
     return this.http.get<PerfilMedico>(this.url);
   }
 
-  atualizarPerfil(payload: AtualizarPerfilMedicoPayload): Observable<PerfilMedico> {
-    return this.http.put<PerfilMedico>(this.url, payload);
-  }
-
-  alterarPassword(payload: AlterarPasswordPayload): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(`${this.url}/password`, payload);
+  enviarLinkAlteracaoPassword(): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/password-reset-link`, {});
   }
 }
