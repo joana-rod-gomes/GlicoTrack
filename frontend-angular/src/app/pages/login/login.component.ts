@@ -59,6 +59,11 @@ export class LoginComponent {
           return;
         }
 
+        if (response.user.role === 'medico') {
+          this.router.navigate(['/medico/pacientes']);
+          return;
+        }
+
         this.message = `Login efetuado, mas a área ${response.user.role} ainda não existe nesta versão Angular.`;
       },
       error: () => {

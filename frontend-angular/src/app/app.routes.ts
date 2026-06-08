@@ -9,6 +9,9 @@ import { PermissionsComponent } from './pages/admin/permissions/permissions.comp
 import { AlertsComponent } from './pages/admin/alerts/alerts.component';
 import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
 import { LogsComponent } from './pages/admin/logs/logs.component';
+import { medicoGuard } from './core/guards/medico.guard';
+import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
+import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-medico.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -26,6 +29,15 @@ export const routes: Routes = [
       { path: 'alerts', component: AlertsComponent },
       { path: 'xml-export', component: XmlExportComponent },
       { path: 'logs', component: LogsComponent }
+    ]
+  },
+  {
+    path: 'medico',
+    component: MedicoLayoutComponent,
+    canActivate: [authGuard, medicoGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'pacientes' },
+      { path: 'pacientes', component: PacientesMedicoComponent }
     ]
   },
   { path: '**', redirectTo: 'login' }
