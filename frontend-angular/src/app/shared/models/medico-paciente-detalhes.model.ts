@@ -1,0 +1,50 @@
+import { MedicoPaciente } from './medico-paciente.model';
+
+export interface MedicoPacienteDetalhes extends MedicoPaciente {
+  medicoResponsavel: string;
+  estado: 'Com alertas ativos' | 'Sem alertas ativos';
+}
+
+export interface ResumoPaciente {
+  refeicoesRegistadas: number;
+  administracoesInsulina: number;
+  atividadesFisicas: number;
+  alertasAtivos: number;
+}
+
+export type GravidadeAlerta = 'Baixo' | 'Moderado' | 'Crítico';
+
+export interface AlertaPaciente {
+  id: string;
+  tipo: string;
+  descricao: string;
+  data: string;
+  gravidade: GravidadeAlerta;
+}
+
+export interface RefeicaoPaciente {
+  id: string;
+  dataHora: string;
+  tipo: string;
+  hidratosCarbono: number;
+  acucares: number;
+  avaliacao: 'Adequada' | 'Moderada' | 'Não adequada';
+}
+
+export interface InsulinaPaciente {
+  id: string;
+  dataHora: string;
+  tipo: string;
+  dose: number;
+  associadaRefeicao: string;
+  observacoes: string;
+}
+
+export interface AtividadePaciente {
+  id: string;
+  dataHora: string;
+  tipo: string;
+  duracaoMinutos: number;
+  intensidade: string;
+  caloriasEstimadas: number;
+}

@@ -1,0 +1,143 @@
+<section class="page-header detail-header">
+  <div>
+    <span>Acompanhamento clínico</span>
+    <h1>Detalhes do paciente</h1>
+    <p>Consulte a informação clínica registada pelo paciente e acompanhe a sua evolução.</p>
+  </div>
+  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
+</section>
+
+<div *ngIf="loading" class="panel state-panel">A carregar detalhes do paciente...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<section *ngIf="notFound && !loading" class="panel state-panel">
+  <h2>Paciente não encontrado</h2>
+  <p class="muted">O paciente indicado não existe ou não está associado ao seu acompanhamento.</p>
+  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
+</section>
+
+<ng-container *ngIf="paciente && !loading && !error">
+  <div *ngIf="message" class="message">{{ message }}</div>
+
+  <section class="panel detail-section patient-card">
+    <div class="patient-identity">
+      <div>
+        <span class="eyebrow">Identificação do paciente</span>
+        <h2>{{ paciente.nome }}</h2>
+        <p>{{ paciente.email }}</p>
+      </div>
+      <span class="badge" [class.ok]="paciente.alertasAtivos === 0" [class.fail]="paciente.alertasAtivos > 0">
+        {{ paciente.estado }}
+      </span>
+    </div>
+
+    <div class="identity-grid">
+      <div class="identity-item"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></div>
+      <div class="identity-item"><span>Data de nascimento</span><strong>{{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</strong></div>
+      <div class="identity-item"><span>Tipo de diabetes</span><strong>{{ paciente.tipoDiabetes }}</strong></div>
+      <div class="identity-item"><span>Médico responsável</span><strong>{{ paciente.medicoResponsavel }}</strong></div>
+    </div>
+  </section>
+
+  <section class="metrics">
+    <article class="metric"><span>Refeições registadas</span><strong>{{ resumo.refeicoesRegistadas }}</strong></article>
+    <article class="metric"><span>Administrações de insulina</span><strong>{{ resumo.administracoesInsulina }}</strong></article>
+    <article class="metric"><span>Atividades físicas</span><strong>{{ resumo.atividadesFisicas }}</strong></article>
+    <article class="metric"><span>Alertas ativos</span><strong>{{ resumo.alertasAtivos }}</strong></article>
+  </section>
+
+  <section class="panel detail-section">
+    <div class="section-title">
+      <div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div>
+    </div>
+
+    <div *ngIf="alertas.length === 0" class="message">Sem alertas ativos.</div>
+    <div *ngIf="alertas.length > 0" class="alert-list">
+      <article *ngFor="let alerta of alertas" class="alert-item">
+        <div class="alert-copy">
+          <strong>{{ alerta.tipo }}</strong>
+          <p>{{ alerta.descricao }}</p>
+          <span>{{ alerta.data | date:'dd/MM/yyyy' }}</span>
+        </div>
+        <span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel detail-section">
+    <div class="section-title">
+      <div><span class="eyebrow">Registos clínicos</span><h2>Histórico recente</h2></div>
+    </div>
+
+    <div class="history-tabs" role="tablist" aria-label="Histórico recente">
+      <button type="button" class="secondary" [class.active]="activeTab === 'refeicoes'" (click)="activeTab = 'refeicoes'">Refeições</button>
+      <button type="button" class="secondary" [class.active]="activeTab === 'insulina'" (click)="activeTab = 'insulina'">Insulina</button>
+      <button type="button" class="secondary" [class.active]="activeTab === 'atividades'" (click)="activeTab = 'atividades'">Atividade física</button>
+    </div>
+
+    <ng-container *ngIf="activeTab === 'refeicoes'">
+      <div *ngIf="refeicoes.length === 0" class="message">Ainda não existem refeições registadas.</div>
+      <div *ngIf="refeicoes.length > 0" class="table-wrap">
+        <table>
+          <thead><tr><th>Data/hora</th><th>Tipo de refeição</th><th>Hidratos de carbono</th><th>Açúcares</th><th>Avaliação</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let refeicao of refeicoes">
+              <td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ refeicao.tipo }}</td>
+              <td>{{ refeicao.hidratosCarbono }} g</td>
+              <td>{{ refeicao.acucares }} g</td>
+              <td><span class="badge" [ngClass]="avaliacaoClass(refeicao.avaliacao)">{{ refeicao.avaliacao }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="activeTab === 'insulina'">
+      <div *ngIf="insulina.length === 0" class="message">Ainda não existem administrações de insulina registadas.</div>
+      <div *ngIf="insulina.length > 0" class="table-wrap">
+        <table>
+          <thead><tr><th>Data/hora</th><th>Tipo de insulina</th><th>Dose</th><th>Associada a refeição</th><th>Observações</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let registo of insulina">
+              <td>{{ registo.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ registo.tipo }}</td>
+              <td>{{ registo.dose }} unidades</td>
+              <td>{{ registo.associadaRefeicao }}</td>
+              <td>{{ registo.observacoes }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="activeTab === 'atividades'">
+      <div *ngIf="atividades.length === 0" class="message">Ainda não existem atividades físicas registadas.</div>
+      <div *ngIf="atividades.length > 0" class="table-wrap">
+        <table>
+          <thead><tr><th>Data/hora</th><th>Tipo de atividade</th><th>Duração</th><th>Intensidade</th><th>Calorias estimadas</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let atividade of atividades">
+              <td>{{ atividade.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ atividade.tipo }}</td>
+              <td>{{ atividade.duracaoMinutos }} min</td>
+              <td>{{ atividade.intensidade }}</td>
+              <td>{{ atividade.caloriasEstimadas }} kcal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </section>
+
+  <section class="panel detail-section">
+    <div class="section-title">
+      <div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div>
+    </div>
+    <div class="clinical-actions">
+      <button type="button" (click)="exportarDadosXML()">Exportar dados em XML</button>
+      <button type="button" class="secondary" (click)="verPlanoRefeicoes()">Ver plano de refeições</button>
+      <button type="button" class="secondary" (click)="criarRecomendacaoClinica()">Criar recomendação clínica</button>
+    </div>
+  </section>
+</ng-container>

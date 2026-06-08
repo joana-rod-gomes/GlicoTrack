@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 
 @Component({
   selector: 'app-pacientes-medico',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <section class="page-header">
       <span>Acompanhamento clínico</span>
@@ -19,8 +20,6 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
       <article class="metric"><span>Pacientes com alertas ativos</span><strong>{{ loading ? '...' : pacientesComAlertas }}</strong></article>
       <article class="metric"><span>Último registo recebido</span><strong>{{ loading ? '...' : (ultimoRegisto | date:'dd/MM/yyyy') || 'Não disponível' }}</strong></article>
     </section>
-
-    <div *ngIf="detailMessage" class="message">{{ detailMessage }}</div>
 
     <section class="panel">
       <div class="section-title">
@@ -46,7 +45,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
                   {{ paciente.alertasAtivos === 0 ? 'Sem alertas ativos' : paciente.alertasAtivos + ' alerta(s) ativo(s)' }}
                 </span>
               </td>
-              <td><button type="button" class="secondary" (click)="verDetalhes(paciente)">Ver detalhes</button></td>
+              <td><button type="button" class="secondary" [routerLink]="['/medico/pacientes', paciente.id]">Ver detalhes</button></td>
             </tr>
           </tbody>
         </table>
@@ -60,7 +59,6 @@ export class PacientesMedicoComponent implements OnInit {
   pacientes: MedicoPaciente[] = [];
   loading = true;
   error = '';
-  detailMessage = '';
 
   get pacientesComAlertas(): number {
     return this.pacientes.filter((paciente) => paciente.alertasAtivos > 0).length;
@@ -107,9 +105,5 @@ export class PacientesMedicoComponent implements OnInit {
 
     if (aindaNaoFezAnos) idade--;
     return `${idade} anos`;
-  }
-
-  verDetalhes(paciente: MedicoPaciente): void {
-    this.detailMessage = `A página de detalhes de ${paciente.nome} ficará disponível numa próxima versão.`;
   }
 }

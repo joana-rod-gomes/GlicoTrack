@@ -12,6 +12,7 @@ import { LogsComponent } from './pages/admin/logs/logs.component';
 import { medicoGuard } from './core/guards/medico.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
 import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-medico.component';
+import { MedicoPacienteDetalhesComponent } from './pages/medico/paciente-detalhes/medico-paciente-detalhes.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -37,7 +38,8 @@ export const routes: Routes = [
     canActivate: [authGuard, medicoGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'pacientes' },
-      { path: 'pacientes', component: PacientesMedicoComponent }
+      { path: 'pacientes', component: PacientesMedicoComponent },
+      { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]
   },
   { path: '**', redirectTo: 'login' }
