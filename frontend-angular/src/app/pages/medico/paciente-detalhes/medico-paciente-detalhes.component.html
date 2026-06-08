@@ -136,7 +136,7 @@
     </div>
     <div class="clinical-actions">
       <button type="button" (click)="exportarDadosXML()">Exportar dados em XML</button>
-      <button type="button" class="secondary" (click)="verPlanoRefeicoes()">Ver plano de refeições</button>
+      <button type="button" class="secondary" [routerLink]="['/medico/pacientes', paciente.id, 'plano-refeicoes']">Ver plano de refeições</button>
       <button type="button" class="secondary" (click)="criarRecomendacaoClinica()">Criar recomendação clínica</button>
     </div>
   </section>

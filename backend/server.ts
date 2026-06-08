@@ -30,11 +30,6 @@ app.use('/api/users', userRoutes);
 const exportRoutes = require('./src/routes/ExportRoutes');
 app.use('/api/export', exportRoutes);
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
-
 const pacienteRoutes = require('./src/routes/PacienteRoutes');
 app.use('/api/pacientes', pacienteRoutes);
 
@@ -49,6 +44,9 @@ app.use('/api/medicoAtividades', medicoAtividadeRoutes);
 
 const medicoRoutes = require('./src/routes/MedicoRoutes');
 app.use('/api/medicos', medicoRoutes);
+
+const medicoPacienteRoutes = require('./src/routes/MedicoPacienteRoutes');
+app.use('/api/medico/pacientes', medicoPacienteRoutes);
 
 
 const refeicaoRoutes = require('./src/routes/RefeicaoRoutes');
@@ -69,3 +67,8 @@ app.use('/api/avaliacoes', avaliacaoNutricionalRoutes);
 
 const planoRefeicoesRoutes = require('./src/routes/PlanoRefeicoesRoutes');
 app.use('/api/planos-refeicoes', planoRefeicoesRoutes);
+
+// Start server only after every route has been registered.
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});

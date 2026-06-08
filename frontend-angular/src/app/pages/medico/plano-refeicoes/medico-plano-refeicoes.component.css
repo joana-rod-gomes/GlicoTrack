@@ -1,0 +1,119 @@
+.nutrition-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+}
+
+.nutrition-header p,
+.patient-summary p {
+  margin-bottom: 0;
+}
+
+.nutrition-section {
+  margin-bottom: 22px;
+}
+
+.state-panel {
+  color: var(--muted);
+  padding: 24px;
+}
+
+.patient-summary h2 {
+  margin: 8px 0;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-top: 18px;
+}
+
+.summary-item {
+  background: #f8fbf9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+}
+
+.summary-item.objective {
+  grid-column: span 2;
+}
+
+.summary-item span,
+.observation-item span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.assessment-moderate {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.foods-cell {
+  min-width: 250px;
+}
+
+.observation-form {
+  align-items: flex-end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr auto;
+  margin-bottom: 18px;
+}
+
+.observation-form textarea {
+  background: #ffffff;
+  color: var(--text);
+  min-height: 110px;
+}
+
+.observation-list {
+  display: grid;
+  gap: 12px;
+}
+
+.observation-item {
+  background: #f8fbf9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.observation-item p {
+  margin: 0 0 8px;
+}
+
+.recommendation-list {
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .nutrition-header,
+  .observation-form {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .nutrition-header {
+    flex-direction: column;
+  }
+
+  .summary-item.objective {
+    grid-column: auto;
+  }
+}

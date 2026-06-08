@@ -1,0 +1,123 @@
+<section class="page-header nutrition-header">
+  <div>
+    <span>Acompanhamento nutricional</span>
+    <h1>Plano de refeições do paciente</h1>
+    <p>Consulte e avalie o plano de refeições associado ao acompanhamento clínico do paciente.</p>
+  </div>
+  <button type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar aos detalhes</button>
+</section>
+
+<div *ngIf="loading" class="panel state-panel">A carregar plano de refeições...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<section *ngIf="patientNotFound && !loading" class="panel state-panel">
+  <h2>Paciente não encontrado</h2>
+  <p class="muted">O paciente indicado não existe ou não está associado ao seu acompanhamento.</p>
+  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
+</section>
+
+<ng-container *ngIf="paciente && !loading && !error">
+  <div *ngIf="message" class="message">{{ message }}</div>
+
+  <section class="panel nutrition-section patient-summary">
+    <div>
+      <span class="eyebrow">Paciente</span>
+      <h2>{{ paciente.nome }}</h2>
+      <p class="muted">{{ paciente.email }}</p>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-item"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></div>
+      <div class="summary-item"><span>Tipo de diabetes</span><strong>{{ paciente.tipoDiabetes }}</strong></div>
+      <div class="summary-item objective"><span>Objetivo principal</span><strong>{{ plano?.objetivoPrincipal || 'Não definido' }}</strong></div>
+      <div class="summary-item">
+        <span>Estado do plano</span>
+        <strong *ngIf="plano"><span class="badge" [ngClass]="estadoClass(plano.estadoPlano)">{{ plano.estadoPlano }}</span></strong>
+        <strong *ngIf="!plano">Sem plano</strong>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="!plano" class="panel state-panel">
+    <h2>Plano de refeições inexistente</h2>
+    <p class="muted">Este paciente ainda não tem plano de refeições associado.</p>
+    <button type="button" (click)="criarNovoPlano()">Criar novo plano</button>
+  </section>
+
+  <ng-container *ngIf="plano">
+    <section *ngIf="resumo" class="metrics">
+      <article class="metric"><span>Calorias diárias médias</span><strong>{{ resumo.caloriasDiariasMedias }} kcal</strong></article>
+      <article class="metric"><span>Hidratos de carbono médios</span><strong>{{ resumo.hidratosCarbonoMedios }} g</strong></article>
+      <article class="metric"><span>Açúcares médios</span><strong>{{ resumo.acucaresMedios }} g</strong></article>
+      <article class="metric">
+        <span>Avaliação global</span>
+        <strong><span class="badge" [ngClass]="avaliacaoClass(resumo.avaliacaoGlobal)">{{ resumo.avaliacaoGlobal }}</span></strong>
+      </article>
+    </section>
+
+    <section class="panel nutrition-section">
+      <div class="section-title">
+        <div><span class="eyebrow">Organização alimentar</span><h2>Plano semanal</h2></div>
+      </div>
+
+      <div *ngIf="plano.refeicoes.length === 0" class="message">Ainda não existem refeições planeadas.</div>
+      <div *ngIf="plano.refeicoes.length > 0" class="table-wrap">
+        <table>
+          <thead><tr><th>Dia</th><th>Tipo de refeição</th><th>Alimentos</th><th>Calorias</th><th>Hidratos de carbono</th><th>Açúcares</th><th>Avaliação</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let refeicao of plano.refeicoes">
+              <td><strong>{{ refeicao.dia }}</strong></td>
+              <td>{{ refeicao.tipoRefeicao }}</td>
+              <td class="foods-cell">{{ refeicao.alimentos.join(', ') }}</td>
+              <td>{{ refeicao.calorias }} kcal</td>
+              <td>{{ refeicao.hidratosCarbono }} g</td>
+              <td>{{ refeicao.acucares }} g</td>
+              <td><span class="badge" [ngClass]="avaliacaoClass(refeicao.avaliacao)">{{ refeicao.avaliacao }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel nutrition-section">
+      <div class="section-title">
+        <div><span class="eyebrow">Acompanhamento clínico</span><h2>Observações clínicas</h2></div>
+      </div>
+
+      <div class="observation-form">
+        <textarea [(ngModel)]="novaObservacao" placeholder="Registe uma observação sobre a adequação e evolução do plano alimentar."></textarea>
+        <button type="button" (click)="guardarObservacao()" [disabled]="savingObservation">
+          {{ savingObservation ? 'A guardar...' : 'Guardar observação' }}
+        </button>
+      </div>
+
+      <div *ngIf="observacoes.length === 0" class="message">Ainda não existem observações clínicas registadas.</div>
+      <div *ngIf="observacoes.length > 0" class="observation-list">
+        <article *ngFor="let observacao of observacoes" class="observation-item">
+          <p>{{ observacao.texto }}</p>
+          <span>{{ observacao.data | date:'dd/MM/yyyy' }}</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel nutrition-section">
+      <div class="section-title">
+        <div><span class="eyebrow">Apoio ao controlo glicémico</span><h2>Recomendações alimentares</h2></div>
+      </div>
+      <ul class="recommendation-list">
+        <li *ngFor="let recomendacao of plano.recomendacoes">{{ recomendacao }}</li>
+      </ul>
+    </section>
+
+    <section class="panel nutrition-section">
+      <div class="section-title">
+        <div><span class="eyebrow">Gestão do plano</span><h2>Ações do médico</h2></div>
+      </div>
+      <div class="plan-actions">
+        <button type="button" (click)="editarPlano()">Editar plano</button>
+        <button type="button" class="secondary" (click)="criarNovoPlano()">Criar novo plano</button>
+        <button type="button" class="secondary" (click)="exportarPlanoXML()">Exportar plano em XML</button>
+        <button type="button" class="secondary" (click)="arquivarPlano()">Arquivar plano</button>
+      </div>
+    </section>
+  </ng-container>
+</ng-container>

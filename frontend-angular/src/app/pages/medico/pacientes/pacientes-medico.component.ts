@@ -29,7 +29,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 
       <div *ngIf="loading" class="message">A carregar pacientes...</div>
       <div *ngIf="error && !loading" class="message error">{{ error }}</div>
-      <div *ngIf="!loading && !error && pacientes.length === 0" class="message">Ainda não existem pacientes associados ao seu acompanhamento.</div>
+      <div *ngIf="!loading && !error && pacientes.length === 0" class="message">Ainda não existem pacientes associados a este médico.</div>
 
       <div *ngIf="!loading && !error && pacientes.length > 0" class="table-wrap">
         <table>

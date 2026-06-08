@@ -1,0 +1,439 @@
+import express = require('express');
+import path = require('path');
+
+const router = express.Router();
+
+const Paciente = require('../models/paciente');
+const Refeicao = require('../models/refeicoes');
+const InsulinaAdministracao = require('../models/insulinaAdministracao');
+const AtividadeFisica = require('../models/atividadeFisica');
+const Alerta = require('../models/alerta');
+const PlanoRefeicoes = require('../models/planoRefeicoes');
+const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
+
+const {
+  verifyTokenByRole,
+  canAccessPacienteId,
+  getMedicoForUser
+} = require('../middleware/auth');
+const { buildPatientReportXml } = require('../xml/patientReportXml');
+const { validateXmlAgainstPatientReportXsd } = require('../xml/validateXml');
+
+const requireMedico = verifyTokenByRole(['medico']);
+
+const label = (value: string | undefined) => {
+  if (!value) return 'Não registado';
+
+  return value
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+};
+
+const avaliacaoLabel = (classificacao?: string) => {
+  if (classificacao === 'verde') return 'Adequada';
+  if (classificacao === 'vermelho') return 'Não adequada';
+  if (classificacao === 'amarelo') return 'Moderada';
+  return 'Não avaliada';
+};
+
+const gravidadeLabel = (gravidade?: string) => {
+  if (gravidade === 'alta') return 'Crítico';
+  if (gravidade === 'media') return 'Moderado';
+  return 'Baixo';
+};
+
+const estadoPlanoLabel = (estado?: string) => {
+  if (estado === 'ativo') return 'Ativo';
+  if (estado === 'avaliado') return 'Avaliado';
+  if (estado === 'arquivado') return 'Arquivado';
+  return 'Rascunho';
+};
+
+const avaliacaoPlanoLabel = (avaliacao?: string) => {
+  if (avaliacao === 'adequado') return 'Adequado';
+  if (avaliacao === 'nao_adequado') return 'Não adequado';
+  if (avaliacao === 'moderado') return 'Moderado';
+  return 'Não avaliado';
+};
+
+const getPaciente = async (pacienteId: string, user: any) => {
+  const canAccess = await canAccessPacienteId(user, pacienteId);
+
+  if (!canAccess) return null;
+
+  return Paciente.findById(pacienteId)
+    .populate('userId')
+    .populate({
+      path: 'medicoId',
+      populate: { path: 'userId' }
+    });
+};
+
+const getLatestRecordDate = async (pacienteId: string) => {
+  const records = await Promise.all([
+    Refeicao.findOne({ pacienteId }).sort({ dataHora: -1 }).select('dataHora'),
+    InsulinaAdministracao.findOne({ pacienteId }).sort({ dataHora: -1 }).select('dataHora'),
+    AtividadeFisica.findOne({ pacienteId }).sort({ dataHora: -1 }).select('dataHora')
+  ]);
+
+  return records
+    .map((record: any) => record?.dataHora)
+    .filter(Boolean)
+    .sort((a: Date, b: Date) => b.getTime() - a.getTime())[0];
+};
+
+const mapPaciente = async (paciente: any) => {
+  const alertasAtivos = await Alerta.countDocuments({ pacienteId: paciente._id, visualizado: false });
+  const ultimoRegisto = await getLatestRecordDate(String(paciente._id));
+  const user = paciente.userId || {};
+  const medicoUser = paciente.medicoId?.userId || {};
+
+  return {
+    id: String(paciente._id),
+    nome: user.name || 'Nome não disponível',
+    email: user.email || 'Email não disponível',
+    tipoDiabetes: 'Não registado',
+    dataNascimento: paciente.dataNascimento,
+    alertasAtivos,
+    ultimoRegisto,
+    medicoResponsavel: medicoUser.name || 'Não atribuído',
+    estado: alertasAtivos > 0 ? 'Com alertas ativos' : 'Sem alertas ativos'
+  };
+};
+
+const getPlanoAtual = (pacienteId: string) => {
+  return PlanoRefeicoes.findOne({ pacienteId })
+    .sort({ dataInicio: -1 })
+    .populate({
+      path: 'refeicoesPlaneadas',
+      populate: { path: 'alimentos.alimentoId' }
+    });
+};
+
+const parseObservacoes = (value?: string) => {
+  if (!value?.trim()) return [];
+
+  return value.split('\n').filter(Boolean).map((line, index) => {
+    const match = line.match(/^\[(.+?)\]\s(.*)$/);
+    return {
+      id: `observacao-${index}`,
+      texto: match?.[2] || line,
+      data: match?.[1] || ''
+    };
+  });
+};
+
+const escapeXml = (value: any) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;');
+
+router.get('/', requireMedico, async (req, res) => {
+  try {
+    const medico = await getMedicoForUser((req as any).user.id);
+
+    if (!medico) {
+      return res.status(404).json({ error: 'Medico nao associado ao utilizador' });
+    }
+
+    const pacientes = await Paciente.find({ medicoId: medico._id })
+      .populate('userId')
+      .populate({
+        path: 'medicoId',
+        populate: { path: 'userId' }
+      });
+
+    return res.json(await Promise.all(pacientes.map(mapPaciente)));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/resumo', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const [refeicoesRegistadas, administracoesInsulina, atividadesFisicas, alertasAtivos] = await Promise.all([
+      Refeicao.countDocuments({ pacienteId: req.params.id }),
+      InsulinaAdministracao.countDocuments({ pacienteId: req.params.id }),
+      AtividadeFisica.countDocuments({ pacienteId: req.params.id }),
+      Alerta.countDocuments({ pacienteId: req.params.id, visualizado: false })
+    ]);
+
+    return res.json({ refeicoesRegistadas, administracoesInsulina, atividadesFisicas, alertasAtivos });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/alertas', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const alertas = await Alerta.find({ pacienteId: req.params.id, visualizado: false }).sort({ dataHora: -1 });
+    return res.json(alertas.map((alerta: any) => ({
+      id: String(alerta._id),
+      tipo: label(alerta.tipoAlerta),
+      descricao: alerta.mensagem,
+      data: alerta.dataHora,
+      gravidade: gravidadeLabel(alerta.gravidade)
+    })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/refeicoes', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const [refeicoes, avaliacoes] = await Promise.all([
+      Refeicao.find({ pacienteId: req.params.id }).sort({ dataHora: -1 }),
+      AvaliacaoNutricional.find({ pacienteId: req.params.id }).sort({ dataHora: -1 })
+    ]);
+    const avaliacaoPorRefeicao = new Map<string, string>(
+      avaliacoes.map((item: any) => [String(item.refeicaoId), String(item.classificacao)])
+    );
+
+    return res.json(refeicoes.map((refeicao: any) => ({
+      id: String(refeicao._id),
+      dataHora: refeicao.dataHora,
+      tipo: label(refeicao.tipoRefeicao),
+      hidratosCarbono: refeicao.totalHidratosCarbono || 0,
+      acucares: refeicao.totalAcucares || 0,
+      avaliacao: avaliacaoLabel(avaliacaoPorRefeicao.get(String(refeicao._id)))
+    })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/insulina', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const registos = await InsulinaAdministracao.find({ pacienteId: req.params.id }).sort({ dataHora: -1 });
+    return res.json(registos.map((registo: any) => ({
+      id: String(registo._id),
+      dataHora: registo.dataHora,
+      tipo: label(registo.tipoInsulina),
+      dose: registo.dose,
+      associadaRefeicao: registo.associadaARefeicao ? 'Sim' : 'Não',
+      observacoes: registo.observacoes || ''
+    })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/atividades', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const atividades = await AtividadeFisica.find({ pacienteId: req.params.id }).sort({ dataHora: -1 });
+    return res.json(atividades.map((atividade: any) => ({
+      id: String(atividade._id),
+      dataHora: atividade.dataHora,
+      tipo: atividade.tipoAtividade,
+      duracaoMinutos: atividade.duracaoMinutos,
+      intensidade: label(atividade.intensidade),
+      caloriasEstimadas: atividade.caloriasEstimadas || 0
+    })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/plano-refeicoes/resumo', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const plano = await getPlanoAtual(req.params.id);
+    if (!plano) return res.json(null);
+
+    const refeicoes = plano.refeicoesPlaneadas || [];
+    const totaisPorDia = new Map<string, { calorias: number; hidratos: number; acucares: number }>();
+
+    refeicoes.forEach((refeicao: any, index: number) => {
+      const dia = refeicao.dataHora
+        ? new Date(refeicao.dataHora).toISOString().slice(0, 10)
+        : `sem-data-${index}`;
+      const total = totaisPorDia.get(dia) || { calorias: 0, hidratos: 0, acucares: 0 };
+      total.calorias += refeicao.totalCalorias || 0;
+      total.hidratos += refeicao.totalHidratosCarbono || 0;
+      total.acucares += refeicao.totalAcucares || 0;
+      totaisPorDia.set(dia, total);
+    });
+
+    const totais = [...totaisPorDia.values()];
+    const divisor = totais.length || 1;
+    return res.json({
+      caloriasDiariasMedias: Math.round(totais.reduce((sum, item) => sum + item.calorias, 0) / divisor),
+      hidratosCarbonoMedios: Math.round(totais.reduce((sum, item) => sum + item.hidratos, 0) / divisor),
+      acucaresMedios: Math.round(totais.reduce((sum, item) => sum + item.acucares, 0) / divisor),
+      avaliacaoGlobal: avaliacaoPlanoLabel(plano.avaliacaoGlobal)
+    });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/plano-refeicoes/observacoes', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const plano = await getPlanoAtual(req.params.id);
+    return res.json(parseObservacoes(plano?.observacoes));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.post('/:id/plano-refeicoes/observacoes', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const observacao = String(req.body?.observacao || '').trim().replace(/\r?\n/g, ' ');
+    if (!observacao) return res.status(400).json({ error: 'Observacao obrigatoria' });
+
+    const plano = await getPlanoAtual(req.params.id);
+    if (!plano) return res.status(404).json({ error: 'Plano de refeicoes nao encontrado' });
+
+    const data = new Date().toISOString();
+    plano.observacoes = `${plano.observacoes ? `${plano.observacoes}\n` : ''}[${data}] ${observacao}`;
+    await plano.save();
+
+    return res.status(201).json({ id: `observacao-${Date.now()}`, texto: observacao, data });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/plano-refeicoes/export/xml', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const plano = await getPlanoAtual(req.params.id);
+    if (!plano) return res.status(404).json({ error: 'Plano de refeicoes nao encontrado' });
+
+    const refeicoesXml = (plano.refeicoesPlaneadas || []).map((refeicao: any) => [
+      '  <refeicao>',
+      `    <id>${escapeXml(refeicao._id)}</id>`,
+      `    <tipo>${escapeXml(refeicao.tipoRefeicao)}</tipo>`,
+      `    <calorias>${escapeXml(refeicao.totalCalorias)}</calorias>`,
+      `    <hidratosCarbono>${escapeXml(refeicao.totalHidratosCarbono)}</hidratosCarbono>`,
+      `    <acucares>${escapeXml(refeicao.totalAcucares)}</acucares>`,
+      '  </refeicao>'
+    ].join('\n')).join('\n');
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      `<planoRefeicoes id="${escapeXml(plano._id)}" pacienteId="${escapeXml(req.params.id)}">`,
+      `  <nome>${escapeXml(plano.nomePlano)}</nome>`,
+      `  <estado>${escapeXml(plano.estado)}</estado>`,
+      `  <avaliacaoGlobal>${escapeXml(plano.avaliacaoGlobal)}</avaliacaoGlobal>`,
+      refeicoesXml,
+      '</planoRefeicoes>'
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="plano-refeicoes-${req.params.id}.xml"`);
+    return res.send(xml);
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/plano-refeicoes', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const plano = await getPlanoAtual(req.params.id);
+    if (!plano) return res.json(null);
+
+    const avaliacoes = await AvaliacaoNutricional.find({
+      pacienteId: req.params.id,
+      refeicaoId: { $in: plano.refeicoesPlaneadas.map((item: any) => item._id) }
+    });
+    const avaliacaoPorRefeicao = new Map<string, string>(
+      avaliacoes.map((item: any) => [String(item.refeicaoId), String(item.classificacao)])
+    );
+
+    return res.json({
+      pacienteId: req.params.id,
+      objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : plano.nomePlano,
+      estadoPlano: estadoPlanoLabel(plano.estado),
+      recomendacoes: avaliacoes.map((item: any) => item.sugestao).filter(Boolean),
+      refeicoes: plano.refeicoesPlaneadas.map((refeicao: any) => ({
+        id: String(refeicao._id),
+        dia: refeicao.dataHora ? new Intl.DateTimeFormat('pt-PT', { weekday: 'long' }).format(refeicao.dataHora) : 'Sem data',
+        tipoRefeicao: label(refeicao.tipoRefeicao),
+        alimentos: (refeicao.alimentos || []).map((item: any) => item.alimentoId?.nome).filter(Boolean),
+        calorias: refeicao.totalCalorias || 0,
+        hidratosCarbono: refeicao.totalHidratosCarbono || 0,
+        acucares: refeicao.totalAcucares || 0,
+        avaliacao: avaliacaoPlanoLabel(
+          avaliacaoPorRefeicao.get(String(refeicao._id)) === 'verde'
+            ? 'adequado'
+            : avaliacaoPorRefeicao.get(String(refeicao._id)) === 'vermelho'
+              ? 'nao_adequado'
+              : avaliacaoPorRefeicao.get(String(refeicao._id)) === 'amarelo'
+                ? 'moderado'
+                : undefined
+        )
+      }))
+    });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/export/xml', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const [refeicoes, insulinas, atividades, alertas, planosRefeicoes, avaliacoesNutricionais] = await Promise.all([
+      Refeicao.find({ pacienteId: req.params.id }).populate('alimentos.alimentoId').sort({ dataHora: -1 }),
+      InsulinaAdministracao.find({ pacienteId: req.params.id }).sort({ dataHora: -1 }),
+      AtividadeFisica.find({ pacienteId: req.params.id }).sort({ dataHora: -1 }),
+      Alerta.find({ pacienteId: req.params.id }).sort({ dataHora: -1 }),
+      PlanoRefeicoes.find({ pacienteId: req.params.id }).populate('criadoPor').populate('refeicoesPlaneadas').sort({ dataInicio: -1 }),
+      AvaliacaoNutricional.find({ pacienteId: req.params.id }).populate('refeicaoId').sort({ dataHora: -1 })
+    ]);
+    const xml = buildPatientReportXml({ paciente, refeicoes, insulinas, atividades, alertas, planosRefeicoes, avaliacoesNutricionais });
+    const validation = validateXmlAgainstPatientReportXsd(xml, path.resolve(__dirname, '../xsd/patient-report.xsd'));
+
+    if (!validation.valid) return res.status(500).json({ error: 'XML gerado nao e valido contra o XSD', details: validation.errors });
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="patient-report-${req.params.id}.xml"`);
+    return res.send(xml);
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+    return res.json(await mapPaciente(paciente));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+module.exports = router;

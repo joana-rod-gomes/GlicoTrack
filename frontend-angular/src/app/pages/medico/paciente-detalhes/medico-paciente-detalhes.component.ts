@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -81,7 +82,12 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
         this.insulina = data.insulina;
         this.atividades = data.atividades;
       },
-      error: () => {
+      error: (requestError: HttpErrorResponse) => {
+        if (requestError.status === 404) {
+          this.notFound = true;
+          return;
+        }
+
         this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
       }
     });
@@ -136,10 +142,6 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
         this.changeDetector.markForCheck();
       }
     });
-  }
-
-  verPlanoRefeicoes(): void {
-    this.message = 'A consulta do plano de refeições ficará disponível numa próxima versão.';
   }
 
   criarRecomendacaoClinica(): void {

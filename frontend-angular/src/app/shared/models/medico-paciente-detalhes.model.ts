@@ -28,7 +28,7 @@ export interface RefeicaoPaciente {
   tipo: string;
   hidratosCarbono: number;
   acucares: number;
-  avaliacao: 'Adequada' | 'Moderada' | 'Não adequada';
+  avaliacao: 'Adequada' | 'Moderada' | 'Não adequada' | 'Não avaliada';
 }
 
 export interface InsulinaPaciente {
