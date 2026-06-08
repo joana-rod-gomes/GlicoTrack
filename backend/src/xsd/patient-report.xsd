@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="patientReport">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="paciente">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="id" type="xs:string"/>
+              <xs:element name="dataNascimento" type="xs:string"/>
+              <xs:element name="medicoId" type="xs:string"/>
+              <xs:element name="peso" type="xs:string"/>
+              <xs:element name="altura" type="xs:string"/>
+              <xs:element name="objetivoPrincipal" type="xs:string"/>
+              <xs:element name="tomaInsulinaRegularmente" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="utilizador">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="id" type="xs:string"/>
+              <xs:element name="name" type="xs:string"/>
+              <xs:element name="email" type="xs:string"/>
+              <xs:element name="role" type="xs:string"/>
+              <xs:element name="ativo" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="refeicoes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="refeicao" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="tipoRefeicao" type="xs:string"/>
+                    <xs:element name="dataHora" type="xs:string"/>
+                    <xs:element name="glicemiaAntesRefeicao" type="xs:string"/>
+                    <xs:element name="totalCalorias" type="xs:string"/>
+                    <xs:element name="totalHidratosCarbono" type="xs:string"/>
+                    <xs:element name="observacoes" type="xs:string"/>
+                    <xs:element name="alimentos">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="alimento" minOccurs="0" maxOccurs="unbounded">
+                            <xs:complexType>
+                              <xs:sequence>
+                                <xs:element name="id" type="xs:string"/>
+                                <xs:element name="nome" type="xs:string"/>
+                                <xs:element name="quantidadeGramas" type="xs:string"/>
+                              </xs:sequence>
+                            </xs:complexType>
+                          </xs:element>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="insulinas">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="insulina" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="tipoInsulina" type="xs:string"/>
+                    <xs:element name="dose" type="xs:string"/>
+                    <xs:element name="unidade" type="xs:string"/>
+                    <xs:element name="regular" type="xs:string"/>
+                    <xs:element name="associadaARefeicao" type="xs:string"/>
+                    <xs:element name="dataHora" type="xs:string"/>
+                    <xs:element name="observacoes" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="atividades">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="atividade" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="tipoAtividade" type="xs:string"/>
+                    <xs:element name="duracaoMinutos" type="xs:string"/>
+                    <xs:element name="intensidade" type="xs:string"/>
+                    <xs:element name="caloriasEstimadas" type="xs:string"/>
+                    <xs:element name="dataHora" type="xs:string"/>
+                    <xs:element name="observacoes" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="alertas">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="alerta" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="tipoAlerta" type="xs:string"/>
+                    <xs:element name="mensagem" type="xs:string"/>
+                    <xs:element name="gravidade" type="xs:string"/>
+                    <xs:element name="visualizado" type="xs:string"/>
+                    <xs:element name="dataHora" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="planosRefeicoes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="planoRefeicoes" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="nomePlano" type="xs:string"/>
+                    <xs:element name="dataInicio" type="xs:string"/>
+                    <xs:element name="dataFim" type="xs:string"/>
+                    <xs:element name="estado" type="xs:string"/>
+                    <xs:element name="avaliacaoGlobal" type="xs:string"/>
+                    <xs:element name="observacoes" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="avaliacoesNutricionais">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="avaliacaoNutricional" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="id" type="xs:string"/>
+                    <xs:element name="refeicaoId" type="xs:string"/>
+                    <xs:element name="classificacao" type="xs:string"/>
+                    <xs:element name="motivo" type="xs:string"/>
+                    <xs:element name="sugestao" type="xs:string"/>
+                    <xs:element name="dataHora" type="xs:string"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
