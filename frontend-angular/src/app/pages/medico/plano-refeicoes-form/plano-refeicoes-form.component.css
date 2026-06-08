@@ -1,0 +1,3 @@
+.plan-form { display: grid; gap: 16px; }
+.plan-form label { color: var(--muted); display: grid; font-weight: 700; gap: 7px; }
+.plan-form textarea { background: #fff; color: var(--text); min-height: 140px; }

@@ -1,0 +1,4 @@
+.header-actions { align-items: center; display: flex; justify-content: space-between; }
+.plan-info { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 22px; }
+.plan-info p { color: var(--muted); white-space: pre-line; }
+@media (max-width: 760px) { .header-actions { align-items: flex-start; flex-direction: column; gap: 16px; } }

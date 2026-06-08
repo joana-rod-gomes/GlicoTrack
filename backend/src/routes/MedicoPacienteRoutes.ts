@@ -400,6 +400,50 @@ router.get('/:id/plano-refeicoes', requireMedico, async (req, res) => {
   }
 });
 
+router.get('/:id/planos', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const planos = await PlanoRefeicoes.find({ pacienteId: req.params.id }).sort({ dataInicio: -1 });
+    return res.json(planos.map((plano: any) => ({
+      id: String(plano._id),
+      pacienteId: req.params.id,
+      pacienteNome: paciente.userId?.name || 'Paciente',
+      nomePlano: plano.nomePlano,
+      dataInicio: plano.dataInicio,
+      dataFim: plano.dataFim,
+      estado: plano.estado,
+      estadoLabel: estadoPlanoLabel(plano.estado),
+      avaliacaoGlobal: plano.avaliacaoGlobal || '',
+      avaliacaoGlobalLabel: avaliacaoPlanoLabel(plano.avaliacaoGlobal)
+    })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.post('/:id/planos', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const plano = await PlanoRefeicoes.create({
+      pacienteId: req.params.id,
+      criadoPor: (req as any).user.id,
+      nomePlano: req.body.nomePlano,
+      dataInicio: req.body.dataInicio,
+      dataFim: req.body.dataFim,
+      estado: req.body.estado || 'rascunho',
+      avaliacaoGlobal: req.body.avaliacaoGlobal || undefined,
+      observacoes: req.body.observacoes || ''
+    });
+    return res.status(201).json({ id: String(plano._id) });
+  } catch (error) {
+    return res.status(400).json({ error: (error as Error).message });
+  }
+});
+
 router.get('/:id/export/xml', requireMedico, async (req, res) => {
   try {
     const paciente = await getPaciente(req.params.id, (req as any).user);

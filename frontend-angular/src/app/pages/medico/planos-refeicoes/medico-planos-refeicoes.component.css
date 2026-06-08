@@ -1,0 +1,2 @@
+.header-actions { align-items: center; display: flex; justify-content: space-between; }
+@media (max-width: 760px) { .header-actions { align-items: flex-start; flex-direction: column; gap: 16px; } }

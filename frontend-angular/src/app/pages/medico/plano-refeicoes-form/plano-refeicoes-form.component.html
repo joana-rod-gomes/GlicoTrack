@@ -1,0 +1,10 @@
+<section class="page-header"><span>Plano alimentar</span><h1>{{ planoId ? 'Editar plano de refeições' : 'Criar plano de refeições' }}</h1><p>Defina o período, estado e avaliação do plano alimentar.</p></section>
+<div *ngIf="loading" class="message">A carregar formulário...</div><div *ngIf="error" class="message error">{{ error }}</div>
+<form *ngIf="!loading" class="form-card plan-form" (ngSubmit)="guardar()">
+  <label>Paciente<select name="pacienteId" [(ngModel)]="modelo.pacienteId" [disabled]="!!pacienteId || !!planoId" required><option value="">Selecione um paciente</option><option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option></select></label>
+  <label>Nome do plano<input name="nomePlano" [(ngModel)]="modelo.nomePlano" required></label>
+  <div class="form-grid"><label>Data de início<input type="date" name="dataInicio" [(ngModel)]="modelo.dataInicio" required></label><label>Data de fim<input type="date" name="dataFim" [(ngModel)]="modelo.dataFim" required></label></div>
+  <div class="form-grid"><label>Estado<select name="estado" [(ngModel)]="modelo.estado"><option value="rascunho">Rascunho</option><option value="ativo">Ativo</option><option value="avaliado">Avaliado</option><option value="arquivado">Arquivado</option></select></label><label>Avaliação global<select name="avaliacaoGlobal" [(ngModel)]="modelo.avaliacaoGlobal"><option value="">Não avaliado</option><option value="adequado">Adequado</option><option value="moderado">Moderado</option><option value="nao_adequado">Não adequado</option></select></label></div>
+  <label>Observações<textarea name="observacoes" [(ngModel)]="modelo.observacoes"></textarea></label>
+  <div class="actions"><button type="button" class="secondary" routerLink="/medico/planos-refeicoes">Cancelar</button><button type="submit" [disabled]="saving">{{ saving ? 'A guardar...' : 'Guardar plano' }}</button></div>
+</form>

@@ -1,0 +1,13 @@
+<section class="page-header header-actions">
+  <div><span>Plano alimentar</span><h1>{{ plano?.nomePlano || 'Detalhe do plano' }}</h1><p>{{ plano?.pacienteNome || 'A carregar informação...' }}</p></div>
+  <div class="actions"><button type="button" class="secondary" routerLink="/medico/planos-refeicoes">Voltar</button><button *ngIf="plano" type="button" class="secondary" [routerLink]="['/medico/planos-refeicoes', plano.id, 'editar']">Editar</button><button *ngIf="plano" type="button" (click)="exportar()">Exportar XML</button></div>
+</section>
+<div *ngIf="loading" class="message">A carregar plano...</div><div *ngIf="error" class="message error">{{ error }}</div><div *ngIf="message" class="message">{{ message }}</div>
+<ng-container *ngIf="plano && !loading">
+  <section class="metrics"><article class="metric"><span>Estado</span><strong>{{ plano.estadoLabel }}</strong></article><article class="metric"><span>Avaliação global</span><strong>{{ plano.avaliacaoGlobalLabel }}</strong></article><article class="metric"><span>Refeições planeadas</span><strong>{{ plano.refeicoesPlaneadas.length }}</strong></article></section>
+  <section class="panel plan-info"><div><span class="eyebrow">Período</span><p>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</p></div><div><span class="eyebrow">Observações</span><p>{{ plano.observacoes || 'Sem observações.' }}</p></div></section>
+  <section class="panel"><div class="section-title"><div><span class="eyebrow">Composição</span><h2>Refeições planeadas</h2></div></div>
+    <div *ngIf="plano.refeicoesPlaneadas.length === 0" class="message">Este plano ainda não possui refeições associadas.</div>
+    <div *ngIf="plano.refeicoesPlaneadas.length > 0" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Alimentos</th><th>Calorias</th><th>Hidratos</th><th>Avaliação</th></tr></thead><tbody><tr *ngFor="let refeicao of plano.refeicoesPlaneadas"><td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ refeicao.tipoRefeicao }}</td><td>{{ refeicao.alimentos.join(', ') || 'Sem alimentos' }}</td><td>{{ refeicao.calorias }} kcal</td><td>{{ refeicao.hidratosCarbono }} g</td><td><span class="badge">{{ refeicao.avaliacao }}</span></td></tr></tbody></table></div>
+  </section>
+</ng-container>

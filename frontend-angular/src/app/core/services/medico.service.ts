@@ -17,6 +17,12 @@ import {
   ResumoPlanoRefeicoes
 } from '../../shared/models/medico-plano-refeicoes.model';
 import { ApiService } from './api.service';
+import {
+  GuardarPlanoRefeicoesPayload,
+  PlanoRefeicoesDetalhe,
+  PlanoRefeicoesFiltros,
+  PlanoRefeicoesResumo
+} from '../../shared/models/medico-planos-refeicoes.model';
 
 @Injectable({ providedIn: 'root' })
 export class MedicoService {
@@ -24,6 +30,7 @@ export class MedicoService {
   private readonly api = inject(ApiService);
   private readonly pacientesUrl = `${this.api.baseUrl}/api/medico/pacientes`;
   private readonly alertasUrl = `${this.api.baseUrl}/api/medico/alertas`;
+  private readonly planosUrl = `${this.api.baseUrl}/api/medico/planos-refeicoes`;
 
   getPacientesDoMedico(): Observable<MedicoPaciente[]> {
     return this.http.get<MedicoPaciente[]>(this.pacientesUrl);
@@ -93,5 +100,37 @@ export class MedicoService {
 
   marcarAlertaComoVisto(alertaId: string): Observable<AlertaClinico> {
     return this.http.patch<AlertaClinico>(`${this.alertasUrl}/${alertaId}/visto`, { visualizado: true });
+  }
+
+  getPlanosRefeicoes(filtros?: PlanoRefeicoesFiltros): Observable<PlanoRefeicoesResumo[]> {
+    let params = new HttpParams();
+    if (filtros?.pacienteId) params = params.set('pacienteId', filtros.pacienteId);
+    if (filtros?.estado) params = params.set('estado', filtros.estado);
+    if (filtros?.avaliacaoGlobal) params = params.set('avaliacaoGlobal', filtros.avaliacaoGlobal);
+    return this.http.get<PlanoRefeicoesResumo[]>(this.planosUrl, { params });
+  }
+
+  getPlanosDoPaciente(pacienteId: string): Observable<PlanoRefeicoesResumo[]> {
+    return this.http.get<PlanoRefeicoesResumo[]>(`${this.pacientesUrl}/${pacienteId}/planos`);
+  }
+
+  getPlanoRefeicoesById(id: string): Observable<PlanoRefeicoesDetalhe> {
+    return this.http.get<PlanoRefeicoesDetalhe>(`${this.planosUrl}/${id}`);
+  }
+
+  criarPlanoRefeicoes(payload: GuardarPlanoRefeicoesPayload): Observable<PlanoRefeicoesDetalhe> {
+    return this.http.post<PlanoRefeicoesDetalhe>(this.planosUrl, payload);
+  }
+
+  criarPlanoDoPaciente(pacienteId: string, payload: GuardarPlanoRefeicoesPayload): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.pacientesUrl}/${pacienteId}/planos`, payload);
+  }
+
+  editarPlanoRefeicoes(id: string, payload: GuardarPlanoRefeicoesPayload): Observable<PlanoRefeicoesDetalhe> {
+    return this.http.put<PlanoRefeicoesDetalhe>(`${this.planosUrl}/${id}`, payload);
+  }
+
+  exportarPlanoPorIdXML(id: string): Observable<string> {
+    return this.http.get(`${this.planosUrl}/${id}/export/xml`, { responseType: 'text' });
   }
 }

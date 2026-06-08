@@ -1,0 +1,49 @@
+<section class="page-header header-actions">
+  <div>
+    <span>Acompanhamento clínico</span>
+    <h1>{{ pacienteId ? 'Planos de ' + (pacienteNome || 'paciente') : 'Planos de Refeições' }}</h1>
+    <p>Crie e acompanhe planos alimentares associados aos seus pacientes.</p>
+  </div>
+  <div class="actions">
+    <button *ngIf="pacienteId" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao paciente</button>
+    <button type="button" [routerLink]="pacienteId ? ['/medico/pacientes', pacienteId, 'planos', 'novo'] : ['/medico/planos-refeicoes/novo']">Criar plano</button>
+  </div>
+</section>
+
+<section class="metrics">
+  <article class="metric"><span>Total de planos</span><strong>{{ planos.length }}</strong></article>
+  <article class="metric"><span>Planos ativos</span><strong>{{ ativos }}</strong></article>
+  <article class="metric"><span>Planos avaliados</span><strong>{{ avaliados }}</strong></article>
+</section>
+
+<section class="panel">
+  <div *ngIf="!pacienteId" class="toolbar">
+    <select [(ngModel)]="pacienteFiltro" (change)="carregar()">
+      <option value="">Todos os pacientes</option><option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option>
+    </select>
+    <select [(ngModel)]="estado" (change)="carregar()">
+      <option value="">Todos os estados</option><option value="rascunho">Rascunho</option><option value="ativo">Ativo</option><option value="avaliado">Avaliado</option><option value="arquivado">Arquivado</option>
+    </select>
+    <select [(ngModel)]="avaliacaoGlobal" (change)="carregar()">
+      <option value="">Todas as avaliações</option><option value="adequado">Adequado</option><option value="moderado">Moderado</option><option value="nao_adequado">Não adequado</option>
+    </select>
+  </div>
+  <div *ngIf="loading" class="message">A carregar planos...</div>
+  <div *ngIf="error" class="message error">{{ error }}</div>
+  <div *ngIf="!loading && !error && planos.length === 0" class="message">Ainda não existem planos de refeições.</div>
+  <div *ngIf="!loading && planos.length > 0" class="table-wrap">
+    <table>
+      <thead><tr><th>Plano</th><th>Paciente</th><th>Período</th><th>Estado</th><th>Avaliação</th><th>Ações</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let plano of planos">
+          <td><strong>{{ plano.nomePlano }}</strong></td>
+          <td>{{ plano.pacienteNome }}</td>
+          <td>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</td>
+          <td><span class="badge type">{{ plano.estadoLabel }}</span></td>
+          <td><span class="badge" [class.ok]="plano.avaliacaoGlobal === 'adequado'" [class.fail]="plano.avaliacaoGlobal === 'nao_adequado'">{{ plano.avaliacaoGlobalLabel }}</span></td>
+          <td class="actions"><a class="text-link" [routerLink]="['/medico/planos-refeicoes', plano.id]">Ver</a><a class="text-link" [routerLink]="['/medico/planos-refeicoes', plano.id, 'editar']">Editar</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
