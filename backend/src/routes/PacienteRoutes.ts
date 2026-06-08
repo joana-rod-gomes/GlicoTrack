@@ -187,7 +187,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
       .populate('userId')
       .populate({
         path: 'medicoId',
-        populate: { path: 'userId' }
+        populate: { path: 'userId'}
       });
 
     res.json(pacienteAtualizado);

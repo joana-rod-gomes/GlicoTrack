@@ -11,6 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
         <div class="brand">GlycoTrack</div>
         <nav>
           <a routerLink="/medico/pacientes" routerLinkActive="active">Os meus pacientes</a>
+          <a routerLink="/medico/alertas" routerLinkActive="active">Alertas clínicos</a>
         </nav>
         <button type="button" (click)="logout()">Logout</button>
       </aside>

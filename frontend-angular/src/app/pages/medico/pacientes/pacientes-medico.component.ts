@@ -41,7 +41,10 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
               <td><span class="badge type">{{ paciente.tipoDiabetes }}</span></td>
               <td>{{ idade(paciente.dataNascimento) }}<span class="muted"> · {{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</span></td>
               <td>
-                <span class="badge" [class.ok]="paciente.alertasAtivos === 0" [class.fail]="paciente.alertasAtivos > 0">
+                <a *ngIf="paciente.alertasAtivos > 0" class="badge fail badge-link" routerLink="/medico/alertas" [queryParams]="{ pacienteId: paciente.id }">
+                  {{ paciente.alertasAtivos }} alerta(s) ativo(s)
+                </a>
+                <span *ngIf="paciente.alertasAtivos === 0" class="badge ok">
                   {{ paciente.alertasAtivos === 0 ? 'Sem alertas ativos' : paciente.alertasAtivos + ' alerta(s) ativo(s)' }}
                 </span>
               </td>

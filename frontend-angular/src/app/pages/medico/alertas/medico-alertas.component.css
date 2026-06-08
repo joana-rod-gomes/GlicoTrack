@@ -1,0 +1,36 @@
+.alert-section {
+  margin-bottom: 22px;
+}
+
+.alert-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.alert-description {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin-top: 5px;
+  min-width: 240px;
+}
+
+.severity-low {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.severity-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.severity-high {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.severity-critical {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

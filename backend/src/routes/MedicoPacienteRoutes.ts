@@ -143,7 +143,7 @@ router.get('/', requireMedico, async (req, res) => {
       .populate('userId')
       .populate({
         path: 'medicoId',
-        populate: { path: 'userId' }
+        populate: { path: 'userId'}
       });
 
     return res.json(await Promise.all(pacientes.map(mapPaciente)));

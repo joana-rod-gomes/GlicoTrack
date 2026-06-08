@@ -48,6 +48,9 @@ app.use('/api/medicos', medicoRoutes);
 const medicoPacienteRoutes = require('./src/routes/MedicoPacienteRoutes');
 app.use('/api/medico/pacientes', medicoPacienteRoutes);
 
+const medicoAlertaRoutes = require('./src/routes/MedicoAlertaRoutes');
+app.use('/api/medico/alertas', medicoAlertaRoutes);
+
 
 const refeicaoRoutes = require('./src/routes/RefeicaoRoutes');
 app.use('/api/refeicoes', refeicaoRoutes);

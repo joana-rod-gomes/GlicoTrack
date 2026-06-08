@@ -1,0 +1,76 @@
+<section class="page-header">
+  <span>Acompanhamento clínico</span>
+  <h1>Alertas clínicos</h1>
+  <p>Consulte os alertas gerados pelos pacientes acompanhados e acompanhe situações que requerem atenção clínica.</p>
+</section>
+
+<section class="metrics">
+  <article class="metric"><span>Total de alertas</span><strong>{{ loading ? '...' : totalAlertas }}</strong></article>
+  <article class="metric"><span>Alertas pendentes</span><strong>{{ loading ? '...' : alertasPendentes }}</strong></article>
+  <article class="metric"><span>Alertas críticos</span><strong>{{ loading ? '...' : alertasCriticos }}</strong></article>
+  <article class="metric"><span>Pacientes com alertas</span><strong>{{ loading ? '...' : pacientesComAlertas }}</strong></article>
+</section>
+
+<section class="panel alert-section">
+  <div class="section-title">
+    <div><span class="eyebrow">Pesquisa clínica</span><h2>Filtros</h2></div>
+  </div>
+  <div class="alert-filters">
+    <select [(ngModel)]="filtros.pacienteId" (change)="aplicarFiltros()">
+      <option [ngValue]="undefined">Todos os pacientes</option>
+      <option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option>
+    </select>
+    <select [(ngModel)]="filtros.tipoAlerta" (change)="aplicarFiltros()">
+      <option [ngValue]="undefined">Todos os tipos</option>
+      <option *ngFor="let tipo of tiposAlerta" [value]="tipo">{{ tipo }}</option>
+    </select>
+    <select [(ngModel)]="filtros.gravidade" (change)="aplicarFiltros()">
+      <option [ngValue]="undefined">Todas as gravidades</option>
+      <option *ngFor="let gravidade of gravidades" [value]="gravidade">{{ gravidade }}</option>
+    </select>
+    <select [(ngModel)]="filtros.estado" (change)="aplicarFiltros()">
+      <option [ngValue]="undefined">Todos os estados</option>
+      <option *ngFor="let estado of estados" [value]="estado">{{ estado }}</option>
+    </select>
+    <button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button>
+  </div>
+</section>
+
+<section class="panel alert-section">
+  <div class="section-title">
+    <div><span class="eyebrow">Acompanhamento</span><h2>Lista de alertas</h2></div>
+    <button *ngIf="error" type="button" class="secondary" (click)="loadInitialData()">Tentar novamente</button>
+  </div>
+
+  <div *ngIf="loading" class="message">A carregar alertas clínicos...</div>
+  <div *ngIf="error && !loading" class="message error">{{ error }}</div>
+  <div *ngIf="!loading && !error && alertas.length === 0 && !filtros.pacienteId && !filtros.tipoAlerta && !filtros.gravidade && !filtros.estado" class="message">
+    Ainda não existem alertas associados aos seus pacientes.
+  </div>
+  <div *ngIf="!loading && !error && alertas.length === 0 && (filtros.pacienteId || filtros.tipoAlerta || filtros.gravidade || filtros.estado)" class="message">
+    Não foram encontrados alertas com os filtros selecionados.
+  </div>
+
+  <div *ngIf="!loading && !error && alertas.length > 0" class="table-wrap">
+    <table>
+      <thead><tr><th>Paciente</th><th>Tipo de alerta</th><th>Gravidade</th><th>Data</th><th>Estado</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let alerta of alertas">
+          <td><strong>{{ alerta.pacienteNome }}</strong></td>
+          <td><strong>{{ alerta.tipoAlerta }}</strong><div class="alert-description">{{ alerta.descricao }}</div></td>
+          <td><span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span></td>
+          <td>{{ alerta.data | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td><span class="badge" [class.ok]="alerta.estado === 'Visto'" [class.fail]="alerta.estado === 'Pendente'">{{ alerta.estado }}</span></td>
+          <td>
+            <div class="actions">
+              <button type="button" class="secondary" [routerLink]="['/medico/pacientes', alerta.pacienteId]">Ver paciente</button>
+              <button *ngIf="alerta.estado === 'Pendente'" type="button" (click)="marcarComoVisto(alerta)" [disabled]="updatingId === alerta.id">
+                {{ updatingId === alerta.id ? 'A atualizar...' : 'Marcar como visto' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -10,6 +10,7 @@ import {
   ResumoPaciente
 } from '../../shared/models/medico-paciente-detalhes.model';
 import { MedicoPaciente } from '../../shared/models/medico-paciente.model';
+import { AlertaClinico, AlertaFiltros } from '../../shared/models/alerta-clinico.model';
 import {
   ObservacaoPlano,
   PlanoRefeicoesPaciente,
@@ -22,6 +23,7 @@ export class MedicoService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiService);
   private readonly pacientesUrl = `${this.api.baseUrl}/api/medico/pacientes`;
+  private readonly alertasUrl = `${this.api.baseUrl}/api/medico/alertas`;
 
   getPacientesDoMedico(): Observable<MedicoPaciente[]> {
     return this.http.get<MedicoPaciente[]>(this.pacientesUrl);
@@ -76,5 +78,20 @@ export class MedicoService {
 
   exportarPlanoRefeicoesXML(id: string): Observable<string> {
     return this.http.get(`${this.pacientesUrl}/${id}/plano-refeicoes/export/xml`, { responseType: 'text' });
+  }
+
+  getAlertasClinicos(filtros?: AlertaFiltros): Observable<AlertaClinico[]> {
+    let params = new HttpParams();
+
+    if (filtros?.pacienteId) params = params.set('pacienteId', filtros.pacienteId);
+    if (filtros?.tipoAlerta) params = params.set('tipoAlerta', filtros.tipoAlerta);
+    if (filtros?.gravidade) params = params.set('gravidade', filtros.gravidade);
+    if (filtros?.estado) params = params.set('estado', filtros.estado);
+
+    return this.http.get<AlertaClinico[]>(this.alertasUrl, { params });
+  }
+
+  marcarAlertaComoVisto(alertaId: string): Observable<AlertaClinico> {
+    return this.http.patch<AlertaClinico>(`${this.alertasUrl}/${alertaId}/visto`, { visualizado: true });
   }
 }
