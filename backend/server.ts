@@ -54,6 +54,12 @@ app.use('/api/medico/alertas', medicoAlertaRoutes);
 const medicoPlanoRefeicoesRoutes = require('./src/routes/MedicoPlanoRefeicoesRoutes');
 app.use('/api/medico/planos-refeicoes', medicoPlanoRefeicoesRoutes);
 
+const medicoExportacaoXmlRoutes = require('./src/routes/MedicoExportacaoXmlRoutes');
+app.use('/api/medico/exportacao-xml', medicoExportacaoXmlRoutes);
+
+const medicoPerfilRoutes = require('./src/routes/MedicoPerfilRoutes');
+app.use('/api/medico/perfil', medicoPerfilRoutes);
+
 
 const refeicaoRoutes = require('./src/routes/RefeicaoRoutes');
 app.use('/api/refeicoes', refeicaoRoutes);

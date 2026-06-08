@@ -135,7 +135,7 @@
       <div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div>
     </div>
     <div class="clinical-actions">
-      <button type="button" (click)="exportarDadosXML()">Exportar dados em XML</button>
+      <button type="button" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: paciente.id }">Exportar dados deste paciente</button>
       <button type="button" class="secondary" [routerLink]="['/medico/pacientes', paciente.id, 'planos']">Ver planos de refeições</button>
       <button type="button" class="secondary" (click)="criarRecomendacaoClinica()">Criar recomendação clínica</button>
     </div>

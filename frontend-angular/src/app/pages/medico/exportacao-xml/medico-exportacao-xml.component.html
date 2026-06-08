@@ -1,0 +1,44 @@
+<section class="page-header">
+  <span>Interoperabilidade</span>
+  <h1>Exportação XML</h1>
+  <p>Exporte dados clínicos dos pacientes em formato XML e valide a estrutura do ficheiro contra o respetivo XSD.</p>
+</section>
+
+<section class="panel info-panel">
+  <p>Esta funcionalidade permite exportar dados registados na plataforma GlycoTrack em XML, assegurando uma estrutura padronizada para troca de informação. O ficheiro gerado pode ser validado contra um XSD definido no sistema.</p>
+  <div class="actions"><span class="badge type">XML</span><span class="badge type">XSD</span><span class="badge ok">Validação</span></div>
+</section>
+
+<div *ngIf="error" class="message error">{{ error }}</div>
+<div *ngIf="message" class="message">{{ message }}</div>
+
+<section class="form-card">
+  <div class="section-title"><div><span class="eyebrow">Configuração</span><h2>Configurar exportação</h2></div></div>
+  <div *ngIf="loadingPacientes" class="message">A carregar pacientes...</div>
+  <form *ngIf="!loadingPacientes" class="export-form" (ngSubmit)="gerar()">
+    <div class="form-row primary-fields">
+      <label class="patient-field">Paciente<select name="pacienteId" [(ngModel)]="payload.pacienteId" required><option value="">Selecione um paciente</option><option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option></select><small *ngIf="pacienteSelecionado">Email: <a [href]="'mailto:' + pacienteSelecionado.email">{{ pacienteSelecionado.email }}</a></small></label>
+      <label>Tipo de dados<select name="tipoDados" [(ngModel)]="payload.tipoDados" required><option value="todos">Todos</option><option value="refeicoes">Refeições</option><option value="insulina">Insulina</option><option value="atividade">Atividade física</option><option value="alertas">Alertas</option><option value="planos">Planos de refeições</option></select></label>
+    </div>
+    <div class="form-row date-fields">
+      <label>Data início<input type="date" name="dataInicio" [(ngModel)]="payload.dataInicio"></label>
+      <label>Data fim<input type="date" name="dataFim" [(ngModel)]="payload.dataFim"></label>
+    </div>
+    <div *ngIf="datasInvalidas" class="message error">A data de início não pode ser posterior à data de fim.</div>
+    <div class="actions"><button type="submit" [disabled]="!formValido || generating">{{ generating ? 'A gerar XML...' : 'Gerar XML' }}</button><button type="button" class="secondary" [disabled]="!resultado || validating" (click)="validar()">{{ validating ? 'A validar XML...' : 'Validar XML' }}</button></div>
+  </form>
+</section>
+
+<section *ngIf="resultado" class="panel result-panel">
+  <div class="section-title"><div><span class="eyebrow">Resultado</span><h2>Resultado da exportação</h2></div><span class="badge validation-badge" [class.ok]="validacao?.valido" [class.fail]="validacao && !validacao.valido">{{ validacao ? (validacao.valido ? 'XML válido' : 'XML inválido') : 'Por validar' }}</span></div>
+  <div class="result-grid">
+    <div><span>Paciente</span><strong>{{ resultado.pacienteNome }}</strong></div><div><span>Tipo de dados</span><strong>{{ tipoLabel(resultado.tipoDados) }}</strong></div><div><span>Período</span><strong>{{ periodoLabel() }}</strong></div><div><span>Data de geração</span><strong>{{ resultado.dataGeracao | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+  </div>
+  <div *ngIf="validacao?.valido" class="message">O XML é válido de acordo com o XSD definido.</div>
+  <div *ngIf="validacao && !validacao.valido" class="message error"><strong>Erros de validação:</strong><ul><li *ngFor="let erro of validacao.mensagens">{{ erro }}</li></ul></div>
+  <div class="actions result-actions"><button type="button" (click)="descarregarXml()">Descarregar XML</button><button type="button" class="secondary" (click)="validar()" [disabled]="validating">{{ validating ? 'A validar XML...' : 'Validar XML' }}</button><button type="button" class="secondary" (click)="descarregarXsd()">Descarregar XSD</button><button type="button" class="secondary" (click)="copiarXml()">Copiar XML</button><button type="button" class="secondary preview-button" (click)="alternarPreview()">{{ previewVisible ? 'Ocultar pré-visualização XML' : 'Mostrar pré-visualização XML' }}</button></div>
+  <section *ngIf="previewVisible" class="technical-preview">
+    <div><span class="eyebrow">Consulta técnica</span><h3>Pré-visualização técnica do XML</h3><p>Esta pré-visualização serve apenas para consulta técnica. O ficheiro pode ser descarregado através do botão acima.</p></div>
+    <pre>{{ resultado.xml }}</pre>
+  </section>
+</section>

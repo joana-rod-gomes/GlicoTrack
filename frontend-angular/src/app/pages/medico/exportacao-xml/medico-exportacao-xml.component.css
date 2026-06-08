@@ -1,0 +1,24 @@
+.info-panel, .form-card { margin-bottom: 22px; }
+.info-panel p { color: var(--muted); line-height: 1.6; margin-top: 0; }
+.export-form, .export-form label { display: grid; gap: 8px; }
+.export-form label { color: var(--muted); font-weight: 700; }
+.form-row { display: grid; gap: 16px; }
+.primary-fields { grid-template-columns: minmax(320px, 1.5fr) minmax(220px, 1fr); margin-bottom: 16px; }
+.date-fields { grid-template-columns: repeat(2, minmax(220px, 1fr)); margin-bottom: 16px; max-width: 760px; }
+.patient-field small { color: var(--muted); font-size: .84rem; font-weight: 500; overflow-wrap: anywhere; }
+.patient-field a { color: var(--primary); }
+.result-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 18px; }
+.result-grid div { background: #f8fbf9; border: 1px solid var(--border); border-radius: 8px; min-height: 94px; padding: 16px; }
+.result-grid span { color: var(--muted); display: block; font-size: .78rem; font-weight: 800; margin-bottom: 7px; text-transform: uppercase; }
+.validation-badge { align-self: flex-start; }
+.result-actions { margin-top: 20px; }
+.preview-button { margin-left: auto; }
+.technical-preview { background: #f8fbf9; border: 1px solid var(--border); border-radius: 8px; margin-top: 20px; padding: 18px; }
+.technical-preview h3 { margin: 6px 0; }
+.technical-preview p { color: var(--muted); margin: 0 0 16px; }
+pre { background: #0f172a; border-radius: 8px; color: #d1fae5; font-family: Consolas, monospace; font-size: .86rem; margin: 0; max-height: 300px; overflow: auto; padding: 18px; white-space: pre; }
+
+@media (max-width: 900px) {
+  .primary-fields, .date-fields { grid-template-columns: 1fr; max-width: none; }
+  .preview-button { margin-left: 0; }
+}

@@ -18,6 +18,10 @@ import { MedicoAlertasComponent } from './pages/medico/alertas/medico-alertas.co
 import { MedicoPlanosRefeicoesComponent } from './pages/medico/planos-refeicoes/medico-planos-refeicoes.component';
 import { PlanoRefeicoesDetalheComponent } from './pages/medico/plano-refeicoes-detalhe/plano-refeicoes-detalhe.component';
 import { PlanoRefeicoesFormComponent } from './pages/medico/plano-refeicoes-form/plano-refeicoes-form.component';
+import { MedicoExportacaoXmlComponent } from './pages/medico/exportacao-xml/medico-exportacao-xml.component';
+import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.component';
+import { MedicoPerfilEditarComponent } from './pages/medico/perfil-editar/medico-perfil-editar.component';
+import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -49,6 +53,12 @@ export const routes: Routes = [
       { path: 'planos-refeicoes/:planoId/editar', component: PlanoRefeicoesFormComponent },
       { path: 'planos-refeicoes/:planoId', component: PlanoRefeicoesDetalheComponent },
       { path: 'planos-refeicoes', component: MedicoPlanosRefeicoesComponent },
+      { path: 'exportacao-xml/resultado', component: MedicoExportacaoXmlComponent },
+      { path: 'exportacao-xml', component: MedicoExportacaoXmlComponent },
+      { path: 'perfil/alterar-password', component: MedicoAlterarPasswordComponent },
+      { path: 'perfil/editar', component: MedicoPerfilEditarComponent },
+      { path: 'perfil', component: MedicoPerfilComponent },
+      { path: 'pacientes/:id/exportar', component: MedicoExportacaoXmlComponent },
       { path: 'pacientes/:id/planos/novo', component: PlanoRefeicoesFormComponent },
       { path: 'pacientes/:id/planos', component: MedicoPlanosRefeicoesComponent },
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },

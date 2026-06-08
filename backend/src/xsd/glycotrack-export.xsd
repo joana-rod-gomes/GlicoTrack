@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="glycoTrackExport">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="metadata">
+          <xs:complexType><xs:sequence>
+            <xs:element name="dataGeracao" type="xs:dateTime"/>
+            <xs:element name="tipoDados" type="xs:string"/>
+            <xs:element name="dataInicio" type="xs:string"/>
+            <xs:element name="dataFim" type="xs:string"/>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+        <xs:element name="paciente">
+          <xs:complexType><xs:sequence>
+            <xs:element name="id" type="xs:string"/>
+            <xs:element name="nome" type="xs:string"/>
+            <xs:element name="email" type="xs:string"/>
+            <xs:element name="dataNascimento" type="xs:string"/>
+            <xs:element name="objetivoPrincipal" type="xs:string"/>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+        <xs:element name="dadosClinicos">
+          <xs:complexType><xs:sequence>
+            <xs:element name="refeicoes" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="refeicao" type="xs:anyType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+            <xs:element name="insulinas" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="insulina" type="xs:anyType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+            <xs:element name="atividadesFisicas" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="atividadeFisica" type="xs:anyType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+            <xs:element name="alertas" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="alerta" type="xs:anyType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+            <xs:element name="planosRefeicoes" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="planoRefeicoes" type="xs:anyType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
