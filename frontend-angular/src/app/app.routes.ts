@@ -23,6 +23,26 @@ import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.compo
 import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 
+
+
+//Pacientes
+import { Alertas } from './pages/paciente/alertas/alertas';
+import { Atividades } from './pages/paciente/atividades/atividades';
+import { CriarRefeicao } from './pages/paciente/criar-refeicao/criar-refeicao';
+import { Dashboard } from './pages/paciente/dashboard/dashboard';
+import { EditarAtividade } from './pages/paciente/editar-atividade/editar-atividade';
+import { EditarInsulina } from './pages/paciente/editar-insulina/editar-insulina';
+import { EditarRefeicao } from './pages/paciente/editar-refeicao/editar-refeicao';
+import { Insulina } from './pages/paciente/insulina/insulina';
+import { Perfil } from './pages/paciente/perfil/perfil';
+import { Refeicoes } from './pages/paciente/refeicoes/refeicoes';
+import { RegistarAtividade } from './pages/paciente/registar-atividade/registar-atividade';
+import { RegistarInsulina } from './pages/paciente/registar-insulina/registar-insulina';
+
+
+
+
+
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent },
@@ -42,6 +62,8 @@ export const routes: Routes = [
       { path: 'logs', component: LogsComponent }
     ]
   },
+
+
   {
     path: 'medico',
     component: MedicoLayoutComponent,
@@ -66,5 +88,38 @@ export const routes: Routes = [
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]
   },
+
+  {
+    path: 'paciente',
+    component: MedicoLayoutComponent,
+    canActivate: [authGuard, medicoGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+
+      { path: 'dashboard', component: Dashboard },
+
+      { path: 'refeicoes', component: Refeicoes },
+      { path: 'criar-refeicao', component: CriarRefeicao },
+      { path: 'editar-refeicao/:id', component: EditarRefeicao },
+
+      { path: 'insulina', component: Insulina },
+      { path: 'registar-insulina', component: RegistarInsulina },
+      { path: 'editar-insulina/:id', component: EditarInsulina },
+
+      { path: 'atividades', component: Atividades },
+      { path: 'registar-atividade', component: RegistarAtividade },
+      { path: 'editar-atividade', component: EditarAtividade },
+
+      { path: 'alertas', component: Alertas },
+
+      { path: 'perfil', component: Perfil }
+    ]
+  },
+
+
+
+
+
+
   { path: '**', redirectTo: 'login' }
 ];
