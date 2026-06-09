@@ -1,0 +1,168 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+  <div class="container-fluid px-3">
+
+    <a routerLink="/paciente/dashboard" class="navbar-brand">
+      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+    </a>
+
+    <div class="collapse navbar-collapse show">
+      <ul class="navbar-nav mx-auto nav-center">
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/insulina">Insulina</a></li>
+        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/atividades">Atividade Física</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
+      </ul>
+
+      <button class="btn btn-outline-light" type="button">Logout</button>
+    </div>
+
+  </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Registos diários</div>
+      <h1 class="h3 mb-1">Registar atividade física</h1>
+      <p class="text-muted mb-0">
+        Adicione um novo registo de atividade física ao seu histórico.
+      </p>
+    </div>
+
+    <a class="btn btn-outline-primary" routerLink="/paciente/atividades">
+      <i class="bi bi-arrow-left me-1"></i>
+      Voltar
+    </a>
+  </section>
+
+  <section class="admin-info mb-4">
+    O registo de atividade física ajuda a acompanhar a duração, intensidade e calorias estimadas.
+  </section>
+
+  <div *ngIf="erro" class="alert alert-danger">
+    {{ erro }}
+  </div>
+
+  <form (ngSubmit)="guardarAtividade()">
+
+    <section class="admin-panel mb-4">
+      <h5 class="mb-3">Dados da atividade</h5>
+
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label class="form-label">Tipo de atividade</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="atividade.tipoAtividade"
+            name="tipoAtividade"
+            placeholder="Ex: caminhada, corrida, ginásio"
+            required>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Duração</label>
+          <input
+            type="number"
+            class="form-control"
+            [(ngModel)]="atividade.duracaoMinutos"
+            name="duracaoMinutos"
+            placeholder="Minutos"
+            required>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Intensidade</label>
+          <select
+            class="form-select"
+            [(ngModel)]="atividade.intensidade"
+            name="intensidade"
+            required>
+            <option value="">Selecione...</option>
+            <option value="baixa">Baixa</option>
+            <option value="moderada">Moderada</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Calorias estimadas</label>
+          <input
+            type="number"
+            class="form-control"
+            [(ngModel)]="atividade.caloriasEstimadas"
+            name="caloriasEstimadas"
+            placeholder="Ex: 250">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Data e hora</label>
+          <input
+            type="datetime-local"
+            class="form-control"
+            [(ngModel)]="atividade.dataHora"
+            name="dataHora">
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label">Observações</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            [(ngModel)]="atividade.observacoes"
+            name="observacoes"
+            placeholder="Ex: caminhada depois do almoço"></textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <div class="d-flex justify-content-end gap-2">
+        <a routerLink="/paciente/atividades" class="btn btn-outline-secondary">Cancelar</a>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-circle me-1"></i>
+          Guardar atividade
+        </button>
+      </div>
+    </section>
+
+  </form>
+
+</main>
+
+<div *ngIf="sucesso" class="modal-backdrop fade show"></div>
+
+<div *ngIf="sucesso" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-check-circle me-2"></i>
+          Atividade registada
+        </h5>
+      </div>
+
+      <div class="modal-body">
+        A atividade física foi registada com sucesso.
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" (click)="verAtividades()">
+          Ver atividades
+        </button>
+
+        <button type="button" class="btn btn-outline-secondary" (click)="sucesso = false">
+          Continuar nesta página
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

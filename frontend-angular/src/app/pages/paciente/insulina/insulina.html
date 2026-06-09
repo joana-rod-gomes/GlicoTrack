@@ -1,0 +1,169 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+  <div class="container-fluid px-3">
+
+    <a routerLink="/paciente/dashboard" class="navbar-brand">
+      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+    </a>
+
+    <div class="collapse navbar-collapse show" id="pacienteNav">
+      <ul class="navbar-nav mx-auto nav-center">
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
+        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/insulina">Insulina</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
+      </ul>
+
+      <button class="btn btn-outline-light" type="button">
+        Logout
+      </button>
+    </div>
+
+  </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Registos diários</div>
+      <h1 class="h3 mb-1">Administração de Insulina</h1>
+      <p class="text-muted mb-0">
+        Consulte o histórico das administrações de insulina registadas.
+      </p>
+    </div>
+
+    <a class="btn btn-primary" routerLink="/paciente/registar-insulina">
+      <i class="bi bi-plus-circle me-1"></i>
+      Novo registo
+    </a>
+  </section>
+
+  <section class="admin-info mb-4">
+    Esta área permite acompanhar o tipo de insulina administrada, dose, data/hora
+    e se a administração esteve associada a uma refeição.
+  </section>
+
+  <div *ngIf="loading" class="alert alert-info">
+    A carregar registos de insulina...
+  </div>
+
+  <div *ngIf="error && !loading" class="alert alert-danger">
+    {{ error }}
+  </div>
+
+  <section class="admin-panel mb-4">
+    <div class="row g-3">
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-droplet fs-3 text-info"></i>
+            <h6 class="text-muted mt-3">Registos hoje</h6>
+            <h3>{{ registosHoje }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-capsule fs-3 text-primary"></i>
+            <h6 class="text-muted mt-3">Última dose</h6>
+            <h3>{{ ultimaDose }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-clock-history fs-3 text-warning"></i>
+            <h6 class="text-muted mt-3">Último registo</h6>
+            <h3>{{ ultimoRegisto }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-link-45deg fs-3 text-success"></i>
+            <h6 class="text-muted mt-3">Associada a refeição</h6>
+            <h3>{{ associadasARefeicao }}</h3>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0">Histórico de insulina</h5>
+
+      <div class="d-flex gap-2">
+        <select class="form-select form-select-sm">
+          <option>Todos os tipos</option>
+          <option>Rápida</option>
+          <option>Curta duração</option>
+          <option>Intermédia</option>
+          <option>Longa duração</option>
+          <option>Mistura</option>
+        </select>
+
+        <input type="date" class="form-control form-control-sm">
+      </div>
+    </div>
+
+    <div *ngIf="!loading && registos.length === 0" class="alert alert-warning">
+      Ainda não existem registos de insulina.
+    </div>
+
+    <div class="table-responsive" *ngIf="!loading && registos.length > 0">
+      <table class="table table-hover align-middle admin-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Dose</th>
+            <th>Unidade</th>
+            <th>Data/Hora</th>
+            <th>Associada à refeição</th>
+            <th>Regular</th>
+            <th>Observações</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let registo of registos">
+            <td>{{ registo.tipoInsulina }}</td>
+            <td>{{ registo.dose }}</td>
+            <td>{{ registo.unidade || 'UI' }}</td>
+            <td>{{ registo.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ registo.associadaARefeicao ? 'Sim' : 'Não' }}</td>
+            <td>{{ registo.regular ? 'Sim' : 'Não' }}</td>
+            <td>{{ registo.observacoes || '—' }}</td>
+            <td>
+              <a
+                [routerLink]="['/paciente/editar-insulina', registo._id]"
+                class="btn btn-sm btn-outline-primary me-1">
+                <i class="bi bi-pencil"></i>
+              </a>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                (click)="apagarInsulina(registo._id)">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+  </section>
+
+</main>

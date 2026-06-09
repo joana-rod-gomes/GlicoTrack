@@ -1,0 +1,175 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+  <div class="container-fluid px-3">
+
+    <a routerLink="/paciente/dashboard" class="navbar-brand">
+      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+    </a>
+
+    <div class="collapse navbar-collapse show">
+      <ul class="navbar-nav mx-auto nav-center">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link active" routerLink="/paciente/refeicoes">Refeições</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/paciente/insulina">Insulina</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a>
+        </li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/paciente/perfil">Perfil</a>
+        </li>
+
+      </ul>
+
+      <button class="btn btn-outline-light" type="button">
+        Logout
+      </button>
+    </div>
+
+  </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Registos diários</div>
+      <h1 class="h3 mb-1">Refeições</h1>
+      <p class="text-muted mb-0">
+        Registe e consulte as suas refeições para acompanhar melhor a gestão da diabetes tipo 2.
+      </p>
+    </div>
+
+    <a class="btn btn-primary" routerLink="/paciente/criar-refeicao">
+      <i class="bi bi-plus-circle me-1"></i>
+      Nova refeição
+    </a>
+  </section>
+
+  <section class="admin-info mb-4">
+    Nesta área pode consultar o histórico das suas refeições, os alimentos consumidos,
+    os totais nutricionais e observações associadas a cada registo.
+  </section>
+
+  <div *ngIf="loading" class="alert alert-info">
+    A carregar refeições...
+  </div>
+
+  <div *ngIf="error && !loading" class="alert alert-danger">
+    {{ error }}
+  </div>
+
+  <section class="admin-panel mb-4">
+    <div class="row g-3">
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-egg-fried fs-3 text-primary"></i>
+            <h6 class="text-muted mt-3">Refeições registadas</h6>
+            <h3>{{ refeicoes.length }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-fire fs-3 text-danger"></i>
+            <h6 class="text-muted mt-3">Calorias</h6>
+            <h3>{{ totalCalorias }} kcal</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-droplet-half fs-3 text-warning"></i>
+            <h6 class="text-muted mt-3">Açúcares</h6>
+            <h3>{{ totalAcucares }} g</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <i class="bi bi-bar-chart fs-3 text-success"></i>
+            <h6 class="text-muted mt-3">Hidratos</h6>
+            <h3>{{ totalHidratos }} g</h3>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0">Histórico alimentar</h5>
+
+      <div class="d-flex gap-2">
+        <select class="form-select form-select-sm">
+          <option>Todos os tipos</option>
+          <option>Pequeno-almoço</option>
+          <option>Almoço</option>
+          <option>Jantar</option>
+          <option>Lanche</option>
+          <option>Ceia</option>
+        </select>
+
+        <input type="date" class="form-control form-control-sm">
+      </div>
+    </div>
+
+    <div *ngIf="!loading && refeicoes.length === 0" class="alert alert-warning">
+      Ainda não existem refeições registadas.
+    </div>
+
+    <div class="table-responsive" *ngIf="!loading && refeicoes.length > 0">
+      <table class="table table-hover align-middle admin-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Data/Hora</th>
+            <th>Calorias</th>
+            <th>Hidratos</th>
+            <th>Açúcares</th>
+            <th>Fibra</th>
+            <th>Observações</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let refeicao of refeicoes">
+            <td>{{ refeicao.tipoRefeicao }}</td>
+            <td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ refeicao.totalCalorias || 0 }} kcal</td>
+            <td>{{ refeicao.totalHidratosCarbono || 0 }} g</td>
+            <td>{{ refeicao.totalAcucares || 0 }} g</td>
+            <td>{{ refeicao.totalFibra || 0 }} g</td>
+            <td>{{ refeicao.observacoes || '—' }}</td>
+            <td>
+              <a [routerLink]="['/paciente/editar-refeicao', refeicao._id]" class="btn btn-sm btn-outline-primary me-1">
+                <i class="bi bi-pencil"></i>
+              </a>
+
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="apagarRefeicao(refeicao._id)">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+    </div>
+  </section>
+
+</main>

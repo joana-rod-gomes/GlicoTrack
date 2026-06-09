@@ -1,0 +1,54 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PacienteService } from '../../../core/services/paciente.service';
+
+@Component({
+  selector: 'app-alertas',
+  imports: [CommonModule, RouterLink],
+  templateUrl: './alertas.html',
+  styleUrl: './alertas.css'
+})
+export class Alertas implements OnInit {
+  private readonly pacienteService = inject(PacienteService);
+
+  alertas: any[] = [];
+  loading = true;
+  error = '';
+
+  ngOnInit(): void {
+    this.carregarAlertas();
+  }
+
+  carregarAlertas(): void {
+    this.loading = true;
+
+    this.pacienteService.getAlertas().subscribe({
+      next: (data) => {
+        this.alertas = data;
+        this.loading = false;
+      },
+      error: () => {
+        this.error = 'Erro ao carregar alertas.';
+        this.loading = false;
+      }
+    });
+  }
+
+  marcarVisualizado(id: string): void {
+    this.pacienteService.marcarAlertaVisualizado(id).subscribe({
+      next: () => this.carregarAlertas(),
+      error: () => this.error = 'Erro ao atualizar alerta.'
+    });
+  }
+
+  gravidadeClass(gravidade: string): string {
+    if (gravidade === 'alta') return 'badge-alta';
+    if (gravidade === 'media') return 'badge-media';
+    return 'badge-baixa';
+  }
+
+  estadoTexto(visualizado: boolean): string {
+    return visualizado ? 'Visualizado' : 'Pendente';
+  }
+}

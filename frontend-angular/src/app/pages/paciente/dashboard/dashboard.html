@@ -1,0 +1,233 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+  <div class="container-fluid px-3">
+
+    <a routerLink="/paciente/dashboard" class="navbar-brand">
+      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+    </a>
+
+    <div class="collapse navbar-collapse show">
+      <ul class="navbar-nav mx-auto nav-center">
+        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/insulina">Insulina</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
+      </ul>
+
+      <button class="btn btn-outline-light" type="button">Logout</button>
+    </div>
+
+  </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Área do paciente</div>
+      <h1 class="h3 mb-1">Dashboard</h1>
+      <p class="text-muted mb-0">
+        Consulte o resumo dos seus registos de refeições, insulina, atividade física e alertas.
+      </p>
+    </div>
+  </section>
+
+  <div *ngIf="loading" class="alert alert-info">
+    A carregar dashboard...
+  </div>
+
+  <div *ngIf="error && !loading" class="alert alert-danger">
+    {{ error }}
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+
+    <section class="admin-panel mb-4">
+      <div class="row g-3">
+
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-egg-fried fs-3 text-primary"></i>
+              <h6 class="text-muted mt-3">Refeições</h6>
+              <h3>{{ refeicoes.length }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-droplet fs-3 text-info"></i>
+              <h6 class="text-muted mt-3">Insulina</h6>
+              <h3>{{ insulina.length }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-activity fs-3 text-success"></i>
+              <h6 class="text-muted mt-3">Atividades</h6>
+              <h3>{{ atividades.length }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <i class="bi bi-exclamation-triangle fs-3 text-warning"></i>
+              <h6 class="text-muted mt-3">Alertas pendentes</h6>
+              <h3>{{ alertasPendentes }}</h3>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Ações rápidas</h5>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a routerLink="/paciente/criar-refeicao" class="btn btn-primary">
+          <i class="bi bi-plus-circle me-1"></i>
+          Nova refeição
+        </a>
+
+        <a routerLink="/paciente/registar-insulina" class="btn btn-outline-primary">
+          <i class="bi bi-plus-circle me-1"></i>
+          Registar insulina
+        </a>
+
+        <a routerLink="/paciente/registar-atividade" class="btn btn-outline-primary">
+          <i class="bi bi-plus-circle me-1"></i>
+          Nova atividade
+        </a>
+
+        <a routerLink="/paciente/alertas" class="btn btn-outline-primary">
+          <i class="bi bi-bell me-1"></i>
+          Ver alertas
+        </a>
+      </div>
+    </section>
+
+    <section class="admin-panel mb-4">
+      <h5 class="mb-3">Últimos registos</h5>
+
+      <div class="row g-3">
+
+        <div class="col-md-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <h6>Última refeição</h6>
+
+              <ng-container *ngIf="ultimaRefeicao; else semRefeicao">
+                <p class="mb-1"><strong>{{ ultimaRefeicao.tipoRefeicao }}</strong></p>
+                <p class="text-muted mb-0">
+                  {{ ultimaRefeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}
+                </p>
+              </ng-container>
+
+              <ng-template #semRefeicao>
+                <p class="text-muted mb-0">Sem refeições registadas.</p>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <h6>Última insulina</h6>
+
+              <ng-container *ngIf="ultimaInsulina; else semInsulina">
+                <p class="mb-1">
+                  <strong>{{ ultimaInsulina.tipoInsulina }}</strong>
+                  — {{ ultimaInsulina.dose }} {{ ultimaInsulina.unidade || 'UI' }}
+                </p>
+                <p class="text-muted mb-0">
+                  {{ ultimaInsulina.dataHora | date:'dd/MM/yyyy HH:mm' }}
+                </p>
+              </ng-container>
+
+              <ng-template #semInsulina>
+                <p class="text-muted mb-0">Sem registos de insulina.</p>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <h6>Última atividade</h6>
+
+              <ng-container *ngIf="ultimaAtividade; else semAtividade">
+                <p class="mb-1">
+                  <strong>{{ ultimaAtividade.tipoAtividade }}</strong>
+                  — {{ ultimaAtividade.duracaoMinutos }} min
+                </p>
+                <p class="text-muted mb-0">
+                  {{ ultimaAtividade.dataHora | date:'dd/MM/yyyy HH:mm' }}
+                </p>
+              </ng-container>
+
+              <ng-template #semAtividade>
+                <p class="text-muted mb-0">Sem atividades registadas.</p>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Alertas recentes</h5>
+
+        <a routerLink="/paciente/alertas" class="btn btn-sm btn-outline-primary">
+          Ver todos
+        </a>
+      </div>
+
+      <div *ngIf="alertasRecentes.length === 0" class="alert alert-success">
+        Não existem alertas pendentes.
+      </div>
+
+      <div *ngIf="alertasRecentes.length > 0" class="table-responsive">
+        <table class="table table-hover align-middle admin-table">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Mensagem</th>
+              <th>Gravidade</th>
+              <th>Data/Hora</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let alerta of alertasRecentes">
+              <td>{{ alerta.tipoAlerta }}</td>
+              <td>{{ alerta.mensagem }}</td>
+              <td>
+                <span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">
+                  {{ alerta.gravidade }}
+                </span>
+              </td>
+              <td>{{ alerta.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </ng-container>
+
+</main>

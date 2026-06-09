@@ -1,0 +1,217 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+  <div class="container-fluid px-3">
+
+    <a routerLink="/paciente/dashboard" class="navbar-brand">
+      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+    </a>
+
+    <div class="collapse navbar-collapse show">
+      <ul class="navbar-nav mx-auto nav-center">
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/refeicoes">Refeições</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/insulina">Insulina</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
+      </ul>
+
+      <button class="btn btn-outline-light" type="button">Logout</button>
+    </div>
+
+  </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Registos diários</div>
+      <h1 class="h3 mb-1">Nova refeição</h1>
+      <p class="text-muted mb-0">
+        Registe uma refeição e associe os alimentos consumidos ao seu histórico alimentar.
+      </p>
+    </div>
+
+    <a class="btn btn-outline-primary" routerLink="/paciente/refeicoes">
+      <i class="bi bi-arrow-left me-1"></i>
+      Voltar
+    </a>
+  </section>
+
+  <section class="admin-info mb-4">
+    O registo das refeições permite acompanhar calorias, hidratos de carbono, açúcares e fibra.
+  </section>
+
+  <div *ngIf="erro" class="alert alert-danger">
+    {{ erro }}
+  </div>
+
+  <form (ngSubmit)="guardarRefeicao()">
+
+    <section class="admin-panel mb-4">
+      <h5 class="mb-3">Dados da refeição</h5>
+
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label class="form-label">Tipo de refeição</label>
+          <select class="form-select" [(ngModel)]="refeicao.tipoRefeicao" name="tipoRefeicao" required>
+            <option value="">Selecione...</option>
+            <option value="pequeno_almoco">Pequeno-almoço</option>
+            <option value="almoco">Almoço</option>
+            <option value="jantar">Jantar</option>
+            <option value="lanche">Lanche</option>
+            <option value="ceia">Ceia</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Data e hora</label>
+          <input type="datetime-local" class="form-control" [(ngModel)]="refeicao.dataHora" name="dataHora">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Glicemia antes da refeição</label>
+          <input type="number" class="form-control" [(ngModel)]="refeicao.glicemiaAntesRefeicao" name="glicemia">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Observações</label>
+          <input type="text" class="form-control" [(ngModel)]="refeicao.observacoes" name="observacoes">
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Alimentos consumidos</h5>
+
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="adicionarAlimento()">
+          Adicionar alimento
+        </button>
+      </div>
+
+      <div *ngFor="let item of refeicao.alimentos; let i = index" class="row g-3 alimento-item mb-3">
+
+        <div class="col-md-5">
+          <label class="form-label">Alimento</label>
+
+
+
+            <select
+  class="form-select"
+  [(ngModel)]="item.alimentoId"
+  name="alimento{{ i }}"
+  (change)="calcularResumo()">
+
+  <option value="">Selecione um alimento...</option>
+
+  <option
+    *ngFor="let alimento of alimentosDisponiveis"
+    [value]="alimento._id">
+    {{ alimento.nome }}
+  </option>
+
+</select>
+
+          
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Quantidade (g)</label>
+          <input
+            type="number"
+            class="form-control"
+            [(ngModel)]="item.quantidadeGramas"
+            name="quantidade{{ i }}"
+            (input)="calcularResumo()">
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label">Notas</label>
+          <input type="text" class="form-control" [(ngModel)]="item.notas" name="notas{{ i }}">
+        </div>
+
+        <div class="col-md-2 d-flex align-items-end">
+          <button type="button" class="btn btn-outline-danger w-100" (click)="removerAlimento(i)">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel mb-4">
+      <h5 class="mb-3">Resumo nutricional</h5>
+
+      <div class="row g-3">
+
+        <div class="col-md-3">
+          <label class="form-label">Calorias</label>
+          <input type="number" class="form-control" [value]="refeicao.totalCalorias" readonly>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Hidratos carbono</label>
+          <input type="number" class="form-control" [value]="refeicao.totalHidratosCarbono" readonly>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Açúcares</label>
+          <input type="number" class="form-control" [value]="refeicao.totalAcucares" readonly>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Fibra</label>
+          <input type="number" class="form-control" [value]="refeicao.totalFibra" readonly>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <div class="d-flex justify-content-end gap-2">
+        <a routerLink="/paciente/refeicoes" class="btn btn-outline-secondary">Cancelar</a>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-circle me-1"></i>
+          Guardar refeição
+        </button>
+      </div>
+    </section>
+
+  </form>
+
+</main>
+
+<div *ngIf="sucesso" class="modal-backdrop fade show"></div>
+
+<div *ngIf="sucesso" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-check-circle me-2"></i>
+          Refeição registada
+        </h5>
+      </div>
+
+      <div class="modal-body">
+        A refeição foi registada com sucesso no seu histórico alimentar.
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success" (click)="verRefeicoes()">
+          Ver refeições
+        </button>
+
+        <button type="button" class="btn btn-outline-secondary" (click)="sucesso = false">
+          Continuar nesta página
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

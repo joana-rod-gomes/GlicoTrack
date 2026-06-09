@@ -1,0 +1,264 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
+    <div class="container-fluid px-3">
+
+        <a routerLink="/paciente/dashboard" class="navbar-brand">
+            <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
+        </a>
+
+        <div class="collapse navbar-collapse show">
+            <ul class="navbar-nav mx-auto nav-center">
+                <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/paciente/insulina">Insulina</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
+                <li class="nav-item"><a class="nav-link active" routerLink="/paciente/perfil">Perfil</a></li>
+            </ul>
+
+            <button class="btn btn-outline-light" type="button">
+                Logout
+            </button>
+        </div>
+
+    </div>
+</nav>
+
+<main class="container admin-shell py-4">
+
+    <div *ngIf="loading" class="alert alert-info">
+        A carregar perfil...
+    </div>
+
+    <div *ngIf="erro" class="alert alert-danger">
+        {{ erro }}
+    </div>
+
+    <div *ngIf="sucesso" class="alert alert-success">
+        Perfil atualizado com sucesso.
+    </div>
+
+
+
+    <ng-container *ngIf="!loading">
+
+        <section class="admin-hero mb-4">
+            <div class="d-flex align-items-center gap-4 flex-wrap">
+
+                <div class="profile-avatar">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+
+                <div>
+                    <div class="admin-eyebrow">Perfil do paciente</div>
+
+                    <h1 class="h3 mb-1">
+                        {{ paciente.nome || 'Paciente' }}
+                    </h1>
+
+                    <p class="text-muted mb-2">
+                        {{ paciente.email || 'Email não definido' }}
+                    </p>
+
+                    <div class="d-flex gap-2 flex-wrap">
+
+                        <span class="badge role-paciente">
+                            {{ paciente.objetivoPrincipal || 'Sem objetivo definido' }}
+                        </span>
+
+                        <span class="badge" [class.ok]="paciente.tomaInsulinaRegularmente">
+                            {{ paciente.tomaInsulinaRegularmente ? 'Insulina regular' : 'Sem insulina regular' }}
+                        </span>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <div class="row g-4">
+
+            <!-- Resumo -->
+
+            <div class="col-lg-4">
+
+                <section class="admin-panel mb-4">
+                    <h5 class="mb-3">Resumo clínico</h5>
+
+                    <div class="profile-info-item">
+                        <span>Peso</span>
+                        <strong>
+                            {{ paciente.peso ? paciente.peso + ' kg' : 'Não definido' }}
+                        </strong>
+                    </div>
+
+                    <div class="profile-info-item">
+                        <span>Altura</span>
+                        <strong>
+                            {{ paciente.altura ? paciente.altura + ' cm' : 'Não definida' }}
+                        </strong>
+                    </div>
+
+                    <div class="profile-info-item">
+                        <span>Objetivo principal</span>
+                        <strong>
+                            {{ paciente.objetivoPrincipal || 'Não definido' }}
+                        </strong>
+                    </div>
+
+                    <div class="profile-info-item">
+                        <span>Insulina regular</span>
+                        <strong>
+                            {{ paciente.tomaInsulinaRegularmente ? 'Sim' : 'Não' }}
+                        </strong>
+                    </div>
+
+                    <div class="profile-info-item">
+                        <span>Glicemia antes das refeições</span>
+                        <strong>
+                            {{ paciente.glicemiaAntesRefeicaoAplicavel ? 'Sim' : 'Não' }}
+                        </strong>
+                    </div>
+
+                    <div class="profile-info-item">
+                        <span>Médico responsável</span>
+                        <strong>
+                            {{ paciente.medicoResponsavel || 'Não associado' }}
+                        </strong>
+                    </div>
+
+                </section>
+
+                <section class="admin-info">
+                    Mantenha os seus dados atualizados para melhorar a monitorização e o acompanhamento clínico.
+                </section>
+
+            </div>
+
+            <!-- Formulário -->
+
+            <div class="col-lg-8">
+
+                <form (ngSubmit)="guardarPerfil()">
+
+                    <section class="admin-panel mb-4">
+
+                        <h5 class="mb-3">Dados pessoais</h5>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="form-label">Nome</label>
+
+                                <input type="text" class="form-control" [(ngModel)]="paciente.nome" name="nome">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+
+                                <input type="email" class="form-control" [(ngModel)]="paciente.email" name="email">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Data de nascimento</label>
+
+                                <input type="date" class="form-control" [(ngModel)]="paciente.dataNascimento"
+                                    name="dataNascimento">
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <section class="admin-panel mb-4">
+
+                        <h5 class="mb-3">Informação clínica</h5>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-4">
+                                <label class="form-label">Peso (kg)</label>
+
+                                <input type="number" class="form-control" [(ngModel)]="paciente.peso" name="peso">
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Altura (cm)</label>
+
+                                <input type="number" class="form-control" [(ngModel)]="paciente.altura" name="altura">
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Objetivo principal</label>
+
+                                <select class="form-select" [(ngModel)]="paciente.objetivoPrincipal"
+                                    name="objetivoPrincipal">
+
+                                    <option value="">Selecione...</option>
+                                    <option value="controlo_glicemia">
+                                        Controlo da glicemia
+                                    </option>
+
+                                    <option value="perda_peso">
+                                        Perda de peso
+                                    </option>
+
+                                    <option value="gestao_atividade_fisica">
+                                        Gestão da atividade física
+                                    </option>
+
+                                </select>
+                            </div>
+
+                            <div class="col-md-12">
+
+                                <div class="form-check mb-3">
+
+                                    <input class="form-check-input" type="checkbox"
+                                        [(ngModel)]="paciente.tomaInsulinaRegularmente" name="tomaInsulinaRegularmente"
+                                        id="tomaInsulinaRegularmente">
+
+                                    <label class="form-check-label" for="tomaInsulinaRegularmente">
+
+                                        Toma insulina regularmente
+
+                                    </label>
+
+                                </div>
+
+                                <div class="form-check">
+
+                                    <input class="form-check-input" type="checkbox"
+                                        [(ngModel)]="paciente.glicemiaAntesRefeicaoAplicavel"
+                                        name="glicemiaAntesRefeicaoAplicavel" id="glicemiaAntesRefeicaoAplicavel">
+
+                                    <label class="form-check-label" for="glicemiaAntesRefeicaoAplicavel">
+
+                                        Regista glicemia antes das refeições
+
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <section class="admin-panel">
+
+                        <div class="d-flex justify-content-end">
+
+                            <button type="submit" class="btn btn-primary">
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Guardar alterações
+
+                            </button>
+                        </div>
+                    </section>
+                </form>
+            </div>
+        </div>
+    </ng-container>
+</main>
