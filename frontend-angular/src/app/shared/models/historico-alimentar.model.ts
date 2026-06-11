@@ -22,7 +22,7 @@ export interface RefeicaoHistorico {
 }
 
 export interface HistoricoAlimentarDia {
-  paciente: { id: string; nome: string; email: string; tipoDiabetes: string };
+  paciente: { id: string; nome: string; email: string };
   data: string;
   planoAtivo: (TotaisNutricionais & { id: string; titulo: string; dataInicio: string; dataFim: string }) | null;
   multiplosPlanosAtivos: boolean;
