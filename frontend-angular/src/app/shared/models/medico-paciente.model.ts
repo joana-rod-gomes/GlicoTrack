@@ -1,4 +1,5 @@
 export interface MedicoPaciente {
+  pacienteId: string;
   id: string;
   nome: string;
   email: string;

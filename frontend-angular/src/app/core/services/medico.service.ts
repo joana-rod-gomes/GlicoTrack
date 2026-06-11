@@ -23,10 +23,7 @@ import {
   PlanoRefeicoesFiltros,
   PlanoRefeicoesResumo
 } from '../../shared/models/medico-planos-refeicoes.model';
-import {
-  CriarRecomendacaoClinicaPayload,
-  RecomendacaoClinica
-} from '../../shared/models/recomendacao-clinica.model';
+
 
 @Injectable({ providedIn: 'root' })
 export class MedicoService {
@@ -35,14 +32,16 @@ export class MedicoService {
   private readonly pacientesUrl = `${this.api.baseUrl}/api/medico/pacientes`;
   private readonly alertasUrl = `${this.api.baseUrl}/api/medico/alertas`;
   private readonly planosUrl = `${this.api.baseUrl}/api/medico/planos-refeicoes`;
-  private readonly recomendacoesUrl = `${this.api.baseUrl}/api/medico/recomendacoes`;
 
   getPacientesDoMedico(): Observable<MedicoPaciente[]> {
     return this.http.get<MedicoPaciente[]>(this.pacientesUrl);
   }
 
   getPacienteById(id: string): Observable<MedicoPacienteDetalhes> {
-    return this.http.get<MedicoPacienteDetalhes>(`${this.pacientesUrl}/${id}`);
+    const url = `${this.pacientesUrl}/${id}`;
+    console.log('[DEBUG SERVICE] getPacienteById chamado com id:', id);
+    console.log('[DEBUG SERVICE] URL final:', url);
+    return this.http.get<MedicoPacienteDetalhes>(url);
   }
 
   getResumoPaciente(id: string): Observable<ResumoPaciente> {
@@ -105,17 +104,6 @@ export class MedicoService {
 
   marcarAlertaComoVisto(alertaId: string): Observable<AlertaClinico> {
     return this.http.patch<AlertaClinico>(`${this.alertasUrl}/${alertaId}/visto`, { visualizado: true });
-  }
-
-  getRecomendacoesPaciente(pacienteId: string): Observable<RecomendacaoClinica[]> {
-    return this.http.get<RecomendacaoClinica[]>(`${this.recomendacoesUrl}/paciente/${pacienteId}`);
-  }
-
-  criarRecomendacaoPaciente(
-    pacienteId: string,
-    payload: CriarRecomendacaoClinicaPayload
-  ): Observable<RecomendacaoClinica> {
-    return this.http.post<RecomendacaoClinica>(`${this.recomendacoesUrl}/paciente/${pacienteId}`, payload);
   }
 
   getPlanosRefeicoes(filtros?: PlanoRefeicoesFiltros): Observable<PlanoRefeicoesResumo[]> {

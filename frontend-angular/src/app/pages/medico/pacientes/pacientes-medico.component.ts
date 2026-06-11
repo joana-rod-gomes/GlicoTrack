@@ -69,12 +69,27 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
               <td>{{ paciente.email || 'Email não disponível' }}</td>
               <td>{{ idade(paciente.dataNascimento) }}<span *ngIf="paciente.dataNascimento" class="muted"> · {{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</span></td>
               <td>
-                <a *ngIf="numeroAlertas(paciente) > 0" class="badge fail badge-link" routerLink="/medico/alertas" [queryParams]="{ pacienteId: paciente.id }">
-                  {{ numeroAlertas(paciente) }} alerta(s) ativo(s)
-                </a>
-                <span *ngIf="numeroAlertas(paciente) === 0" class="badge ok">Sem alertas ativos</span>
+                <ng-container *ngIf="numeroAlertas(paciente) > 0 && getPacienteId(paciente); else semAlertas">
+                  <a class="badge fail badge-link" routerLink="/medico/alertas" [queryParams]="{ pacienteId: getPacienteId(paciente) }">
+                    {{ numeroAlertas(paciente) }} alerta(s) ativo(s)
+                  </a>
+                </ng-container>
+                <ng-template #semAlertas>
+                  <span *ngIf="numeroAlertas(paciente) === 0" class="badge ok">Sem alertas ativos</span>
+                </ng-template>
+                <span *ngIf="numeroAlertas(paciente) > 0 && !getPacienteId(paciente)" class="badge fail">Alerta(s) disponíveis</span>
               </td>
-              <td><button type="button" class="secondary" [routerLink]="['/medico/pacientes', paciente.id]">Ver detalhes</button></td>
+              <td>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="!getPacienteId(paciente)"
+                  [routerLink]="['/medico/pacientes', getPacienteId(paciente)]"
+                  (click)="debugIrParaDetalhes(paciente)"
+                >
+                  Ver detalhes
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -214,6 +229,17 @@ export class PacientesMedicoComponent implements OnInit {
   numeroAlertas(paciente: MedicoPaciente): number {
     const alertas = Number(paciente.alertasAtivos);
     return Number.isFinite(alertas) && alertas > 0 ? alertas : 0;
+  }
+
+  debugIrParaDetalhes(paciente: MedicoPaciente & { _id?: string }): void {
+    const id = this.getPacienteId(paciente);
+    console.log('[DEBUG LISTA PACIENTES] paciente completo:', paciente);
+    console.log('[DEBUG LISTA PACIENTES] id usado para detalhes:', id);
+    console.log('[DEBUG LISTA PACIENTES] rota destino:', `/medico/pacientes/${id}`);
+  }
+
+  getPacienteId(paciente: MedicoPaciente & { _id?: string }): string {
+    return String(paciente.pacienteId || paciente.id || (paciente as any)._id || '').trim();
   }
 
   idade(dataNascimento?: string): string {

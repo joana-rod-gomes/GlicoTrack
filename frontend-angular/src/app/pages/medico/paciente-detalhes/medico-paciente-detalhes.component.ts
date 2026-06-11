@@ -3,13 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { Observable, finalize, forkJoin, catchError, map, of, switchMap } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
   AlertaPaciente, AtividadePaciente, GravidadeAlerta, InsulinaPaciente,
   MedicoPacienteDetalhes, RefeicaoPaciente, ResumoPaciente
 } from '../../../shared/models/medico-paciente-detalhes.model';
-import { RecomendacaoClinica } from '../../../shared/models/recomendacao-clinica.model';
 
 type HistoricoTab = 'refeicoes' | 'insulina' | 'atividades';
 type Periodo = '7' | '30' | 'todos';
@@ -31,7 +30,6 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   refeicoes: RefeicaoPaciente[] = [];
   insulina: InsulinaPaciente[] = [];
   atividades: AtividadePaciente[] = [];
-  recomendacoes: RecomendacaoClinica[] = [];
   activeTab: HistoricoTab = 'refeicoes';
   periodo: Periodo = '30';
   loading = true;
@@ -42,7 +40,8 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
 
   ngOnInit(): void {
     const pacienteId = this.route.snapshot.paramMap.get('id');
-    if (!pacienteId) {
+    console.log('[DEBUG DETALHE] route param id:', pacienteId);
+    if (!pacienteId || pacienteId === 'undefined' || pacienteId === 'null') {
       this.loading = false;
       this.notFound = true;
       return;
@@ -53,30 +52,58 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   load(pacienteId: string): void {
     this.loading = true;
     this.error = '';
-    forkJoin({
-      paciente: this.medicoService.getPacienteById(pacienteId),
-      resumo: this.medicoService.getResumoPaciente(pacienteId),
-      alertas: this.medicoService.getAlertasPaciente(pacienteId),
-      refeicoes: this.medicoService.getRefeicoesPaciente(pacienteId),
-      insulina: this.medicoService.getInsulinaPaciente(pacienteId),
-      atividades: this.medicoService.getAtividadesPaciente(pacienteId),
-      recomendacoes: this.medicoService.getRecomendacoesPaciente(pacienteId)
-    }).pipe(finalize(() => {
-      this.loading = false;
-      this.changeDetector.markForCheck();
-    })).subscribe({
-      next: (data) => {
-        this.paciente = data.paciente;
-        this.resumo = data.resumo;
-        this.alertas = data.alertas;
-        this.refeicoes = data.refeicoes;
-        this.insulina = data.insulina;
-        this.atividades = data.atividades;
-        this.recomendacoes = data.recomendacoes;
-      },
-      error: (requestError: HttpErrorResponse) => {
-        if (requestError.status === 404) this.notFound = true;
-        else this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
+    this.notFound = false;
+
+    const defaultResumo: ResumoPaciente = {
+      refeicoesRegistadas: 0,
+      administracoesInsulina: 0,
+      atividadesFisicas: 0,
+      alertasAtivos: 0
+    };
+    let partialLoadFailed = false;
+
+    const safe = <T>(observable: Observable<T>, fallback: T): Observable<T> => observable.pipe(
+      catchError(() => {
+        partialLoadFailed = true;
+        return of(fallback);
+      })
+    );
+
+    this.medicoService.getPacienteById(pacienteId).pipe(
+      switchMap((paciente) => {
+        console.log('[DEBUG DETALHE] resposta paciente:', paciente);
+        return forkJoin({
+          resumo: safe(this.medicoService.getResumoPaciente(pacienteId), defaultResumo),
+          alertas: safe(this.medicoService.getAlertasPaciente(pacienteId), []),
+          refeicoes: safe(this.medicoService.getRefeicoesPaciente(pacienteId), []),
+          insulina: safe(this.medicoService.getInsulinaPaciente(pacienteId), []),
+          atividades: safe(this.medicoService.getAtividadesPaciente(pacienteId), [])
+        }).pipe(map((data) => ({ paciente, ...data })));
+      })
+    ).pipe(finalize(() => {
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      }))
+      .subscribe({
+        next: (data) => {
+          this.paciente = data.paciente;
+          this.resumo = data.resumo;
+          this.alertas = data.alertas;
+          this.refeicoes = data.refeicoes;
+          this.insulina = data.insulina;
+          this.atividades = data.atividades;
+
+          if (partialLoadFailed) {
+            this.error = 'Os dados principais do paciente foram carregados, mas algumas informações adicionais não estão disponíveis.';
+          }
+        },
+        error: (requestError: HttpErrorResponse) => {
+        console.error('[DEBUG DETALHE] erro ao carregar paciente:', requestError);
+        if (requestError.status === 404) {
+          this.notFound = true;
+        } else {
+          this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
+        }
       }
     });
   }
@@ -137,7 +164,7 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
 
   exportarDadosXML(): void {
     if (!this.paciente) return;
-    this.medicoService.exportarPacienteXML(this.paciente.id).subscribe({
+    this.medicoService.exportarPacienteXML(this.pacienteId).subscribe({
       next: (xml) => {
         const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
         const link = document.createElement('a');
@@ -160,5 +187,9 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     const limite = new Date();
     limite.setDate(limite.getDate() - Number(this.periodo));
     return itens.filter((item) => new Date(item.dataHora) >= limite);
+  }
+
+  get pacienteId(): string {
+    return this.paciente?.id || (this.paciente as any)?._id || '';
   }
 }

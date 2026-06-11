@@ -61,9 +61,6 @@ app.use('/api/medico/exportacao-xml', medicoExportacaoXmlRoutes);
 const medicoPerfilRoutes = require('./src/routes/MedicoPerfilRoutes');
 app.use('/api/medico/perfil', medicoPerfilRoutes);
 
-const recomendacaoClinicaRoutes = require('./src/routes/RecomendacaoClinicaRoutes');
-app.use('/api/medico/recomendacoes', recomendacaoClinicaRoutes);
-
 const refeicaoRoutes = require('./src/routes/RefeicaoRoutes');
 app.use('/api/refeicoes', refeicaoRoutes);
 

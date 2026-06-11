@@ -14,7 +14,7 @@
       <div>
         <span>Acompanhamento clínico</span>
         <h1>{{ paciente.nome }}</h1>
-        <p>{{ paciente.email }} · Acompanhado por {{ paciente.medicoResponsavel }}</p>
+        <p>{{ paciente.email }} · Acompanhado(a) por {{ paciente.medicoResponsavel }}</p>
         <div class="header-badges">
           <span class="badge type">{{ paciente.tipoDiabetes }}</span>
           <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>
@@ -50,7 +50,7 @@
   </section>
 
   <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a routerLink="/medico/alertas" [queryParams]="{ pacienteId: paciente.id }">Ver todos</a></div>
+    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a routerLink="/medico/alertas" [queryParams]="{ pacienteId: pacienteId }">Ver todos</a></div>
     <div *ngIf="!alertas.length" class="empty-state"><strong>Sem alertas ativos</strong><span>Este paciente não apresenta alertas clínicos no momento.</span></div>
     <div *ngIf="alertas.length" class="alert-list">
       <article *ngFor="let alerta of alertas" class="alert-item">
@@ -87,19 +87,10 @@
   <section class="panel detail-section">
     <div class="section-heading"><div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div></div>
     <div class="action-grid">
-      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', paciente.id, 'recomendacao', 'criar']"><strong>Criar recomendação clínica</strong><span>Definir objetivos e orientações personalizadas.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', paciente.id, 'planos']"><strong>Ver planos de refeições</strong><span>Consultar planos nutricionais existentes.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', paciente.id, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
-      <a class="action-card" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: paciente.id }"><strong>Exportar dados</strong><span>Configurar período e conteúdo da exportação.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos']"><strong>Ver planos de refeições</strong><span>Consultar planos nutricionais existentes.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
+      <a class="action-card" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: pacienteId }"><strong>Exportar dados</strong><span>Configurar período e conteúdo da exportação.</span></a>
       <button type="button" class="action-card" (click)="exportarDadosXML()"><strong>Gerar relatório XML</strong><span>Descarregar o relatório clínico completo.</span></button>
-    </div>
-  </section>
-
-  <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Orientações</span><h2>Recomendações clínicas recentes</h2></div><a [routerLink]="['/medico/pacientes', paciente.id, 'recomendacao', 'criar']">Nova recomendação</a></div>
-    <div *ngIf="!recomendacoes.length" class="empty-state"><strong>Sem recomendações clínicas</strong><span>Crie a primeira recomendação para este paciente.</span></div>
-    <div *ngIf="recomendacoes.length" class="recommendation-list">
-      <article *ngFor="let item of recomendacoes | slice:0:4" class="recommendation-card"><div><span class="badge" [class.ok]="item.ativo">{{ item.ativo ? 'Ativa' : 'Inativa' }}</span><small>{{ item.data | date:'dd/MM/yyyy' }}</small></div><h3>{{ item.objetivo }}</h3><p>{{ item.recomendacoesGerais }}</p></article>
     </div>
   </section>
 </ng-container>
