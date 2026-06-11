@@ -44,28 +44,11 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
           >
         </label>
         <label>
-          <span>Tipo de diabetes</span>
-          <select name="tipoDiabetes" [(ngModel)]="filtroTipoDiabetes" (ngModelChange)="aplicarFiltros()">
-            <option value="todos">Todos</option>
-            <option value="tipo-1">Tipo 1</option>
-            <option value="tipo-2">Tipo 2</option>
-            <option value="nao-registado">Não registado</option>
-          </select>
-        </label>
-        <label>
           <span>Estado / alertas</span>
           <select name="alertas" [(ngModel)]="filtroAlertas" (ngModelChange)="aplicarFiltros()">
             <option value="todos">Todos</option>
             <option value="com-alertas">Com alertas ativos</option>
             <option value="sem-alertas">Sem alertas ativos</option>
-          </select>
-        </label>
-        <label>
-          <span>Data de nascimento</span>
-          <select name="nascimento" [(ngModel)]="filtroNascimento" (ngModelChange)="aplicarFiltros()">
-            <option value="todos">Todos</option>
-            <option value="com-data">Com data registada</option>
-            <option value="sem-data">Sem data registada</option>
           </select>
         </label>
         <button type="button" class="secondary clear-filters" (click)="limparFiltros()" [disabled]="!temFiltrosAtivos">
@@ -79,12 +62,11 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 
       <div *ngIf="!loading && !error && pacientesFiltrados.length > 0" class="table-wrap">
         <table>
-          <thead><tr><th>Nome</th><th>Email</th><th>Tipo de diabetes</th><th>Idade / nascimento</th><th>Estado / alertas</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Email</th><th>Idade / nascimento</th><th>Estado / alertas</th><th>Ações</th></tr></thead>
           <tbody>
             <tr *ngFor="let paciente of pacientesFiltrados">
               <td><strong>{{ paciente.nome || 'Nome não disponível' }}</strong></td>
               <td>{{ paciente.email || 'Email não disponível' }}</td>
-              <td><span class="badge type">{{ paciente.tipoDiabetes || 'Não registado' }}</span></td>
               <td>{{ idade(paciente.dataNascimento) }}<span *ngIf="paciente.dataNascimento" class="muted"> · {{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</span></td>
               <td>
                 <a *ngIf="numeroAlertas(paciente) > 0" class="badge fail badge-link" routerLink="/medico/alertas" [queryParams]="{ pacienteId: paciente.id }">
@@ -107,7 +89,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
       border-radius: 8px;
       display: grid;
       gap: 12px;
-      grid-template-columns: minmax(250px, 2fr) repeat(3, minmax(150px, 1fr)) auto;
+      grid-template-columns: minmax(280px, 2fr) minmax(200px, 1fr) auto;
       margin-bottom: 18px;
       padding: 16px;
     }
@@ -156,9 +138,7 @@ export class PacientesMedicoComponent implements OnInit {
   pacientes: MedicoPaciente[] = [];
   pacientesFiltrados: MedicoPaciente[] = [];
   pesquisa = '';
-  filtroTipoDiabetes = 'todos';
   filtroAlertas = 'todos';
-  filtroNascimento = 'todos';
   loading = true;
   error = '';
 
@@ -177,9 +157,7 @@ export class PacientesMedicoComponent implements OnInit {
   get temFiltrosAtivos(): boolean {
     return Boolean(
       this.pesquisa.trim()
-      || this.filtroTipoDiabetes !== 'todos'
       || this.filtroAlertas !== 'todos'
-      || this.filtroNascimento !== 'todos'
     );
   }
 
@@ -213,35 +191,23 @@ export class PacientesMedicoComponent implements OnInit {
 
     this.pacientesFiltrados = this.pacientes.filter((paciente) => {
       const alertasAtivos = this.numeroAlertas(paciente);
-      const tipoDiabetes = this.normalizar(paciente.tipoDiabetes || 'Não registado');
       const estadoAlertas = alertasAtivos > 0 ? 'com alertas ativos' : 'sem alertas ativos';
       const correspondePesquisa = !pesquisa || [
         paciente.nome,
         paciente.email,
-        paciente.tipoDiabetes,
         estadoAlertas
       ].some((valor) => this.normalizar(valor).includes(pesquisa));
 
-      const correspondeTipo = this.filtroTipoDiabetes === 'todos'
-        || (this.filtroTipoDiabetes === 'tipo-1' && tipoDiabetes === 'tipo 1')
-        || (this.filtroTipoDiabetes === 'tipo-2' && tipoDiabetes === 'tipo 2')
-        || (this.filtroTipoDiabetes === 'nao-registado' && (!paciente.tipoDiabetes || tipoDiabetes === 'nao registado'));
       const correspondeAlertas = this.filtroAlertas === 'todos'
         || (this.filtroAlertas === 'com-alertas' && alertasAtivos > 0)
         || (this.filtroAlertas === 'sem-alertas' && alertasAtivos === 0);
-      const correspondeNascimento = this.filtroNascimento === 'todos'
-        || (this.filtroNascimento === 'com-data' && Boolean(paciente.dataNascimento))
-        || (this.filtroNascimento === 'sem-data' && !paciente.dataNascimento);
-
-      return correspondePesquisa && correspondeTipo && correspondeAlertas && correspondeNascimento;
+      return correspondePesquisa && correspondeAlertas;
     });
   }
 
   limparFiltros(): void {
     this.pesquisa = '';
-    this.filtroTipoDiabetes = 'todos';
     this.filtroAlertas = 'todos';
-    this.filtroNascimento = 'todos';
     this.aplicarFiltros();
   }
 
