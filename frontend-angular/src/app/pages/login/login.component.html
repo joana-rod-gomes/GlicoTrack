@@ -10,8 +10,8 @@
   <section class="auth-container" [class.active]="isRegisterMode">
     <div class="form-container register-container">
       <form [formGroup]="registerForm" (ngSubmit)="submitRegister()" novalidate>
-        <span class="form-kicker">Área do paciente</span>
-        <h2>Criar conta</h2>
+        <span class="form-kicker"></span>
+        <h2>Criar conta de Paciente</h2>
         <p class="form-intro">Comece a acompanhar os seus registos de saúde.</p>
 
         <label for="register-name">Nome</label>
@@ -46,7 +46,9 @@
         <small class="field-error" *ngIf="registerForm.controls.confirmPassword.touched && registerForm.hasError('passwordsMismatch')">
           As palavras-passe não coincidem.
         </small>
-
+        <small class="registration-note" style="font-size: .68rem">
+          Este registo destina-se apenas a pacientes. Médicos e administradores devem aceder com credenciais fornecidas pelo hospital.
+        </small>
         <p class="form-message error" role="alert" *ngIf="registerError">{{ registerError }}</p>
         <button type="submit" [disabled]="registerLoading">
           {{ registerLoading ? 'A criar conta...' : 'Criar conta' }}
@@ -56,8 +58,8 @@
 
     <div class="form-container login-container">
       <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
-        <span class="form-kicker">Área reservada</span>
         <h2>Iniciar Sessão</h2>
+        <p></p>
         <p class="form-intro">Aceda aos seus registos de forma simples e segura.</p>
 
         <label for="login-email">Email</label>
