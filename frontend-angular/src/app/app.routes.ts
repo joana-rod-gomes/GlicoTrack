@@ -10,6 +10,7 @@ import { AlertsComponent } from './pages/admin/alerts/alerts.component';
 import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
 import { LogsComponent } from './pages/admin/logs/logs.component';
 import { medicoGuard } from './core/guards/medico.guard';
+import { pacienteGuard } from './core/guards/paciente.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
 import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-medico.component';
 import { MedicoPacienteDetalhesComponent } from './pages/medico/paciente-detalhes/medico-paciente-detalhes.component';
@@ -95,7 +96,7 @@ export const routes: Routes = [
   {
     path: 'paciente',
     component: MedicoLayoutComponent,
-    canActivate: [authGuard, medicoGuard],
+    canActivate: [authGuard, pacienteGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 

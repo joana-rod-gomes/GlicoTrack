@@ -1,84 +1,143 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { UserService } from '../../core/services/user.service';
+import { UserRole } from '../../shared/models/user.model';
+
+const passwordsMatch = (control: AbstractControl): ValidationErrors | null => {
+  const password = control.get('password')?.value;
+  const confirmPassword = control.get('confirmPassword')?.value;
+  return password === confirmPassword ? null : { passwordsMismatch: true };
+};
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, FormsModule, RouterLink],
-  template: `
-    <main class="login-page">
-      <section class="login-card">
-        <div class="login-media">
-          <h1>GlycoTrack</h1>
-          <p>Plataforma de acompanhamento da diabetes.</p>
-        </div>
-        <form class="login-form" (ngSubmit)="submit()">
-          <span class="eyebrow">Área reservada</span>
-          <h2>Entrar</h2>
-          <p class="muted">Use as credenciais reais da backend.</p>
-
-          <label>Email</label>
-          <input type="email" name="email" [(ngModel)]="email" required autocomplete="email">
-
-          <label>Password</label>
-          <input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password">
-          <a class="text-link forgot-link" routerLink="/forgot-password">Esqueceu-se da sua palavra-passe?</a>
-
-          <div *ngIf="message" class="message error">{{ message }}</div>
-
-          <button type="submit" [disabled]="loading">{{ loading ? 'A entrar...' : 'Entrar' }}</button>
-        </form>
-      </section>
-    </main>
-  `,
-  styles: [`
-    .forgot-link {
-      font-size: 0.88rem;
-      font-weight: 600;
-      justify-self: end;
-      margin-top: -4px;
-    }
-  `]
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.css'
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
+  private readonly users = inject(UserService);
   private readonly router = inject(Router);
-  email = '';
-  password = '';
-  loading = false;
-  message = '';
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
-  submit(): void {
-    this.message = '';
+  readonly loginForm = this.formBuilder.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required]
+  });
 
-    if (!this.email || !this.password) {
-      this.message = 'Preencha o email e a password.';
+  readonly registerForm = this.formBuilder.nonNullable.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    confirmPassword: ['', Validators.required]
+  }, { validators: passwordsMatch });
+
+  isRegisterMode = false;
+  loginLoading = false;
+  registerLoading = false;
+  loginError = '';
+  registerError = '';
+  registerSuccess = '';
+
+  toggleRegisterMode(): void {
+    this.isRegisterMode = true;
+    this.loginError = '';
+  }
+
+  toggleLoginMode(): void {
+    this.isRegisterMode = false;
+    this.registerError = '';
+  }
+
+  submitLogin(): void {
+    this.loginError = '';
+
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
       return;
     }
 
-    this.loading = true;
-    this.auth.login(this.email.trim(), this.password).subscribe({
-      next: (response) => {
-        this.loading = false;
+    const { email, password } = this.loginForm.getRawValue();
+    this.loginLoading = true;
 
-        if (response.user.role === 'admin') {
-          this.router.navigate(['/admin/dashboard']);
-          return;
-        }
-
-        if (response.user.role === 'medico') {
-          this.router.navigate(['/medico/pacientes']);
-          return;
-        }
-
-        this.message = `Login efetuado, mas a área ${response.user.role} ainda não existe nesta versão Angular.`;
-      },
-      error: () => {
-        this.loading = false;
-        this.message = 'Credenciais inválidas ou backend indisponível.';
+    this.auth.login(email.trim().toLowerCase(), password).pipe(
+      finalize(() => {
+        this.loginLoading = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: (response) => this.redirectByRole(response.user.role),
+      error: (error: HttpErrorResponse) => {
+        this.loginError = error.error?.error || 'Credenciais inválidas ou serviço indisponível.';
       }
     });
+  }
+
+  submitRegister(): void {
+    this.registerError = '';
+    this.registerSuccess = '';
+
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
+    }
+
+    const { name, email, password } = this.registerForm.getRawValue();
+    this.registerLoading = true;
+
+    this.users.create({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+      role: 'paciente',
+      ativo: true
+    }).pipe(
+      finalize(() => {
+        this.registerLoading = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: () => {
+        this.registerForm.reset();
+        this.registerSuccess = 'Conta criada com sucesso. Já pode iniciar sessão.';
+        this.isRegisterMode = false;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.registerError = error.error?.error || 'Não foi possível criar a conta.';
+      }
+    });
+  }
+
+  hasLoginError(controlName: 'email' | 'password', errorName: string): boolean {
+    const control = this.loginForm.controls[controlName];
+    return control.touched && control.hasError(errorName);
+  }
+
+  hasRegisterError(controlName: 'name' | 'email' | 'password' | 'confirmPassword', errorName: string): boolean {
+    const control = this.registerForm.controls[controlName];
+    return control.touched && control.hasError(errorName);
+  }
+
+  private redirectByRole(role: UserRole): void {
+    const destinations: Record<UserRole, string> = {
+      admin: '/admin/dashboard',
+      medico: '/medico/pacientes',
+      paciente: '/paciente/dashboard'
+    };
+
+    void this.router.navigateByUrl(destinations[role]);
   }
 }
