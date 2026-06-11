@@ -2,7 +2,8 @@
   <div>
     <span>Plano alimentar</span>
     <h1>{{ planoId ? 'Editar plano de refeições' : 'Criar plano de refeições' }}</h1>
-    <p>Estruture as refeições, opções alimentares e respetivos valores nutricionais.</p>
+    <p *ngIf="pacienteContexto"><strong>Paciente: {{ pacienteContexto.nome }}</strong> — {{ pacienteContexto.email }}</p>
+    <p *ngIf="!pacienteContexto">Estruture as refeições, opções alimentares e respetivos valores nutricionais.</p>
   </div>
   <button *ngIf="!planoId" type="button" class="secondary example-button" title="Preenche o formulário com valores exemplo para demonstração." (click)="preencherPlanoExemplo()">Preencher exemplo</button>
 </section>
@@ -12,7 +13,7 @@
 
 <form *ngIf="!loading" class="plan-form" [formGroup]="planoForm" (ngSubmit)="guardar()">
   <section class="form-card plan-header">
-    <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="planoForm.controls.pacienteId.value || ''"
+    <app-paciente-autocomplete *ngIf="!pacienteId && !planoId" [pacientes]="pacientes" [selectedPacienteId]="planoForm.controls.pacienteId.value || ''"
       (selectedPacienteIdChange)="selecionarPacienteId($event)" [disabled]="!!pacienteId || !!planoId"
       [required]="true" [invalid]="submitted && planoForm.controls.pacienteId.invalid">
     </app-paciente-autocomplete>

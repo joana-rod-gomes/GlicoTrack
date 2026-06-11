@@ -1,7 +1,9 @@
 <section class="page-header">
   <span>Interoperabilidade</span>
   <h1>Exportação XML</h1>
-  <p>Exporte dados clínicos dos pacientes em formato XML e valide a estrutura do ficheiro contra o respetivo XSD.</p>
+  <p *ngIf="pacienteIdContexto && pacienteSelecionado"><strong>Paciente: {{ pacienteSelecionado.nome }}</strong> — {{ pacienteSelecionado.email }}</p>
+  <p *ngIf="!pacienteIdContexto">Exporte dados clínicos dos pacientes em formato XML e valide a estrutura do ficheiro contra o respetivo XSD.</p>
+  <button *ngIf="pacienteIdContexto" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteIdContexto]">Voltar ao paciente</button>
 </section>
 
 <section class="panel info-panel">
@@ -17,7 +19,7 @@
   <div *ngIf="loadingPacientes" class="message">A carregar pacientes...</div>
   <form *ngIf="!loadingPacientes" class="export-form" (ngSubmit)="gerar()">
     <div class="form-row primary-fields">
-      <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="payload.pacienteId"
+      <app-paciente-autocomplete *ngIf="!pacienteIdContexto" [pacientes]="pacientes" [selectedPacienteId]="payload.pacienteId"
         (selectedPacienteIdChange)="selecionarPacienteId($event)" [required]="true">
       </app-paciente-autocomplete>
       <label>Tipo de dados<select name="tipoDados" [(ngModel)]="payload.tipoDados" required><option value="todos">Todos</option><option value="refeicoes">Refeições</option><option value="insulina">Insulina</option><option value="atividade">Atividade física</option><option value="alertas">Alertas</option><option value="planos">Planos de refeições</option></select></label>

@@ -17,5 +17,5 @@
     <div><span>Data de criação</span><strong>{{ perfil.createdAt ? (perfil.createdAt | date:'dd/MM/yyyy') : 'Não definido' }}</strong></div>
   </div>
   <div class="managed-note">Os dados profissionais da conta são geridos pelo administrador da plataforma. Para corrigir nome, email ou cédula profissional, contacte o administrador.</div>
-  <div class="actions profile-actions"><button type="button" [routerLink]="['/medico/perfil/alterar-password']">Alterar palavra-passe</button></div>
+  <div class="actions profile-actions"><button type="button" [routerLink]="alterarPasswordLink">Alterar palavra-passe</button></div>
 </section>

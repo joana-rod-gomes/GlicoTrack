@@ -12,8 +12,8 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
   template: `
     <section class="page-header">
       <span>Acompanhamento clínico</span>
-      <h1>Os meus pacientes</h1>
-      <p>Consulte os pacientes associados ao seu acompanhamento clínico.</p>
+      <h1>Selecione um paciente</h1>
+      <p>Escolha um paciente para consultar dados, planos alimentares, histórico, alertas e recomendações.</p>
     </section>
 
     <section class="metrics">
@@ -70,7 +70,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
               <td>{{ idade(paciente.dataNascimento) }}<span *ngIf="paciente.dataNascimento" class="muted"> · {{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</span></td>
               <td>
                 <ng-container *ngIf="numeroAlertas(paciente) > 0 && getPacienteId(paciente); else semAlertas">
-                  <a class="badge fail badge-link" routerLink="/medico/alertas" [queryParams]="{ pacienteId: getPacienteId(paciente) }">
+                  <a class="badge fail badge-link" [routerLink]="['/medico/pacientes', getPacienteId(paciente), 'alertas']">
                     {{ numeroAlertas(paciente) }} alerta(s) ativo(s)
                   </a>
                 </ng-container>
@@ -85,9 +85,8 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
                   class="secondary"
                   [disabled]="!getPacienteId(paciente)"
                   [routerLink]="['/medico/pacientes', getPacienteId(paciente)]"
-                  (click)="debugIrParaDetalhes(paciente)"
                 >
-                  Ver detalhes
+                  Selecionar paciente
                 </button>
               </td>
             </tr>
@@ -229,13 +228,6 @@ export class PacientesMedicoComponent implements OnInit {
   numeroAlertas(paciente: MedicoPaciente): number {
     const alertas = Number(paciente.alertasAtivos);
     return Number.isFinite(alertas) && alertas > 0 ? alertas : 0;
-  }
-
-  debugIrParaDetalhes(paciente: MedicoPaciente & { _id?: string }): void {
-    const id = this.getPacienteId(paciente);
-    console.log('[DEBUG LISTA PACIENTES] paciente completo:', paciente);
-    console.log('[DEBUG LISTA PACIENTES] id usado para detalhes:', id);
-    console.log('[DEBUG LISTA PACIENTES] rota destino:', `/medico/pacientes/${id}`);
   }
 
   getPacienteId(paciente: MedicoPaciente & { _id?: string }): string {

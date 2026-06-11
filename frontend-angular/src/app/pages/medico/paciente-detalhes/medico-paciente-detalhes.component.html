@@ -6,7 +6,7 @@
   <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
 </section>
 
-<ng-container *ngIf="paciente && !loading && !error">
+<ng-container *ngIf="paciente && !loading">
   <div *ngIf="message" class="message">{{ message }}</div>
   <section class="page-header clinical-header">
     <a class="back-link" routerLink="/medico/pacientes">← Voltar aos pacientes</a>
@@ -50,7 +50,7 @@
   </section>
 
   <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a routerLink="/medico/alertas" [queryParams]="{ pacienteId: pacienteId }">Ver todos</a></div>
+    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a [routerLink]="['/medico/pacientes', pacienteId, 'alertas']">Ver todos</a></div>
     <div *ngIf="!alertas.length" class="empty-state"><strong>Sem alertas ativos</strong><span>Este paciente não apresenta alertas clínicos no momento.</span></div>
     <div *ngIf="alertas.length" class="alert-list">
       <article *ngFor="let alerta of alertas" class="alert-item">
@@ -87,10 +87,11 @@
   <section class="panel detail-section">
     <div class="section-heading"><div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div></div>
     <div class="action-grid">
-      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', pacienteId, 'historico-alimentar']"><strong>Histórico alimentar</strong><span>Consultar refeições, alimentos e comparação diária com o plano ativo.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos']"><strong>Ver planos de refeições</strong><span>Consultar planos nutricionais existentes.</span></a>
+      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', pacienteId, 'historico-alimentar']"><strong>Histórico alimentar</strong><span>Último registo: {{ (resumo.ultimaRefeicao | date:'dd/MM/yyyy') || 'Não registado' }}. Consultar consumo diário.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos']"><strong>Planos de refeições</strong><span>{{ planos.length }} plano(s). {{ planoAtivo ? 'Ativo: ' + planoAtivo.nomePlano : 'Sem plano ativo.' }}</span></a>
       <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
-      <a class="action-card" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: pacienteId }"><strong>Exportar dados</strong><span>Configurar período e conteúdo da exportação.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'alertas']"><strong>Alertas clínicos</strong><span>{{ resumo.alertasAtivos }} alerta(s) ativo(s). Consultar situações pendentes.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'exportar-xml']"><strong>Exportar dados XML</strong><span>Configurar período e conteúdo da exportação deste paciente.</span></a>
       <button type="button" class="action-card" (click)="exportarDadosXML()"><strong>Gerar relatório XML</strong><span>Descarregar o relatório clínico completo.</span></button>
     </div>
   </section>

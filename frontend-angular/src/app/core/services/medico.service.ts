@@ -40,8 +40,6 @@ export class MedicoService {
 
   getPacienteById(id: string): Observable<MedicoPacienteDetalhes> {
     const url = `${this.pacientesUrl}/${id}`;
-    console.log('[DEBUG SERVICE] getPacienteById chamado com id:', id);
-    console.log('[DEBUG SERVICE] URL final:', url);
     return this.http.get<MedicoPacienteDetalhes>(url);
   }
 

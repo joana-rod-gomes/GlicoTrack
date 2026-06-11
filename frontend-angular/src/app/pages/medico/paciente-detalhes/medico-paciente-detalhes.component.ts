@@ -9,6 +9,7 @@ import {
   AlertaPaciente, AtividadePaciente, GravidadeAlerta, InsulinaPaciente,
   MedicoPacienteDetalhes, RefeicaoPaciente, ResumoPaciente
 } from '../../../shared/models/medico-paciente-detalhes.model';
+import { PlanoRefeicoesResumo } from '../../../shared/models/medico-planos-refeicoes.model';
 
 type HistoricoTab = 'refeicoes' | 'insulina' | 'atividades';
 type Periodo = '7' | '30' | 'todos';
@@ -30,6 +31,7 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   refeicoes: RefeicaoPaciente[] = [];
   insulina: InsulinaPaciente[] = [];
   atividades: AtividadePaciente[] = [];
+  planos: PlanoRefeicoesResumo[] = [];
   activeTab: HistoricoTab = 'refeicoes';
   periodo: Periodo = '30';
   loading = true;
@@ -77,7 +79,8 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
           alertas: safe(this.medicoService.getAlertasPaciente(pacienteId), []),
           refeicoes: safe(this.medicoService.getRefeicoesPaciente(pacienteId), []),
           insulina: safe(this.medicoService.getInsulinaPaciente(pacienteId), []),
-          atividades: safe(this.medicoService.getAtividadesPaciente(pacienteId), [])
+          atividades: safe(this.medicoService.getAtividadesPaciente(pacienteId), []),
+          planos: safe(this.medicoService.getPlanosDoPaciente(pacienteId), [])
         }).pipe(map((data) => ({ paciente, ...data })));
       })
     ).pipe(finalize(() => {
@@ -92,6 +95,7 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
           this.refeicoes = data.refeicoes;
           this.insulina = data.insulina;
           this.atividades = data.atividades;
+          this.planos = data.planos;
 
           if (partialLoadFailed) {
             this.error = 'Os dados principais do paciente foram carregados, mas algumas informações adicionais não estão disponíveis.';
@@ -111,6 +115,7 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   get refeicoesFiltradas(): RefeicaoPaciente[] { return this.filtrarPeriodo(this.refeicoes); }
   get insulinaFiltrada(): InsulinaPaciente[] { return this.filtrarPeriodo(this.insulina); }
   get atividadesFiltradas(): AtividadePaciente[] { return this.filtrarPeriodo(this.atividades); }
+  get planoAtivo(): PlanoRefeicoesResumo | undefined { return this.planos.find((plano) => plano.estado === 'ativo'); }
 
   idade(dataNascimento?: string): string {
     if (!dataNascimento) return 'Não registado';

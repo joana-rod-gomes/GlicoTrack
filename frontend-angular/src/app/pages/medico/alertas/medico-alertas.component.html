@@ -1,7 +1,9 @@
 <section class="page-header">
   <span>Acompanhamento clínico</span>
   <h1>Alertas clínicos</h1>
-  <p>Consulte os alertas gerados pelos pacientes acompanhados e acompanhe situações que requerem atenção clínica.</p>
+  <p *ngIf="pacienteSelecionado"><strong>Paciente: {{ pacienteSelecionado.nome }}</strong> — {{ pacienteSelecionado.email }}</p>
+  <p *ngIf="!pacienteSelecionado">Consulte os alertas gerados pelos pacientes acompanhados e acompanhe situações que requerem atenção clínica.</p>
+  <button *ngIf="pacienteId" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao paciente</button>
 </section>
 
 <section class="metrics">
@@ -16,7 +18,7 @@
     <div><span class="eyebrow">Pesquisa clínica</span><h2>Filtros</h2></div>
   </div>
   <div class="alert-filters">
-    <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="filtros.pacienteId || ''"
+    <app-paciente-autocomplete *ngIf="!pacienteId" [pacientes]="pacientes" [selectedPacienteId]="filtros.pacienteId || ''"
       label="Filtrar por paciente" (selectedPacienteIdChange)="selecionarPacienteFiltro($event)">
     </app-paciente-autocomplete>
     <select [(ngModel)]="filtros.tipoAlerta" (change)="aplicarFiltros()">

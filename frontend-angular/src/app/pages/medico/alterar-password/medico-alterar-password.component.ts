@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { evaluatePasswordPolicy } from '../../../shared/utils/password-policy';
@@ -16,12 +16,18 @@ import { evaluatePasswordPolicy } from '../../../shared/utils/password-policy';
 export class MedicoAlterarPasswordComponent {
   private readonly auth = inject(AuthService);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
   currentPassword = '';
   newPassword = '';
   confirmPassword = '';
   saving = false;
   success = '';
   error = '';
+
+  get perfilLink(): unknown[] {
+    const pacienteId = this.route.snapshot.paramMap.get('id');
+    return pacienteId ? ['/medico/pacientes', pacienteId, 'perfil'] : ['/medico/perfil'];
+  }
 
   private get passwordPolicy() {
     return evaluatePasswordPolicy(this.newPassword);

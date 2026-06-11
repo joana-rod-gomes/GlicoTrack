@@ -7,11 +7,10 @@ import { MedicoService } from '../../../core/services/medico.service';
 import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 import { PlanoRefeicoesResumo } from '../../../shared/models/medico-planos-refeicoes.model';
 import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
-import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
 @Component({
   selector: 'app-medico-planos-refeicoes',
-  imports: [CommonModule, FormsModule, RouterLink, PacienteAutocompleteComponent],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './medico-planos-refeicoes.component.html',
   styleUrl: './medico-planos-refeicoes.component.css'
 })
@@ -23,7 +22,6 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
   pacienteId = '';
   pacientes: MedicoPaciente[] = [];
   planos: PlanoRefeicoesResumo[] = [];
-  pacienteFiltro = '';
   estado = '';
   loading = true;
   error = '';
@@ -41,7 +39,7 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
       planos: this.pacienteId
         ? this.service.getPlanosDoPaciente(this.pacienteId)
         : this.service.getPlanosRefeicoes({
-          pacienteId: this.pacienteFiltro || undefined,
+          pacienteId: undefined,
           estado: this.estado || undefined
         })
     }).pipe(finalize(() => {
@@ -50,7 +48,7 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
     })).subscribe({
       next: ({ pacientes, planos }) => {
         this.pacientes = pacientes;
-        this.planos = planos;
+        this.planos = this.estado ? planos.filter((plano) => plano.estado === this.estado) : planos;
       },
       error: () => this.error = 'Não foi possível carregar os planos de refeições.'
     });
@@ -58,6 +56,10 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
 
   get pacienteNome(): string {
     return this.pacientes.find((paciente) => paciente.id === this.pacienteId)?.nome || '';
+  }
+
+  get pacienteContexto(): MedicoPaciente | undefined {
+    return this.pacientes.find((paciente) => paciente.id === this.pacienteId);
   }
 
   get ativos(): number {
@@ -72,8 +74,4 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
     return classeEstadoPlano(estado);
   }
 
-  selecionarPacienteFiltro(pacienteId: string): void {
-    this.pacienteFiltro = pacienteId;
-    this.carregar();
-  }
 }

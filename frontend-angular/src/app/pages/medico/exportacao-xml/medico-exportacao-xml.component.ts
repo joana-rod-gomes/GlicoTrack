@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoExportacaoXmlService } from '../../../core/services/medico-exportacao-xml.service';
 import {
@@ -15,7 +15,7 @@ import { PacienteAutocompleteComponent } from '../../../shared/components/pacien
 
 @Component({
   selector: 'app-medico-exportacao-xml',
-  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent],
+  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent, RouterLink],
   templateUrl: './medico-exportacao-xml.component.html',
   styleUrl: './medico-exportacao-xml.component.css'
 })
@@ -34,9 +34,11 @@ export class MedicoExportacaoXmlComponent implements OnInit {
   previewVisible = false;
   error = '';
   message = '';
+  pacienteIdContexto = '';
 
   ngOnInit(): void {
-    this.payload.pacienteId = this.route.snapshot.paramMap.get('id')
+    this.pacienteIdContexto = this.route.snapshot.paramMap.get('id') || '';
+    this.payload.pacienteId = this.pacienteIdContexto
       || this.route.snapshot.queryParamMap.get('pacienteId')
       || '';
     this.service.getPacientes().pipe(finalize(() => {

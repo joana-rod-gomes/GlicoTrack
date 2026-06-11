@@ -21,18 +21,23 @@ export class PlanoRefeicoesDetalheComponent implements OnInit {
   error = '';
   message = '';
   actionLoading = false;
+  pacienteIdContexto = '';
 
   classeEstado(estado: string): string {
     return classeEstadoPlano(estado);
   }
 
   ngOnInit(): void {
+    this.pacienteIdContexto = this.route.snapshot.paramMap.get('id') || '';
     const id = this.route.snapshot.paramMap.get('planoId') || '';
     this.service.getPlanoRefeicoesById(id).pipe(finalize(() => {
       this.loading = false;
       this.changeDetector.markForCheck();
     })).subscribe({
-      next: (plano) => this.plano = plano,
+      next: (plano) => {
+        this.plano = plano;
+        this.pacienteIdContexto ||= plano.pacienteId;
+      },
       error: () => this.error = 'Não foi possível carregar o plano de refeições.'
     });
   }

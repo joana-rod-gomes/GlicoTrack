@@ -2,11 +2,12 @@
   <div>
     <span>Acompanhamento clínico</span>
     <h1>{{ pacienteId ? 'Planos de ' + (pacienteNome || 'paciente') : 'Planos de Refeições' }}</h1>
-    <p>Crie e acompanhe planos alimentares associados aos seus pacientes.</p>
+    <p *ngIf="pacienteContexto"><strong>Paciente: {{ pacienteContexto.nome }}</strong> — {{ pacienteContexto.email }}</p>
+    <p *ngIf="!pacienteContexto">Crie e acompanhe planos alimentares associados aos seus pacientes.</p>
   </div>
   <div class="actions">
     <button *ngIf="pacienteId" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao paciente</button>
-    <button type="button" [routerLink]="pacienteId ? ['/medico/pacientes', pacienteId, 'planos', 'novo'] : ['/medico/planos-refeicoes/novo']">Criar plano</button>
+    <button type="button" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']">Criar plano</button>
   </div>
 </section>
 
@@ -17,10 +18,7 @@
 </section>
 
 <section class="panel">
-  <div *ngIf="!pacienteId" class="toolbar">
-    <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="pacienteFiltro"
-      label="Filtrar por paciente" (selectedPacienteIdChange)="selecionarPacienteFiltro($event)">
-    </app-paciente-autocomplete>
+  <div class="toolbar">
     <select [(ngModel)]="estado" (change)="carregar()"><option value="">Todos os estados</option><option value="por_iniciar">Por iniciar</option><option value="ativo">Ativo</option><option value="finalizado">Finalizado</option><option value="suspenso">Suspenso</option></select>
   </div>
   <div *ngIf="loading" class="message">A carregar planos...</div>
@@ -37,7 +35,7 @@
           <td>{{ plano.totalCalorias }} kcal</td>
           <td>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</td>
           <td><span [class]="classeEstado(plano.estado)">{{ plano.estadoLabel }}</span></td>
-          <td class="actions"><a class="text-link" [routerLink]="['/medico/planos-refeicoes', plano.id]">Ver plano</a><a class="text-link" [routerLink]="['/medico/planos-refeicoes', plano.id, 'editar']">Editar</a></td>
+          <td class="actions"><a class="text-link" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id]">Ver plano</a><a class="text-link" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id, 'editar']">Editar</a></td>
         </tr>
       </tbody>
     </table>

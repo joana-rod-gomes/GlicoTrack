@@ -25,6 +25,7 @@ export class MedicoAlertasComponent implements OnInit {
   loading = true;
   error = '';
   updatingId = '';
+  pacienteId = '';
 
   readonly tiposAlerta = [
     'Excesso de açúcar',
@@ -53,7 +54,8 @@ export class MedicoAlertasComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.filtros.pacienteId = this.route.snapshot.queryParamMap.get('pacienteId') || undefined;
+    this.pacienteId = this.route.snapshot.paramMap.get('id') || '';
+    this.filtros.pacienteId = this.pacienteId || this.route.snapshot.queryParamMap.get('pacienteId') || undefined;
     this.loadInitialData();
   }
 
@@ -101,8 +103,12 @@ export class MedicoAlertasComponent implements OnInit {
   }
 
   limparFiltros(): void {
-    this.filtros = {};
+    this.filtros = { pacienteId: this.pacienteId || undefined };
     this.aplicarFiltros();
+  }
+
+  get pacienteSelecionado(): MedicoPaciente | undefined {
+    return this.pacientes.find((paciente) => paciente.id === this.pacienteId);
   }
 
   marcarComoVisto(alerta: AlertaClinico): void {

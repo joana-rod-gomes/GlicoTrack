@@ -132,6 +132,10 @@ export class PlanoRefeicoesFormComponent implements OnInit {
     this.planoForm.controls.pacienteId.markAsTouched();
   }
 
+  get pacienteContexto(): MedicoPaciente | undefined {
+    return this.pacientes.find((paciente) => paciente.id === (this.pacienteId || this.planoForm.controls.pacienteId.value));
+  }
+
   preencherPlanoExemplo(): void {
     if (this.formularioTemDados() && !window.confirm('Este formulário já tem dados preenchidos. Pretende substituir pelos valores de demonstração?')) {
       return;
@@ -166,6 +170,7 @@ export class PlanoRefeicoesFormComponent implements OnInit {
       this.changeDetector.markForCheck();
     })).subscribe({
       next: (plano) => {
+        this.pacienteId ||= plano.pacienteId;
         this.planoForm.patchValue({
           pacienteId: plano.pacienteId,
           nomePlano: plano.nomePlano,
@@ -215,13 +220,13 @@ export class PlanoRefeicoesFormComponent implements OnInit {
       this.saving = false;
       this.changeDetector.markForCheck();
     })).subscribe({
-      next: (plano) => this.router.navigate(['/medico/planos-refeicoes', plano.id]),
+      next: (plano) => this.router.navigate(['/medico/pacientes', this.pacienteId || raw.pacienteId, 'planos', plano.id]),
       error: (erro: HttpErrorResponse) => this.error = erro.error?.error || 'Não foi possível guardar o plano de refeições.'
     });
   }
 
   cancelarLink(): unknown[] {
-    return this.pacienteId ? ['/medico/pacientes', this.pacienteId, 'planos'] : ['/medico/planos-refeicoes'];
+    return this.pacienteId ? ['/medico/pacientes', this.pacienteId, 'planos'] : ['/medico/pacientes'];
   }
 
   private preencherRefeicoesBase(): void {
