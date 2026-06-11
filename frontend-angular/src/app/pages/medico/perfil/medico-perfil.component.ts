@@ -38,8 +38,8 @@ export class MedicoPerfilComponent implements OnInit {
       this.sending = false;
       this.changeDetector.markForCheck();
     })).subscribe({
-      next: (response) => this.message = response.message,
-      error: () => this.error = 'Não foi possível enviar o link de alteração de palavra-passe. Tente novamente.'
+      next: () => this.message = 'Link enviado para o seu email.',
+      error: () => this.error = 'Não foi possível enviar o link.'
     });
   }
 }

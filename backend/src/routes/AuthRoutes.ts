@@ -182,7 +182,7 @@ router.post('/reset-password', async (req, res) => {
     if (novaPassword !== confirmarPassword) return res.status(400).json({ error: 'As passwords não coincidem' });
 
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    const resetToken = await PasswordResetToken.findOne({
+    const resetToken = await PasswordResetToken.findOneAndDelete({
       tokenHash,
       usedAt: { $exists: false },
       expiresAt: { $gt: new Date() }
@@ -193,12 +193,11 @@ router.post('/reset-password', async (req, res) => {
     if (!user) return res.status(400).json({ error: 'Link inválido ou expirado' });
 
     user.password = await bcrypt.hash(novaPassword, 10);
-    resetToken.usedAt = new Date();
-    await Promise.all([user.save(), resetToken.save()]);
-    await PasswordResetToken.deleteMany({ userId: user._id, _id: { $ne: resetToken._id } });
+    await user.save();
+    await PasswordResetToken.deleteMany({ userId: user._id });
     return res.json({ message: 'Palavra-passe alterada com sucesso.' });
   } catch (error) {
-    return res.status(500).json({ error: (error as Error).message });
+    return res.status(500).json({ error: 'Não foi possível alterar a palavra-passe.' });
   }
 });
 

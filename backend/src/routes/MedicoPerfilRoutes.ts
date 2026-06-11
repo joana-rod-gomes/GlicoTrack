@@ -8,7 +8,7 @@ const { verifyTokenByRole, getMedicoForUser } = require('../middleware/auth');
 const { sendPasswordResetLink } = require('../services/passwordResetMailer');
 
 const requireMedico = verifyTokenByRole(['medico']);
-const resetMessage = 'Foi enviado um link de alteração de palavra-passe para o email associado à sua conta.';
+const resetMessage = 'Link enviado para o seu email.';
 
 const mapPerfil = (medico: any, user: any) => ({
   id: String(user._id),
@@ -34,7 +34,7 @@ router.get('/', requireMedico, async (req, res) => {
     if (!user || !medico) return res.status(404).json({ error: 'Perfil médico não encontrado' });
     return res.json(mapPerfil(medico, user));
   } catch (error) {
-    return res.status(500).json({ error: (error as Error).message });
+    return res.status(500).json({ error: 'Não foi possível carregar o perfil.' });
   }
 });
 
@@ -45,15 +45,21 @@ router.post('/password-reset-link', requireMedico, async (req, res) => {
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
     await PasswordResetToken.deleteMany({ userId: user._id, usedAt: { $exists: false } });
-    await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
+    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
-    await sendPasswordResetLink(user.email, `${frontendUrl}/reset-password?token=${token}`);
+    try {
+      await sendPasswordResetLink(user.email, `${frontendUrl}/reset-password?token=${token}`);
+    } catch (error) {
+      await PasswordResetToken.findByIdAndDelete(resetToken._id);
+      throw error;
+    }
+
     return res.json({ message: resetMessage });
   } catch (error) {
-    return res.status(500).json({ error: (error as Error).message });
+    return res.status(500).json({ error: 'Não foi possível enviar o link.' });
   }
 });
 
