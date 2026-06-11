@@ -1,0 +1,12 @@
+.form-header { align-items: flex-start; display: flex; justify-content: space-between; gap: 20px; }
+.back-link { color: var(--primary); font-weight: 700; text-decoration: none; }
+.recommendation-form { display: grid; gap: 18px; max-width: 980px; }
+.recommendation-form label { color: var(--muted); display: grid; font-weight: 700; gap: 7px; }
+.recommendation-form textarea { background: #fff; color: var(--text); min-height: 130px; }
+.patient-context { background: #f4faf7; border: 1px solid var(--border); border-radius: 8px; display: grid; gap: 5px; padding: 16px; }
+.patient-context span, .patient-context small { color: var(--muted); }
+.patient-context span { font-size: .76rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.limits-grid { grid-template-columns: repeat(3, minmax(160px, 1fr)); margin: 0; }
+.check-field { align-items: center; display: flex !important; grid-template-columns: auto 1fr; }
+.check-field input { min-height: auto; width: auto; }
+@media (max-width: 760px) { .form-header { flex-direction: column; } .limits-grid { grid-template-columns: 1fr; } }

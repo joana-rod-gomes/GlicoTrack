@@ -3,6 +3,10 @@ import { MedicoPaciente } from './medico-paciente.model';
 export interface MedicoPacienteDetalhes extends MedicoPaciente {
   medicoResponsavel: string;
   estado: 'Com alertas ativos' | 'Sem alertas ativos';
+  peso?: number;
+  altura?: number;
+  objetivoPrincipal?: string;
+  tomaInsulinaRegularmente?: boolean;
 }
 
 export interface ResumoPaciente {
@@ -10,6 +14,9 @@ export interface ResumoPaciente {
   administracoesInsulina: number;
   atividadesFisicas: number;
   alertasAtivos: number;
+  ultimaRefeicao?: string;
+  ultimaInsulina?: string;
+  ultimaAtividade?: string;
 }
 
 export type GravidadeAlerta = 'Baixo' | 'Moderado' | 'Crítico';
@@ -20,6 +27,7 @@ export interface AlertaPaciente {
   descricao: string;
   data: string;
   gravidade: GravidadeAlerta;
+  estado: 'Pendente' | 'Visto';
 }
 
 export interface RefeicaoPaciente {
@@ -28,6 +36,8 @@ export interface RefeicaoPaciente {
   tipo: string;
   hidratosCarbono: number;
   acucares: number;
+  glicemiaAntesRefeicao?: number;
+  observacoes: string;
   avaliacao: 'Adequada' | 'Moderada' | 'Não adequada' | 'Não avaliada';
 }
 
@@ -36,6 +46,7 @@ export interface InsulinaPaciente {
   dataHora: string;
   tipo: string;
   dose: number;
+  unidade: string;
   associadaRefeicao: string;
   observacoes: string;
 }
@@ -47,4 +58,5 @@ export interface AtividadePaciente {
   duracaoMinutos: number;
   intensidade: string;
   caloriasEstimadas: number;
+  observacoes: string;
 }

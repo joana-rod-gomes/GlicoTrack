@@ -95,6 +95,10 @@ const mapPaciente = async (paciente: any) => {
     email: user.email || 'Email não disponível',
     tipoDiabetes: 'Não registado',
     dataNascimento: paciente.dataNascimento,
+    peso: paciente.peso,
+    altura: paciente.altura,
+    objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,
+    tomaInsulinaRegularmente: paciente.tomaInsulinaRegularmente,
     alertasAtivos,
     ultimoRegisto,
     medicoResponsavel: medicoUser.name || 'Não atribuído',
@@ -157,14 +161,25 @@ router.get('/:id/resumo', requireMedico, async (req, res) => {
     const paciente = await getPaciente(req.params.id, (req as any).user);
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
-    const [refeicoesRegistadas, administracoesInsulina, atividadesFisicas, alertasAtivos] = await Promise.all([
+    const [refeicoesRegistadas, administracoesInsulina, atividadesFisicas, alertasAtivos, ultimaRefeicao, ultimaInsulina, ultimaAtividade] = await Promise.all([
       Refeicao.countDocuments({ pacienteId: req.params.id }),
       InsulinaAdministracao.countDocuments({ pacienteId: req.params.id }),
       AtividadeFisica.countDocuments({ pacienteId: req.params.id }),
-      Alerta.countDocuments({ pacienteId: req.params.id, visualizado: false })
+      Alerta.countDocuments({ pacienteId: req.params.id, visualizado: false }),
+      Refeicao.findOne({ pacienteId: req.params.id }).sort({ dataHora: -1 }).select('dataHora'),
+      InsulinaAdministracao.findOne({ pacienteId: req.params.id }).sort({ dataHora: -1 }).select('dataHora'),
+      AtividadeFisica.findOne({ pacienteId: req.params.id }).sort({ dataHora: -1 }).select('dataHora')
     ]);
 
-    return res.json({ refeicoesRegistadas, administracoesInsulina, atividadesFisicas, alertasAtivos });
+    return res.json({
+      refeicoesRegistadas,
+      administracoesInsulina,
+      atividadesFisicas,
+      alertasAtivos,
+      ultimaRefeicao: ultimaRefeicao?.dataHora,
+      ultimaInsulina: ultimaInsulina?.dataHora,
+      ultimaAtividade: ultimaAtividade?.dataHora
+    });
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
   }
@@ -181,7 +196,8 @@ router.get('/:id/alertas', requireMedico, async (req, res) => {
       tipo: label(alerta.tipoAlerta),
       descricao: alerta.mensagem,
       data: alerta.dataHora,
-      gravidade: gravidadeLabel(alerta.gravidade)
+      gravidade: gravidadeLabel(alerta.gravidade),
+      estado: alerta.visualizado ? 'Visto' : 'Pendente'
     })));
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
@@ -207,6 +223,8 @@ router.get('/:id/refeicoes', requireMedico, async (req, res) => {
       tipo: label(refeicao.tipoRefeicao),
       hidratosCarbono: refeicao.totalHidratosCarbono || 0,
       acucares: refeicao.totalAcucares || 0,
+      glicemiaAntesRefeicao: refeicao.glicemiaAntesRefeicao,
+      observacoes: refeicao.observacoes || '',
       avaliacao: avaliacaoLabel(avaliacaoPorRefeicao.get(String(refeicao._id)))
     })));
   } catch (error) {
@@ -225,6 +243,7 @@ router.get('/:id/insulina', requireMedico, async (req, res) => {
       dataHora: registo.dataHora,
       tipo: label(registo.tipoInsulina),
       dose: registo.dose,
+      unidade: registo.unidade || 'UI',
       associadaRefeicao: registo.associadaARefeicao ? 'Sim' : 'Não',
       observacoes: registo.observacoes || ''
     })));
@@ -245,7 +264,8 @@ router.get('/:id/atividades', requireMedico, async (req, res) => {
       tipo: atividade.tipoAtividade,
       duracaoMinutos: atividade.duracaoMinutos,
       intensidade: label(atividade.intensidade),
-      caloriasEstimadas: atividade.caloriasEstimadas || 0
+      caloriasEstimadas: atividade.caloriasEstimadas || 0,
+      observacoes: atividade.observacoes || ''
     })));
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });

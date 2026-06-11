@@ -1,0 +1,51 @@
+<section class="page-header form-header">
+  <div>
+    <span>Intervenção clínica</span>
+    <h1>Criar recomendação clínica</h1>
+    <p>Defina objetivos e limites personalizados para o acompanhamento do paciente.</p>
+  </div>
+  <a class="back-link" [routerLink]="['/medico/pacientes', pacienteId]">← Voltar ao paciente</a>
+</section>
+
+<div *ngIf="loading" class="message">A carregar formulário...</div>
+<div *ngIf="error" class="message error">{{ error }}</div>
+
+<form *ngIf="!loading && paciente" class="form-card recommendation-form" (ngSubmit)="guardar()">
+  <div class="patient-context">
+    <span>Paciente</span>
+    <strong>{{ paciente.nome }}</strong>
+    <small>{{ paciente.email }} · {{ paciente.tipoDiabetes }}</small>
+  </div>
+
+  <label>Objetivo clínico
+    <input name="objetivo" [(ngModel)]="modelo.objetivo" placeholder="Ex.: Melhorar controlo glicémico" required>
+  </label>
+
+  <div class="form-grid limits-grid">
+    <label>Limite de calorias diárias
+      <input type="number" min="0" name="limiteCalorias" [(ngModel)]="modelo.limiteCaloriasDiarias">
+    </label>
+    <label>Limite de hidratos diário (g)
+      <input type="number" min="0" name="limiteHidratos" [(ngModel)]="modelo.limiteHidratosCarbonoDiarios">
+    </label>
+    <label>Limite de açúcares diário (g)
+      <input type="number" min="0" name="limiteAcucares" [(ngModel)]="modelo.limiteAcucaresDiarios">
+    </label>
+  </div>
+
+  <label>Recomendações gerais
+    <textarea name="recomendacoesGerais" [(ngModel)]="modelo.recomendacoesGerais" required></textarea>
+  </label>
+  <label>Observações clínicas
+    <textarea name="observacoesClinicas" [(ngModel)]="modelo.observacoesClinicas"></textarea>
+  </label>
+  <label class="check-field">
+    <input type="checkbox" name="ativo" [(ngModel)]="modelo.ativo">
+    Manter recomendação ativa
+  </label>
+
+  <div class="actions">
+    <button type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Cancelar</button>
+    <button type="submit" [disabled]="saving">{{ saving ? 'A guardar...' : 'Guardar recomendação' }}</button>
+  </div>
+</form>

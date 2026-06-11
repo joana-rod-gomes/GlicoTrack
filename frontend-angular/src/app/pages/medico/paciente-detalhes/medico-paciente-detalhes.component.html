@@ -1,143 +1,105 @@
-<section class="page-header detail-header">
-  <div>
-    <span>Acompanhamento clínico</span>
-    <h1>Detalhes do paciente</h1>
-    <p>Consulte a informação clínica registada pelo paciente e acompanhe a sua evolução.</p>
-  </div>
-  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
-</section>
-
 <div *ngIf="loading" class="panel state-panel">A carregar detalhes do paciente...</div>
 <div *ngIf="error && !loading" class="message error">{{ error }}</div>
-
 <section *ngIf="notFound && !loading" class="panel state-panel">
   <h2>Paciente não encontrado</h2>
-  <p class="muted">O paciente indicado não existe ou não está associado ao seu acompanhamento.</p>
+  <p class="muted">O paciente não existe ou não está associado ao seu acompanhamento.</p>
   <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
 </section>
 
 <ng-container *ngIf="paciente && !loading && !error">
   <div *ngIf="message" class="message">{{ message }}</div>
-
-  <section class="panel detail-section patient-card">
-    <div class="patient-identity">
+  <section class="page-header clinical-header">
+    <a class="back-link" routerLink="/medico/pacientes">← Voltar aos pacientes</a>
+    <div class="header-row">
       <div>
-        <span class="eyebrow">Identificação do paciente</span>
-        <h2>{{ paciente.nome }}</h2>
-        <p>{{ paciente.email }}</p>
+        <span>Acompanhamento clínico</span>
+        <h1>{{ paciente.nome }}</h1>
+        <p>{{ paciente.email }} · Acompanhado por {{ paciente.medicoResponsavel }}</p>
+        <div class="header-badges">
+          <span class="badge type">{{ paciente.tipoDiabetes }}</span>
+          <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>
+        </div>
       </div>
-      <span class="badge" [class.ok]="paciente.alertasAtivos === 0" [class.fail]="paciente.alertasAtivos > 0">
-        {{ paciente.estado }}
-      </span>
-    </div>
-
-    <div class="identity-grid">
-      <div class="identity-item"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></div>
-      <div class="identity-item"><span>Data de nascimento</span><strong>{{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</strong></div>
-      <div class="identity-item"><span>Tipo de diabetes</span><strong>{{ paciente.tipoDiabetes }}</strong></div>
-      <div class="identity-item"><span>Médico responsável</span><strong>{{ paciente.medicoResponsavel }}</strong></div>
+      <button type="button" (click)="exportarDadosXML()">Exportar XML</button>
     </div>
   </section>
 
-  <section class="metrics">
-    <article class="metric"><span>Refeições registadas</span><strong>{{ resumo.refeicoesRegistadas }}</strong></article>
-    <article class="metric"><span>Administrações de insulina</span><strong>{{ resumo.administracoesInsulina }}</strong></article>
-    <article class="metric"><span>Atividades físicas</span><strong>{{ resumo.atividadesFisicas }}</strong></article>
-    <article class="metric"><span>Alertas ativos</span><strong>{{ resumo.alertasAtivos }}</strong></article>
+  <section class="detail-section">
+    <div class="section-heading"><div><span class="eyebrow">Perfil clínico</span><h2>Informação do paciente</h2></div></div>
+    <div class="info-grid">
+      <article class="info-tile"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></article>
+      <article class="info-tile"><span>Data de nascimento</span><strong>{{ (paciente.dataNascimento | date:'dd/MM/yyyy') || 'Não registado' }}</strong></article>
+      <article class="info-tile"><span>Tipo de diabetes</span><strong>{{ paciente.tipoDiabetes }}</strong></article>
+      <article class="info-tile"><span>Peso</span><strong>{{ valor(paciente.peso, ' kg') }}</strong></article>
+      <article class="info-tile"><span>Altura</span><strong>{{ valor(paciente.altura, paciente.altura && paciente.altura > 3 ? ' cm' : ' m') }}</strong></article>
+      <article class="info-tile"><span>IMC</span><strong>{{ imc() }}</strong></article>
+      <article class="info-tile"><span>Objetivo principal</span><strong>{{ valor(paciente.objetivoPrincipal) }}</strong></article>
+      <article class="info-tile"><span>Insulina regular</span><strong>{{ paciente.tomaInsulinaRegularmente ? 'Sim' : 'Não' }}</strong></article>
+      <article class="info-tile"><span>Último registo</span><strong>{{ (paciente.ultimoRegisto | date:'dd/MM/yyyy HH:mm') || 'Não registado' }}</strong></article>
+    </div>
+  </section>
+
+  <section class="detail-section">
+    <div class="section-heading"><div><span class="eyebrow">Visão geral</span><h2>Resumo clínico</h2></div></div>
+    <div class="summary-grid">
+      <article class="summary-card"><span>Refeições</span><strong>{{ resumo.refeicoesRegistadas }}</strong><small>Último registo: {{ (resumo.ultimaRefeicao | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
+      <article class="summary-card"><span>Insulina</span><strong>{{ resumo.administracoesInsulina }}</strong><small>Último registo: {{ (resumo.ultimaInsulina | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
+      <article class="summary-card"><span>Atividade física</span><strong>{{ resumo.atividadesFisicas }}</strong><small>Último registo: {{ (resumo.ultimaAtividade | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
+      <article class="summary-card alert-summary"><span>Alertas ativos</span><strong>{{ resumo.alertasAtivos }}</strong><small>{{ resumo.alertasAtivos ? 'Requer acompanhamento' : 'Sem situações pendentes' }}</small></article>
+    </div>
   </section>
 
   <section class="panel detail-section">
-    <div class="section-title">
-      <div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div>
-    </div>
-
-    <div *ngIf="alertas.length === 0" class="message">Sem alertas ativos.</div>
-    <div *ngIf="alertas.length > 0" class="alert-list">
+    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a routerLink="/medico/alertas" [queryParams]="{ pacienteId: paciente.id }">Ver todos</a></div>
+    <div *ngIf="!alertas.length" class="empty-state"><strong>Sem alertas ativos</strong><span>Este paciente não apresenta alertas clínicos no momento.</span></div>
+    <div *ngIf="alertas.length" class="alert-list">
       <article *ngFor="let alerta of alertas" class="alert-item">
-        <div class="alert-copy">
-          <strong>{{ alerta.tipo }}</strong>
-          <p>{{ alerta.descricao }}</p>
-          <span>{{ alerta.data | date:'dd/MM/yyyy' }}</span>
-        </div>
-        <span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span>
+        <div class="alert-copy"><div><span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span><span class="badge">{{ alerta.estado }}</span></div><strong>{{ alerta.tipo }}</strong><p>{{ alerta.descricao }}</p><small>{{ alerta.data | date:'dd/MM/yyyy HH:mm' }}</small></div>
+        <button type="button" class="secondary" [disabled]="updatingAlertId === alerta.id" (click)="marcarComoVisto(alerta)">{{ updatingAlertId === alerta.id ? 'A atualizar...' : 'Marcar como visto' }}</button>
       </article>
     </div>
   </section>
 
   <section class="panel detail-section">
-    <div class="section-title">
-      <div><span class="eyebrow">Registos clínicos</span><h2>Histórico recente</h2></div>
+    <div class="section-heading history-heading">
+      <div><span class="eyebrow">Registos clínicos</span><h2>Histórico clínico</h2></div>
+      <label>Período<select [(ngModel)]="periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="todos">Todos</option></select></label>
     </div>
-
-    <div class="history-tabs" role="tablist" aria-label="Histórico recente">
+    <div class="history-tabs" role="tablist">
       <button type="button" class="secondary" [class.active]="activeTab === 'refeicoes'" (click)="activeTab = 'refeicoes'">Refeições</button>
       <button type="button" class="secondary" [class.active]="activeTab === 'insulina'" (click)="activeTab = 'insulina'">Insulina</button>
       <button type="button" class="secondary" [class.active]="activeTab === 'atividades'" (click)="activeTab = 'atividades'">Atividade física</button>
     </div>
-
     <ng-container *ngIf="activeTab === 'refeicoes'">
-      <div *ngIf="refeicoes.length === 0" class="message">Ainda não existem refeições registadas.</div>
-      <div *ngIf="refeicoes.length > 0" class="table-wrap">
-        <table>
-          <thead><tr><th>Data/hora</th><th>Tipo de refeição</th><th>Hidratos de carbono</th><th>Açúcares</th><th>Avaliação</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let refeicao of refeicoes">
-              <td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ refeicao.tipo }}</td>
-              <td>{{ refeicao.hidratosCarbono }} g</td>
-              <td>{{ refeicao.acucares }} g</td>
-              <td><span class="badge" [ngClass]="avaliacaoClass(refeicao.avaliacao)">{{ refeicao.avaliacao }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div *ngIf="!refeicoesFiltradas.length" class="empty-state">Nenhum registo encontrado para este período.</div>
+      <div *ngIf="refeicoesFiltradas.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Hidratos</th><th>Açúcares</th><th>Glicemia antes</th><th>Avaliação</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of refeicoesFiltradas"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.hidratosCarbono }} g</td><td>{{ item.acucares }} g</td><td>{{ valor(item.glicemiaAntesRefeicao, ' mg/dL') }}</td><td><span class="badge" [ngClass]="avaliacaoClass(item.avaliacao)">{{ item.avaliacao }}</span></td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
     </ng-container>
-
     <ng-container *ngIf="activeTab === 'insulina'">
-      <div *ngIf="insulina.length === 0" class="message">Ainda não existem administrações de insulina registadas.</div>
-      <div *ngIf="insulina.length > 0" class="table-wrap">
-        <table>
-          <thead><tr><th>Data/hora</th><th>Tipo de insulina</th><th>Dose</th><th>Associada a refeição</th><th>Observações</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let registo of insulina">
-              <td>{{ registo.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ registo.tipo }}</td>
-              <td>{{ registo.dose }} unidades</td>
-              <td>{{ registo.associadaRefeicao }}</td>
-              <td>{{ registo.observacoes }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div *ngIf="!insulinaFiltrada.length" class="empty-state">Nenhum registo encontrado para este período.</div>
+      <div *ngIf="insulinaFiltrada.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Dose</th><th>Unidade</th><th>Associada a refeição</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of insulinaFiltrada"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.dose }}</td><td>{{ item.unidade }}</td><td>{{ item.associadaRefeicao }}</td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
     </ng-container>
-
     <ng-container *ngIf="activeTab === 'atividades'">
-      <div *ngIf="atividades.length === 0" class="message">Ainda não existem atividades físicas registadas.</div>
-      <div *ngIf="atividades.length > 0" class="table-wrap">
-        <table>
-          <thead><tr><th>Data/hora</th><th>Tipo de atividade</th><th>Duração</th><th>Intensidade</th><th>Calorias estimadas</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let atividade of atividades">
-              <td>{{ atividade.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ atividade.tipo }}</td>
-              <td>{{ atividade.duracaoMinutos }} min</td>
-              <td>{{ atividade.intensidade }}</td>
-              <td>{{ atividade.caloriasEstimadas }} kcal</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div *ngIf="!atividadesFiltradas.length" class="empty-state">Nenhum registo encontrado para este período.</div>
+      <div *ngIf="atividadesFiltradas.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Atividade</th><th>Duração</th><th>Intensidade</th><th>Calorias</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of atividadesFiltradas"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.duracaoMinutos }} min</td><td>{{ item.intensidade }}</td><td>{{ item.caloriasEstimadas }} kcal</td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
     </ng-container>
   </section>
 
   <section class="panel detail-section">
-    <div class="section-title">
-      <div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div>
+    <div class="section-heading"><div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div></div>
+    <div class="action-grid">
+      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', paciente.id, 'recomendacao', 'criar']"><strong>Criar recomendação clínica</strong><span>Definir objetivos e orientações personalizadas.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', paciente.id, 'planos']"><strong>Ver planos de refeições</strong><span>Consultar planos nutricionais existentes.</span></a>
+      <a class="action-card" [routerLink]="['/medico/pacientes', paciente.id, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
+      <a class="action-card" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: paciente.id }"><strong>Exportar dados</strong><span>Configurar período e conteúdo da exportação.</span></a>
+      <button type="button" class="action-card" (click)="exportarDadosXML()"><strong>Gerar relatório XML</strong><span>Descarregar o relatório clínico completo.</span></button>
     </div>
-    <div class="clinical-actions">
-      <button type="button" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: paciente.id }">Exportar dados deste paciente</button>
-      <button type="button" class="secondary" [routerLink]="['/medico/pacientes', paciente.id, 'planos']">Ver planos de refeições</button>
-      <button type="button" class="secondary" (click)="criarRecomendacaoClinica()">Criar recomendação clínica</button>
+  </section>
+
+  <section class="panel detail-section">
+    <div class="section-heading"><div><span class="eyebrow">Orientações</span><h2>Recomendações clínicas recentes</h2></div><a [routerLink]="['/medico/pacientes', paciente.id, 'recomendacao', 'criar']">Nova recomendação</a></div>
+    <div *ngIf="!recomendacoes.length" class="empty-state"><strong>Sem recomendações clínicas</strong><span>Crie a primeira recomendação para este paciente.</span></div>
+    <div *ngIf="recomendacoes.length" class="recommendation-list">
+      <article *ngFor="let item of recomendacoes | slice:0:4" class="recommendation-card"><div><span class="badge" [class.ok]="item.ativo">{{ item.ativo ? 'Ativa' : 'Inativa' }}</span><small>{{ item.data | date:'dd/MM/yyyy' }}</small></div><h3>{{ item.objetivo }}</h3><p>{{ item.recomendacoesGerais }}</p></article>
     </div>
   </section>
 </ng-container>

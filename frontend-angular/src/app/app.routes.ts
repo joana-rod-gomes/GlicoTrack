@@ -22,6 +22,7 @@ import { PlanoRefeicoesFormComponent } from './pages/medico/plano-refeicoes-form
 import { MedicoExportacaoXmlComponent } from './pages/medico/exportacao-xml/medico-exportacao-xml.component';
 import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.component';
 import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
+import { RecomendacaoClinicaFormComponent } from './pages/medico/recomendacao-clinica-form/recomendacao-clinica-form.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 
@@ -89,6 +90,7 @@ export const routes: Routes = [
       { path: 'pacientes/:id/planos/novo', component: PlanoRefeicoesFormComponent },
       { path: 'pacientes/:id/planos', component: MedicoPlanosRefeicoesComponent },
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },
+      { path: 'pacientes/:id/recomendacao/criar', component: RecomendacaoClinicaFormComponent },
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]
   },

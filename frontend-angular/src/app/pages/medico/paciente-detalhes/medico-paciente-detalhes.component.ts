@@ -1,24 +1,22 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
-  AlertaPaciente,
-  AtividadePaciente,
-  GravidadeAlerta,
-  InsulinaPaciente,
-  MedicoPacienteDetalhes,
-  RefeicaoPaciente,
-  ResumoPaciente
+  AlertaPaciente, AtividadePaciente, GravidadeAlerta, InsulinaPaciente,
+  MedicoPacienteDetalhes, RefeicaoPaciente, ResumoPaciente
 } from '../../../shared/models/medico-paciente-detalhes.model';
+import { RecomendacaoClinica } from '../../../shared/models/recomendacao-clinica.model';
 
 type HistoricoTab = 'refeicoes' | 'insulina' | 'atividades';
+type Periodo = '7' | '30' | 'todos';
 
 @Component({
   selector: 'app-medico-paciente-detalhes',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './medico-paciente-detalhes.component.html',
   styleUrl: './medico-paciente-detalhes.component.css'
 })
@@ -33,77 +31,78 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   refeicoes: RefeicaoPaciente[] = [];
   insulina: InsulinaPaciente[] = [];
   atividades: AtividadePaciente[] = [];
+  recomendacoes: RecomendacaoClinica[] = [];
   activeTab: HistoricoTab = 'refeicoes';
+  periodo: Periodo = '30';
   loading = true;
   notFound = false;
   error = '';
   message = '';
+  updatingAlertId = '';
 
   ngOnInit(): void {
     const pacienteId = this.route.snapshot.paramMap.get('id');
-
     if (!pacienteId) {
       this.loading = false;
       this.notFound = true;
       return;
     }
-
     this.load(pacienteId);
   }
 
   load(pacienteId: string): void {
     this.loading = true;
-    this.notFound = false;
     this.error = '';
-
     forkJoin({
       paciente: this.medicoService.getPacienteById(pacienteId),
       resumo: this.medicoService.getResumoPaciente(pacienteId),
       alertas: this.medicoService.getAlertasPaciente(pacienteId),
       refeicoes: this.medicoService.getRefeicoesPaciente(pacienteId),
       insulina: this.medicoService.getInsulinaPaciente(pacienteId),
-      atividades: this.medicoService.getAtividadesPaciente(pacienteId)
-    }).pipe(
-      finalize(() => {
-        this.loading = false;
-        this.changeDetector.markForCheck();
-      })
-    ).subscribe({
+      atividades: this.medicoService.getAtividadesPaciente(pacienteId),
+      recomendacoes: this.medicoService.getRecomendacoesPaciente(pacienteId)
+    }).pipe(finalize(() => {
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
       next: (data) => {
-        if (!data.paciente) {
-          this.notFound = true;
-          return;
-        }
-
         this.paciente = data.paciente;
         this.resumo = data.resumo;
         this.alertas = data.alertas;
         this.refeicoes = data.refeicoes;
         this.insulina = data.insulina;
         this.atividades = data.atividades;
+        this.recomendacoes = data.recomendacoes;
       },
       error: (requestError: HttpErrorResponse) => {
-        if (requestError.status === 404) {
-          this.notFound = true;
-          return;
-        }
-
-        this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
+        if (requestError.status === 404) this.notFound = true;
+        else this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
       }
     });
   }
 
-  idade(dataNascimento?: string): string {
-    if (!dataNascimento) return 'Não disponível';
+  get refeicoesFiltradas(): RefeicaoPaciente[] { return this.filtrarPeriodo(this.refeicoes); }
+  get insulinaFiltrada(): InsulinaPaciente[] { return this.filtrarPeriodo(this.insulina); }
+  get atividadesFiltradas(): AtividadePaciente[] { return this.filtrarPeriodo(this.atividades); }
 
+  idade(dataNascimento?: string): string {
+    if (!dataNascimento) return 'Não registado';
     const nascimento = new Date(dataNascimento);
+    if (Number.isNaN(nascimento.getTime())) return 'Não registado';
     const hoje = new Date();
     let idade = hoje.getFullYear() - nascimento.getFullYear();
-    const aindaNaoFezAnos = hoje.getMonth() < nascimento.getMonth()
-      || (hoje.getMonth() === nascimento.getMonth() && hoje.getDate() < nascimento.getDate());
-
-    if (aindaNaoFezAnos) idade--;
+    if (hoje.getMonth() < nascimento.getMonth() || (hoje.getMonth() === nascimento.getMonth() && hoje.getDate() < nascimento.getDate())) idade--;
     return `${idade} anos`;
+  }
+
+  imc(): string {
+    if (!this.paciente?.peso || !this.paciente.altura) return 'Não registado';
+    const alturaMetros = this.paciente.altura > 3 ? this.paciente.altura / 100 : this.paciente.altura;
+    return (this.paciente.peso / (alturaMetros * alturaMetros)).toFixed(1);
+  }
+
+  valor(valor: unknown, sufixo = ''): string {
+    return valor === undefined || valor === null || valor === '' ? 'Não registado' : `${valor}${sufixo}`;
   }
 
   gravidadeClass(gravidade: GravidadeAlerta): string {
@@ -118,16 +117,28 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     return 'type';
   }
 
+  marcarComoVisto(alerta: AlertaPaciente): void {
+    this.updatingAlertId = alerta.id;
+    this.medicoService.marcarAlertaComoVisto(alerta.id).pipe(finalize(() => {
+      this.updatingAlertId = '';
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.alertas = this.alertas.filter((item) => item.id !== alerta.id);
+        this.resumo.alertasAtivos = Math.max(0, this.resumo.alertasAtivos - 1);
+        if (this.paciente) {
+          this.paciente.alertasAtivos = this.resumo.alertasAtivos;
+          this.paciente.estado = this.resumo.alertasAtivos ? 'Com alertas ativos' : 'Sem alertas ativos';
+        }
+      },
+      error: () => this.error = 'Não foi possível marcar o alerta como visto.'
+    });
+  }
+
   exportarDadosXML(): void {
     if (!this.paciente) return;
-
     this.medicoService.exportarPacienteXML(this.paciente.id).subscribe({
       next: (xml) => {
-        if (!xml) {
-          this.message = 'Não foi possível preparar a exportação XML.';
-          return;
-        }
-
         const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
         const link = document.createElement('a');
         link.href = url;
@@ -144,7 +155,10 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     });
   }
 
-  criarRecomendacaoClinica(): void {
-    this.message = 'A criação de recomendações clínicas ficará disponível numa próxima versão.';
+  private filtrarPeriodo<T extends { dataHora: string }>(itens: T[]): T[] {
+    if (this.periodo === 'todos') return itens;
+    const limite = new Date();
+    limite.setDate(limite.getDate() - Number(this.periodo));
+    return itens.filter((item) => new Date(item.dataHora) >= limite);
   }
 }
