@@ -1,4 +1,5 @@
 import express = require('express');
+const bcrypt = require('bcryptjs');
 
 const router = express.Router();
 
@@ -6,6 +7,7 @@ const User = require('../models/user');
 const Paciente = require('../models/paciente');
 const Medico = require('../models/medico');
 const { verifyTokenByRole } = require('../middleware/auth');
+const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
 
 router.use(verifyTokenByRole(['admin']));
 
@@ -25,11 +27,15 @@ router.post('/register', async (req, res) => {
       especialidade
     } = req.body;
 
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ error: passwordPolicyMessage });
+    }
+
     // criar user
     const user = new User({
       name,
       email,
-      password,
+      password: await bcrypt.hash(password, 10),
       role,
       ativo
     });
@@ -130,10 +136,18 @@ router.get('/:id', async (req, res) => {
 router.put('/:id', async (req, res) => {
 
   try {
+    const updates = { ...req.body };
+
+    if (updates.password !== undefined) {
+      if (!isStrongPassword(updates.password)) {
+        return res.status(400).json({ error: passwordPolicyMessage });
+      }
+      updates.password = await bcrypt.hash(updates.password, 10);
+    }
 
     const user = await User.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true }
     );
 

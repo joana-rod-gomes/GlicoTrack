@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { evaluatePasswordPolicy } from '../../../shared/utils/password-policy';
 
 @Component({
   selector: 'app-medico-alterar-password',
@@ -22,20 +23,24 @@ export class MedicoAlterarPasswordComponent {
   success = '';
   error = '';
 
+  private get passwordPolicy() {
+    return evaluatePasswordPolicy(this.newPassword);
+  }
+
   get hasLetter(): boolean {
-    return /[A-Za-z]/.test(this.newPassword);
+    return this.passwordPolicy.hasLetter;
   }
 
   get hasNumber(): boolean {
-    return /\d/.test(this.newPassword);
+    return this.passwordPolicy.hasNumber;
   }
 
   get hasSpecialCharacter(): boolean {
-    return /[^A-Za-z0-9]/.test(this.newPassword);
+    return this.passwordPolicy.hasSpecialCharacter;
   }
 
   get passwordIsStrong(): boolean {
-    return this.newPassword.length >= 8 && this.hasLetter && this.hasNumber && this.hasSpecialCharacter;
+    return this.passwordPolicy.valid;
   }
 
   get formIsValid(): boolean {

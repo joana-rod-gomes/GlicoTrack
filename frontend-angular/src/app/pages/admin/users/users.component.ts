@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UserService, UserPayload } from '../../../core/services/user.service';
 import { User, UserRole } from '../../../shared/models/user.model';
+import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from '../../../shared/utils/password-policy';
 
 @Component({
   selector: 'app-users',
@@ -38,7 +39,7 @@ import { User, UserRole } from '../../../shared/models/user.model';
         <div class="form-grid">
           <label>Nome<input [(ngModel)]="form.name" name="name" required></label>
           <label>Email<input type="email" [(ngModel)]="form.email" name="email" required></label>
-          <label *ngIf="!editing">Password<input type="password" [(ngModel)]="form.password" name="password"></label>
+          <label *ngIf="!editing">Password<input type="password" [(ngModel)]="form.password" name="password"><small>{{ passwordPolicyMessage }}</small></label>
           <label>Perfil
             <select [(ngModel)]="form.role" name="role" required>
               <option value="paciente">Paciente</option>
@@ -87,6 +88,7 @@ export class UsersComponent implements OnInit {
   message = '';
   isError = false;
   form: UserPayload = { name: '', email: '', password: '', role: 'paciente', ativo: true };
+  readonly passwordPolicyMessage = PASSWORD_POLICY_MESSAGE;
 
   get filteredUsers(): User[] {
     return this.users.filter((user) => {
@@ -164,10 +166,11 @@ export class UsersComponent implements OnInit {
   }
 
   private validate(): string | null {
+    if (!this.editing && !this.form.password) return 'Password obrigatória.';
+    if (!this.editing && !isStrongPassword(this.form.password || '')) return PASSWORD_POLICY_MESSAGE;
     if (!this.form.name.trim()) return 'Nome obrigatório.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email)) return 'Email inválido.';
     if (!this.form.role) return 'Perfil obrigatório.';
-    if (!this.editing && !this.form.password) return 'Password obrigatória.';
     if (!this.editing && this.form.role === 'medico' && !this.form.numeroCedulaProfissional) return 'Cédula obrigatória para médico.';
     return null;
   }

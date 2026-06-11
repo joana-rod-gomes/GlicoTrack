@@ -13,6 +13,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { UserRole } from '../../shared/models/user.model';
+import { strongPasswordValidator } from '../../shared/utils/password-policy';
 
 const passwordsMatch = (control: AbstractControl): ValidationErrors | null => {
   const password = control.get('password')?.value;
@@ -41,7 +42,7 @@ export class LoginComponent {
   readonly registerForm = this.formBuilder.nonNullable.group({
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', [Validators.required, strongPasswordValidator]],
     confirmPassword: ['', Validators.required]
   }, { validators: passwordsMatch });
 

@@ -34,8 +34,8 @@
         <small class="field-error" *ngIf="hasRegisterError('password', 'required')">
           Introduza uma palavra-passe.
         </small>
-        <small class="field-error" *ngIf="hasRegisterError('password', 'minlength')">
-          A palavra-passe deve ter pelo menos 8 caracteres.
+        <small class="field-error" *ngIf="hasRegisterError('password', 'strongPassword')">
+          A palavra-passe deve ter pelo menos 8 caracteres, uma letra, um número e um carácter especial.
         </small>
 
         <label for="register-confirm-password">Confirmar palavra-passe</label>
@@ -50,7 +50,7 @@
           Este registo destina-se apenas a pacientes. Médicos e administradores devem aceder com credenciais fornecidas pelo hospital.
         </small>
         <p class="form-message error" role="alert" *ngIf="registerError">{{ registerError }}</p>
-        <button type="submit" [disabled]="registerLoading">
+        <button type="submit" [disabled]="registerForm.invalid || registerLoading">
           {{ registerLoading ? 'A criar conta...' : 'Criar conta' }}
         </button>
       </form>

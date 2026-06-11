@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { PASSWORD_POLICY_MESSAGE, evaluatePasswordPolicy, isStrongPassword } from '../../shared/utils/password-policy';
 
 @Component({
   selector: 'app-reset-password',
@@ -23,13 +24,17 @@ export class ResetPasswordComponent {
   success = false;
   error = '';
 
+  get passwordPolicy() {
+    return evaluatePasswordPolicy(this.novaPassword);
+  }
+
   get valido(): boolean {
-    return Boolean(this.token && this.novaPassword.length >= 8 && this.novaPassword === this.confirmarPassword);
+    return Boolean(this.token && isStrongPassword(this.novaPassword) && this.novaPassword === this.confirmarPassword);
   }
 
   guardar(): void {
     if (!this.valido) {
-      this.error = 'As palavras-passe devem coincidir e ter pelo menos 8 caracteres.';
+      this.error = !isStrongPassword(this.novaPassword) ? PASSWORD_POLICY_MESSAGE : 'As palavras-passe não coincidem.';
       return;
     }
 

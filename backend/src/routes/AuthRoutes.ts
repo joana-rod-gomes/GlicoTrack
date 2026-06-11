@@ -11,6 +11,7 @@ const PasswordResetToken = require('../models/passwordResetToken');
 const { getJwtSecret } = require('../config/env');
 const { verifyToken } = require('../middleware/auth');
 const { sendPasswordResetLink } = require('../services/passwordResetMailer');
+const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 const allowedRoles = ['paciente', 'medico', 'admin'];
@@ -18,12 +19,6 @@ const forgotPasswordSuccessMessage = 'Foi enviado um link de recuperação para 
 const emailNotFoundMessage = 'Não existe nenhuma conta registada com este email.';
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const isStrongPassword = (password: string) => (
-  password.length >= 8
-  && /[A-Za-z]/.test(password)
-  && /\d/.test(password)
-  && /[^A-Za-z0-9]/.test(password)
-);
 const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 const sanitizeUser = (user: any) => {
@@ -64,8 +59,8 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'Email invalido' });
     }
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return res.status(400).json({ error: 'Password obrigatoria com pelo menos 6 caracteres' });
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ error: passwordPolicyMessage });
     }
 
     if (!role || !allowedRoles.includes(role)) {
@@ -191,9 +186,7 @@ router.patch('/change-password', verifyToken, async (req, res) => {
     }
 
     if (!isStrongPassword(newPassword)) {
-      return res.status(400).json({
-        error: 'A nova palavra-passe deve ter pelo menos 8 caracteres e incluir letras, números e caracteres especiais.'
-      });
+      return res.status(400).json({ error: passwordPolicyMessage });
     }
 
     if (currentPassword === newPassword) {
@@ -277,7 +270,7 @@ const resetPassword = async (req: express.Request, res: express.Response) => {
       : String(req.body.confirmarPassword);
 
     if (!token) return res.status(400).json({ error: 'Token obrigatório' });
-    if (novaPassword.length < 8) return res.status(400).json({ error: 'A nova palavra-passe deve ter pelo menos 8 caracteres.' });
+    if (!isStrongPassword(novaPassword)) return res.status(400).json({ error: passwordPolicyMessage });
     if (novaPassword !== confirmarPassword) return res.status(400).json({ error: 'As palavras-passe não coincidem.' });
 
     const tokenHash = hashResetToken(token);
