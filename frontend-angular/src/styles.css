@@ -843,8 +843,12 @@ section {
   box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 }
 
-/* espaço por causa do nav fixo */
+/* Espaço reservado apenas nas páginas que usam a navbar superior fixa. */
 body {
+  padding-top: 0;
+}
+
+body:has(.custom-navbar) {
   padding-top: 80px;
 }
 
