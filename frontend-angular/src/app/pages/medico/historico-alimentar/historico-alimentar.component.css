@@ -1,0 +1,42 @@
+.state-panel { color: var(--muted); padding: 24px; }
+.history-header { border-top: 4px solid #2f7d68; display: grid; gap: 18px; }
+.back-link { color: #2f7d68; font-weight: 700; text-decoration: none; }
+.header-row, .meal-heading, .section-title { align-items: flex-start; display: flex; gap: 20px; justify-content: space-between; }
+.header-row h1, .meal-heading h2 { color: var(--text); margin: 6px 0; }
+.header-row p { color: var(--muted); margin: 0; }
+.date-badge, .goal-state { background: var(--primary-soft); border-radius: 999px; color: var(--primary); font-weight: 800; padding: 9px 13px; }
+.filters { align-items: end; display: flex; gap: 18px; justify-content: space-between; margin-bottom: 22px; }
+.filters label { color: var(--muted); display: grid; font-size: .78rem; font-weight: 800; gap: 7px; text-transform: uppercase; }
+.filters input { min-width: 220px; }
+.meal-card, .day-summary, .comparison { margin-bottom: 22px; }
+.meal-card { border-top: 4px solid #2f7d68; }
+.meal-totals { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.meal-totals span { background: #f4faf7; border-radius: 8px; color: var(--muted); display: grid; font-size: .75rem; gap: 3px; padding: 9px 11px; text-transform: uppercase; }
+.meal-totals strong { color: var(--text); font-size: .88rem; text-transform: none; }
+.empty-state { color: var(--muted); padding: 32px; text-align: center; }
+.totals-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+.totals-grid article { background: #f4faf7; border: 1px solid #d8ebe1; border-radius: 10px; display: grid; gap: 7px; padding: 17px; }
+.totals-grid span { color: var(--muted); font-size: .76rem; font-weight: 800; text-transform: uppercase; }
+.totals-grid strong { color: #23493e; font-size: 1.3rem; }
+.goal-state.abaixo { background: #e8f0f7; color: #36566f; }
+.goal-state.dentro { background: #dcfce7; color: #166534; }
+.goal-state.acima { background: #ffedd5; color: #9a3412; }
+.comparison-grid { display: grid; gap: 18px; grid-template-columns: minmax(230px, .8fr) minmax(300px, 1.5fr); }
+.calorie-goal, .macro-goals, .macro-split { background: #f8fbf9; border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+.calorie-goal { align-content: center; display: grid; gap: 8px; text-align: center; }
+.calorie-goal > strong { color: #2f7d68; font-size: 3rem; }
+.calorie-goal p { color: var(--muted); margin: 4px 0; }
+.macro-goals { display: grid; gap: 16px; }
+.macro-goals > div > div:first-child { display: flex; gap: 12px; justify-content: space-between; }
+.macro-goals span { color: var(--muted); font-size: .86rem; }
+.progress { background: #e5eee9; border-radius: 999px; height: 9px; margin-top: 8px; overflow: hidden; }
+.progress span { background: #2f7d68; display: block; height: 100%; }
+.macro-split { margin-top: 18px; }
+.macro-split h3 { margin-top: 0; }
+.macro-split > div { border-radius: 999px; display: flex; height: 16px; overflow: hidden; }
+.macro-split > div span { display: block; }
+.macro-split p { color: var(--muted); display: inline-flex; gap: 6px; margin: 12px 18px 0 0; }
+.carbs { background: #4f9e87; }.fat { background: #d7a13a; }.protein { background: #6b83a6; }
+.dot { border-radius: 50%; height: 10px; margin-top: 4px; width: 10px; }
+@media (max-width: 850px) { .header-row, .meal-heading, .section-title, .filters { align-items: stretch; flex-direction: column; } .meal-totals { justify-content: flex-start; } .comparison-grid, .totals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .comparison-grid, .totals-grid { grid-template-columns: 1fr; } .filters .actions button { flex: 1; } }

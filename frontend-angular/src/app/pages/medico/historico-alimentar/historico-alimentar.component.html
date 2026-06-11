@@ -1,0 +1,48 @@
+<div *ngIf="loading" class="panel state-panel">A carregar histórico alimentar...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<ng-container *ngIf="historico && !loading">
+  <section class="page-header history-header">
+    <a class="back-link" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao detalhe do paciente</a>
+    <div class="header-row">
+      <div><span>Acompanhamento nutricional</span><h1>Histórico alimentar</h1><p><strong>{{ historico.paciente.nome }}</strong> · {{ historico.paciente.email }}</p></div>
+      <span class="date-badge">{{ dataSelecionada | date:'dd/MM/yyyy' }}</span>
+    </div>
+  </section>
+
+  <section class="panel filters">
+    <label>Data<input type="date" [(ngModel)]="dataSelecionada" (change)="carregar()"></label>
+    <div class="actions"><button type="button" class="secondary" (click)="mudarDia(-1)">Dia anterior</button><button type="button" class="secondary" (click)="irHoje()">Hoje</button><button type="button" class="secondary" (click)="mudarDia(1)">Dia seguinte</button></div>
+  </section>
+
+  <div *ngIf="!historico.refeicoes.length" class="panel empty-state">Sem refeições registadas neste dia.</div>
+
+  <section *ngFor="let refeicao of historico.refeicoes" class="panel meal-card">
+    <div class="meal-heading">
+      <div><span class="eyebrow">{{ refeicao.dataHora | date:'HH:mm' }}</span><h2>{{ refeicao.nome }}</h2></div>
+      <div class="meal-totals"><span>Proteína <strong>{{ refeicao.totais.proteina | number:'1.0-2' }} g</strong></span><span>Hidratos <strong>{{ refeicao.totais.hidratos | number:'1.0-2' }} g</strong></span><span>Gordura <strong>{{ refeicao.totais.gordura | number:'1.0-2' }} g</strong></span><span>Calorias <strong>{{ refeicao.totais.calorias | number:'1.0-0' }} kcal</strong></span></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Alimento</th><th>Quantidade</th><th>Gordura</th><th>Hidratos</th><th>Proteína</th><th>Calorias</th></tr></thead><tbody><tr *ngFor="let alimento of refeicao.alimentos"><td><strong>{{ alimento.nome }}</strong></td><td>{{ alimento.quantidade }}</td><td>{{ alimento.gordura | number:'1.0-2' }} g</td><td>{{ alimento.hidratos | number:'1.0-2' }} g</td><td>{{ alimento.proteina | number:'1.0-2' }} g</td><td>{{ alimento.calorias | number:'1.0-0' }} kcal</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel day-summary">
+    <div class="section-title"><div><span class="eyebrow">Resumo diário</span><h2>Totais consumidos</h2></div></div>
+    <div class="totals-grid"><article><span>Calorias</span><strong>{{ historico.totaisDia.calorias | number:'1.0-0' }} kcal</strong></article><article><span>Proteína</span><strong>{{ historico.totaisDia.proteina | number:'1.0-2' }} g</strong></article><article><span>Hidratos</span><strong>{{ historico.totaisDia.hidratos | number:'1.0-2' }} g</strong></article><article><span>Gordura</span><strong>{{ historico.totaisDia.gordura | number:'1.0-2' }} g</strong></article></div>
+  </section>
+
+  <div *ngIf="!historico.planoAtivo" class="message">Sem plano ativo para comparar nesta data.</div>
+  <div *ngIf="historico.multiplosPlanosAtivos" class="message">Existem vários planos ativos nesta data. A comparação usa o plano mais recente.</div>
+
+  <section *ngIf="historico.planoAtivo as plano" class="panel comparison">
+    <div class="section-title"><div><span class="eyebrow">Comparação com plano ativo</span><h2>{{ plano.titulo }}</h2></div><span class="goal-state" [ngClass]="historico.estatisticas.estadoMeta">{{ estadoLabel() }}</span></div>
+    <div class="comparison-grid">
+      <article class="calorie-goal"><strong>{{ historico.estatisticas.percentagemCalorias | number:'1.0-1' }}%</strong><span>da meta diária</span><p>{{ historico.totaisDia.calorias | number:'1.0-0' }} kcal consumidas de {{ plano.calorias | number:'1.0-0' }} kcal previstas</p><div class="progress"><span [style.width.%]="larguraBarra(historico.estatisticas.percentagemCalorias)"></span></div></article>
+      <article class="macro-goals">
+        <div><div><strong>Proteína</strong><span>{{ historico.totaisDia.proteina | number:'1.0-2' }} / {{ plano.proteina | number:'1.0-2' }} g · {{ diferenca(historico.estatisticas.diferencas?.proteina || 0) }} g</span></div><div class="progress"><span [style.width.%]="percentagemMeta(historico.totaisDia.proteina, plano.proteina)"></span></div></div>
+        <div><div><strong>Hidratos</strong><span>{{ historico.totaisDia.hidratos | number:'1.0-2' }} / {{ plano.hidratos | number:'1.0-2' }} g · {{ diferenca(historico.estatisticas.diferencas?.hidratos || 0) }} g</span></div><div class="progress"><span [style.width.%]="percentagemMeta(historico.totaisDia.hidratos, plano.hidratos)"></span></div></div>
+        <div><div><strong>Gordura</strong><span>{{ historico.totaisDia.gordura | number:'1.0-2' }} / {{ plano.gordura | number:'1.0-2' }} g · {{ diferenca(historico.estatisticas.diferencas?.gordura || 0) }} g</span></div><div class="progress"><span [style.width.%]="percentagemMeta(historico.totaisDia.gordura, plano.gordura)"></span></div></div>
+      </article>
+    </div>
+    <div class="macro-split"><h3>Repartição das calorias por macro</h3><div><span class="carbs" [style.width.%]="historico.estatisticas.reparticaoMacros.hidratos"></span><span class="fat" [style.width.%]="historico.estatisticas.reparticaoMacros.gordura"></span><span class="protein" [style.width.%]="historico.estatisticas.reparticaoMacros.proteina"></span></div><p><span class="dot carbs"></span>Hidratos {{ historico.estatisticas.reparticaoMacros.hidratos }}%</p><p><span class="dot fat"></span>Gordura {{ historico.estatisticas.reparticaoMacros.gordura }}%</p><p><span class="dot protein"></span>Proteína {{ historico.estatisticas.reparticaoMacros.proteina }}%</p></div>
+  </section>
+</ng-container>

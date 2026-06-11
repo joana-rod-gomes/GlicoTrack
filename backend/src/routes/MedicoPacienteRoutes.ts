@@ -13,6 +13,13 @@ const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { normalizarRefeicoesPlano, calcularTotaisPlano } = require('../services/planoRefeicoesEstruturado');
 const { calcularEstadoPlano, estadoPlanoLabel, validarDatasPlano } = require('../services/planoRefeicoesEstado');
+const {
+  arredondarTotais,
+  calcularEstatisticas,
+  mapRefeicaoHistorico,
+  somarTotais,
+  totaisVazios
+} = require('../services/historicoAlimentar');
 
 const {
   verifyTokenByRole,
@@ -126,6 +133,14 @@ const escapeXml = (value: any) => String(value ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&apos;');
 
+const nomesRefeicao: Record<string, string> = {
+  pequeno_almoco: 'Pequeno-almoço',
+  almoco: 'Almoço',
+  lanche: 'Lanche',
+  jantar: 'Jantar',
+  ceia: 'Ceia'
+};
+
 router.get('/', requireMedico, async (req, res) => {
   try {
     const medico = await getMedicoForUser((req as any).user.id);
@@ -170,6 +185,68 @@ router.get('/:id/resumo', requireMedico, async (req, res) => {
       ultimaRefeicao: ultimaRefeicao?.dataHora,
       ultimaInsulina: ultimaInsulina?.dataHora,
       ultimaAtividade: ultimaAtividade?.dataHora
+    });
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const data = String(req.query.data || new Date().toISOString().slice(0, 10));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+      return res.status(400).json({ error: 'A data deve usar o formato YYYY-MM-DD.' });
+    }
+    const inicio = new Date(`${data}T00:00:00.000Z`);
+    if (Number.isNaN(inicio.getTime())) return res.status(400).json({ error: 'Data inválida.' });
+    const fim = new Date(inicio);
+    fim.setUTCDate(fim.getUTCDate() + 1);
+
+    const [refeicoesRegistadas, planosAtivos] = await Promise.all([
+      Refeicao.find({
+        pacienteId: req.params.id,
+        dataHora: { $gte: inicio, $lt: fim }
+      }).populate('alimentos.alimentoId').sort({ dataHora: 1 }),
+      PlanoRefeicoes.find({
+        pacienteId: req.params.id,
+        suspenso: { $ne: true },
+        dataInicio: { $lte: inicio },
+        dataFim: { $gte: inicio }
+      }).sort({ dataInicio: -1, createdAt: -1 })
+    ]);
+
+    const refeicoes = refeicoesRegistadas.map((refeicao: any) =>
+      mapRefeicaoHistorico(refeicao, nomesRefeicao[refeicao.tipoRefeicao] || label(refeicao.tipoRefeicao))
+    );
+    const totaisDia = arredondarTotais(refeicoes.reduce(
+      (total: any, refeicao: any) => somarTotais(total, refeicao.totais),
+      totaisVazios()
+    ));
+    const plano = planosAtivos[0];
+    const metas = plano ? calcularTotaisPlano(plano.refeicoes || []) : null;
+
+    return res.json({
+      paciente: {
+        id: String(paciente._id),
+        nome: paciente.userId?.name || 'Paciente',
+        email: paciente.userId?.email || '',
+        tipoDiabetes: 'Não registado'
+      },
+      data,
+      planoAtivo: plano ? {
+        id: String(plano._id),
+        titulo: plano.nomePlano,
+        dataInicio: plano.dataInicio,
+        dataFim: plano.dataFim,
+        ...arredondarTotais(metas)
+      } : null,
+      multiplosPlanosAtivos: planosAtivos.length > 1,
+      refeicoes,
+      totaisDia,
+      estatisticas: calcularEstatisticas(totaisDia, metas)
     });
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });

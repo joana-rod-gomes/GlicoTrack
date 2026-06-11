@@ -23,6 +23,7 @@ import {
   PlanoRefeicoesFiltros,
   PlanoRefeicoesResumo
 } from '../../shared/models/medico-planos-refeicoes.model';
+import { HistoricoAlimentarDia } from '../../shared/models/historico-alimentar.model';
 
 
 @Injectable({ providedIn: 'root' })
@@ -54,6 +55,12 @@ export class MedicoService {
 
   getRefeicoesPaciente(id: string): Observable<RefeicaoPaciente[]> {
     return this.http.get<RefeicaoPaciente[]>(`${this.pacientesUrl}/${id}/refeicoes`);
+  }
+
+  getHistoricoAlimentar(id: string, data: string): Observable<HistoricoAlimentarDia> {
+    return this.http.get<HistoricoAlimentarDia>(`${this.pacientesUrl}/${id}/historico-alimentar`, {
+      params: new HttpParams().set('data', data)
+    });
   }
 
   getInsulinaPaciente(id: string): Observable<InsulinaPaciente[]> {

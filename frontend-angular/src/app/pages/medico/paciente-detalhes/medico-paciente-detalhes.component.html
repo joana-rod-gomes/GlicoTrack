@@ -87,6 +87,7 @@
   <section class="panel detail-section">
     <div class="section-heading"><div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div></div>
     <div class="action-grid">
+      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', pacienteId, 'historico-alimentar']"><strong>Histórico alimentar</strong><span>Consultar refeições, alimentos e comparação diária com o plano ativo.</span></a>
       <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos']"><strong>Ver planos de refeições</strong><span>Consultar planos nutricionais existentes.</span></a>
       <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
       <a class="action-card" [routerLink]="['/medico/exportacao-xml']" [queryParams]="{ pacienteId: pacienteId }"><strong>Exportar dados</strong><span>Configurar período e conteúdo da exportação.</span></a>
