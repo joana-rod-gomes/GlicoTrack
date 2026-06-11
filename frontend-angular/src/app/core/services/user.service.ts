@@ -23,8 +23,8 @@ export class UserService {
   }
 
   create(payload: UserPayload): Observable<unknown> {
-    return this.http.post(`${this.api.baseUrl}/api/auth/register`, payload);
-  }
+  return this.http.post(`${this.api.baseUrl}/api/users/register`, payload);
+}
 
   update(id: string, payload: Partial<UserPayload>): Observable<unknown> {
     return this.http.put(`${this.api.baseUrl}/api/users/${id}`, payload);

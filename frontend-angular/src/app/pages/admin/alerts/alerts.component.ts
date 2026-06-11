@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { AlertService } from '../../../core/services/alert.service';
 import { DiabetesAlert } from '../../../shared/models/alert.model';
 
@@ -34,6 +34,7 @@ import { DiabetesAlert } from '../../../shared/models/alert.model';
 })
 export class AlertsComponent implements OnInit {
   private readonly alertService = inject(AlertService);
+  private readonly cdr = inject(ChangeDetectorRef);
   alerts: DiabetesAlert[] = [];
   message = 'A carregar alertas...';
   isError = false;
@@ -49,8 +50,9 @@ export class AlertsComponent implements OnInit {
   ngOnInit(): void {
     this.alertService.list().subscribe({
       next: (alerts) => {
-        this.alerts = alerts;
+        this.alerts = [...alerts];
         this.message = alerts.length ? '' : 'Sem alertas registados.';
+        this.cdr.detectChanges();
       },
       error: () => {
         this.message = 'Não foi possível carregar alertas.';

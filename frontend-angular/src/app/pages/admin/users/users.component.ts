@@ -1,9 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UserService, UserPayload } from '../../../core/services/user.service';
 import { User, UserRole } from '../../../shared/models/user.model';
-import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from '../../../shared/utils/password-policy';
 
 @Component({
   selector: 'app-users',
@@ -39,7 +38,7 @@ import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from '../../../shared/utils
         <div class="form-grid">
           <label>Nome<input [(ngModel)]="form.name" name="name" required></label>
           <label>Email<input type="email" [(ngModel)]="form.email" name="email" required></label>
-          <label *ngIf="!editing">Password<input type="password" [(ngModel)]="form.password" name="password"><small>{{ passwordPolicyMessage }}</small></label>
+          <label *ngIf="!editing">Password<input type="password" [(ngModel)]="form.password" name="password"></label>
           <label>Perfil
             <select [(ngModel)]="form.role" name="role" required>
               <option value="paciente">Paciente</option>
@@ -60,7 +59,7 @@ import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from '../../../shared/utils
         <table>
           <thead><tr><th>Nome</th><th>Email</th><th>Perfil</th><th>Estado</th><th>Criado em</th><th>Ações</th></tr></thead>
           <tbody>
-            <tr *ngFor="let user of filteredUsers">
+            <tr *ngFor="let user of filteredUsers; trackBy: trackByUserId">
               <td>{{ user.name }}</td>
               <td>{{ user.email }}</td>
               <td><span class="badge role">{{ roleLabel(user.role) }}</span></td>
@@ -79,6 +78,7 @@ import { PASSWORD_POLICY_MESSAGE, isStrongPassword } from '../../../shared/utils
 })
 export class UsersComponent implements OnInit {
   private readonly userService = inject(UserService);
+  private readonly cdr = inject(ChangeDetectorRef);
   users: User[] = [];
   search = '';
   roleFilter = '';
@@ -88,7 +88,6 @@ export class UsersComponent implements OnInit {
   message = '';
   isError = false;
   form: UserPayload = { name: '', email: '', password: '', role: 'paciente', ativo: true };
-  readonly passwordPolicyMessage = PASSWORD_POLICY_MESSAGE;
 
   get filteredUsers(): User[] {
     return this.users.filter((user) => {
@@ -103,13 +102,17 @@ export class UsersComponent implements OnInit {
     this.load();
   }
 
-  load(): void {
-    this.userService.list().subscribe({
-      next: (users) => this.users = users,
-      error: () => this.setMessage('Não foi possível carregar utilizadores.', true)
-    });
-  }
+ load(): void {
+  this.message = '';
 
+  this.userService.list().subscribe({
+    next: (users) => {
+      this.users = [...users];
+      this.cdr.detectChanges();
+    },
+    error: () => this.setMessage('Não foi possível carregar utilizadores.', true)
+  });
+}
   openCreate(): void {
     this.editing = null;
     this.form = { name: '', email: '', password: '', role: 'paciente', ativo: true };
@@ -165,12 +168,15 @@ export class UsersComponent implements OnInit {
     return role === 'admin' ? 'Administrador' : role === 'medico' ? 'Médico' : 'Paciente';
   }
 
+  trackByUserId(index: number, user: User): string {
+    return user._id || index.toString();
+  }
+
   private validate(): string | null {
-    if (!this.editing && !this.form.password) return 'Password obrigatória.';
-    if (!this.editing && !isStrongPassword(this.form.password || '')) return PASSWORD_POLICY_MESSAGE;
     if (!this.form.name.trim()) return 'Nome obrigatório.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email)) return 'Email inválido.';
     if (!this.form.role) return 'Perfil obrigatório.';
+    if (!this.editing && !this.form.password) return 'Password obrigatória.';
     if (!this.editing && this.form.role === 'medico' && !this.form.numeroCedulaProfissional) return 'Cédula obrigatória para médico.';
     return null;
   }

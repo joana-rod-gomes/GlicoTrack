@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AlertService } from '../../../core/services/alert.service';
@@ -13,7 +13,7 @@ import { User } from '../../../shared/models/user.model';
     <section class="page-header">
       <span>Administração, Alertas e Interoperabilidade</span>
       <h1>Dashboard Administrativo</h1>
-      <p>Visão geral do sistema e acessos rápidos da área da Joana.</p>
+      <p>Visão geral do sistema.</p>
     </section>
 
     <section class="metrics">
@@ -36,26 +36,29 @@ import { User } from '../../../shared/models/user.model';
 export class DashboardComponent implements OnInit {
   private readonly users = inject(UserService);
   private readonly alerts = inject(AlertService);
+  private readonly cdr = inject(ChangeDetectorRef);
   allUsers: User[] = [];
   totalAlerts: number | string = '...';
   status = 'A carregar';
 
-  get totalUsers(): number | string {
-    return this.allUsers.length || 'Não disponível';
-  }
+  get totalUsers(): number {
+  return this.allUsers.length;
+}
 
   ngOnInit(): void {
-    forkJoin({
-      users: this.users.list().pipe(catchError(() => of(null))),
-      alerts: this.alerts.list().pipe(catchError(() => of(null)))
-    }).subscribe(({ users, alerts }) => {
-      this.allUsers = Array.isArray(users) ? users : [];
-      this.totalAlerts = Array.isArray(alerts) ? alerts.length : 'Não disponível';
-      this.status = users || alerts ? 'Operacional' : 'Não disponível';
-    });
-  }
+  forkJoin({
+    users: this.users.list().pipe(catchError(() => of([]))),
+    alerts: this.alerts.list().pipe(catchError(() => of([])))
+  }).subscribe(({ users, alerts }) => {
+    this.allUsers = Array.isArray(users) ? [...users] : [];
+    this.totalAlerts = Array.isArray(alerts) ? alerts.length : 0;
+    this.status = 'Operacional';
 
-  countRole(role: string): number | string {
-    return this.allUsers.length ? this.allUsers.filter((user) => user.role === role).length : 'Não disponível';
-  }
+    this.cdr.detectChanges();
+  });
+}
+
+  countRole(role: string): number {
+  return this.allUsers.filter((user) => user.role === role).length;
+}
 }
