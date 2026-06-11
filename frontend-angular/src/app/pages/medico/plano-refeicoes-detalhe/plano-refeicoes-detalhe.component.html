@@ -4,10 +4,26 @@
 </section>
 <div *ngIf="loading" class="message">A carregar plano...</div><div *ngIf="error" class="message error">{{ error }}</div><div *ngIf="message" class="message">{{ message }}</div>
 <ng-container *ngIf="plano && !loading">
-  <section class="metrics"><article class="metric"><span>Estado</span><strong>{{ plano.estadoLabel }}</strong></article><article class="metric"><span>Avaliação global</span><strong>{{ plano.avaliacaoGlobalLabel }}</strong></article><article class="metric"><span>Refeições planeadas</span><strong>{{ plano.refeicoesPlaneadas.length }}</strong></article></section>
-  <section class="panel plan-info"><div><span class="eyebrow">Período</span><p>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</p></div><div><span class="eyebrow">Observações</span><p>{{ plano.observacoes || 'Sem observações.' }}</p></div></section>
-  <section class="panel"><div class="section-title"><div><span class="eyebrow">Composição</span><h2>Refeições planeadas</h2></div></div>
-    <div *ngIf="plano.refeicoesPlaneadas.length === 0" class="message">Este plano ainda não possui refeições associadas.</div>
-    <div *ngIf="plano.refeicoesPlaneadas.length > 0" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Alimentos</th><th>Calorias</th><th>Hidratos</th><th>Avaliação</th></tr></thead><tbody><tr *ngFor="let refeicao of plano.refeicoesPlaneadas"><td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ refeicao.tipoRefeicao }}</td><td>{{ refeicao.alimentos.join(', ') || 'Sem alimentos' }}</td><td>{{ refeicao.calorias }} kcal</td><td>{{ refeicao.hidratosCarbono }} g</td><td><span class="badge">{{ refeicao.avaliacao }}</span></td></tr></tbody></table></div>
+  <section class="metrics">
+    <article class="metric"><span>Criado por</span><strong>{{ plano.criadoPor }}</strong></article>
+    <article class="metric"><span>Paciente</span><strong>{{ plano.pacienteNome }}</strong></article>
+    <article class="metric"><span>Estado</span><strong>{{ plano.estadoLabel }}</strong></article>
+    <article class="metric"><span>Total de calorias</span><strong>{{ plano.totais.calorias }} kcal</strong></article>
   </section>
+  <section class="panel plan-info"><div><span class="eyebrow">Período</span><p>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</p></div><div><span class="eyebrow">Observações</span><p>{{ plano.observacoes || 'Sem observações.' }}</p></div></section>
+
+  <ng-container *ngIf="plano.refeicoes.length > 0; else planoLegado">
+    <section *ngFor="let refeicao of plano.refeicoes" class="panel meal-panel">
+      <div class="section-title"><div><span class="eyebrow">Refeição</span><h2>{{ refeicao.nome }}</h2></div></div>
+      <div class="table-wrap"><table class="nutrition-table"><thead><tr><th>Categoria</th><th>Descrição / Opções alimentares</th><th>Quantidade</th><th>Proteína (g)</th><th>Hidratos (g)</th><th>Gordura (g)</th><th>Calorias</th></tr></thead><tbody><tr *ngFor="let item of refeicao.itens"><td><strong>{{ item.categoria }}</strong></td><td>{{ item.descricao || 'Sem descrição' }}</td><td>{{ item.quantidade }}</td><td>{{ item.proteina }}</td><td>{{ item.hidratos }}</td><td>{{ item.gordura }}</td><td>{{ item.calorias }} kcal</td></tr></tbody></table></div>
+    </section>
+    <section class="panel totals-card"><div><span>Proteína</span><strong>{{ plano.totais.proteina }} g</strong></div><div><span>Hidratos de carbono</span><strong>{{ plano.totais.hidratos }} g</strong></div><div><span>Gordura</span><strong>{{ plano.totais.gordura }} g</strong></div><div><span>Calorias</span><strong>{{ plano.totais.calorias }} kcal</strong></div></section>
+  </ng-container>
+
+  <ng-template #planoLegado>
+    <section class="panel"><div class="section-title"><div><span class="eyebrow">Composição anterior</span><h2>Refeições planeadas</h2></div></div>
+      <div *ngIf="plano.refeicoesPlaneadas.length === 0" class="message">Este plano ainda não possui refeições associadas.</div>
+      <div *ngIf="plano.refeicoesPlaneadas.length > 0" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Alimentos</th><th>Calorias</th><th>Hidratos</th><th>Avaliação</th></tr></thead><tbody><tr *ngFor="let refeicao of plano.refeicoesPlaneadas"><td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ refeicao.tipoRefeicao }}</td><td>{{ refeicao.alimentos.join(', ') || 'Sem alimentos' }}</td><td>{{ refeicao.calorias }} kcal</td><td>{{ refeicao.hidratosCarbono }} g</td><td><span class="badge">{{ refeicao.avaliacao }}</span></td></tr></tbody></table></div>
+    </section>
+  </ng-template>
 </ng-container>

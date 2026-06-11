@@ -14,7 +14,7 @@
       <div>
         <span>Acompanhamento clínico</span>
         <h1>{{ paciente.nome }}</h1>
-        <p>{{ paciente.email }} · Acompanhado(a) por {{ paciente.medicoResponsavel }}</p>
+        <p>{{ paciente.email }} · Acompanhado por {{ paciente.medicoResponsavel }}</p>
         <div class="header-badges">
           <span class="badge type">{{ paciente.tipoDiabetes }}</span>
           <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>

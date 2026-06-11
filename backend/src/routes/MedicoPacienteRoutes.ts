@@ -11,6 +11,7 @@ const AtividadeFisica = require('../models/atividadeFisica');
 const Alerta = require('../models/alerta');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
+const { normalizarRefeicoesPlano, calcularTotaisPlano } = require('../services/planoRefeicoesEstruturado');
 
 const {
   verifyTokenByRole,
@@ -428,7 +429,9 @@ router.get('/:id/planos', requireMedico, async (req, res) => {
     const paciente = await getPaciente(req.params.id, (req as any).user);
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
-    const planos = await PlanoRefeicoes.find({ pacienteId: req.params.id }).sort({ dataInicio: -1 });
+    const planos = await PlanoRefeicoes.find({ pacienteId: req.params.id })
+      .populate('criadoPor', 'name role')
+      .sort({ dataInicio: -1 });
     return res.json(planos.map((plano: any) => ({
       id: String(plano._id),
       pacienteId: req.params.id,
@@ -439,7 +442,9 @@ router.get('/:id/planos', requireMedico, async (req, res) => {
       estado: plano.estado,
       estadoLabel: estadoPlanoLabel(plano.estado),
       avaliacaoGlobal: plano.avaliacaoGlobal || '',
-      avaliacaoGlobalLabel: avaliacaoPlanoLabel(plano.avaliacaoGlobal)
+      avaliacaoGlobalLabel: avaliacaoPlanoLabel(plano.avaliacaoGlobal),
+      criadoPor: `${plano.criadoPor?.role === 'medico' ? 'Dr. ' : ''}${plano.criadoPor?.name || 'Utilizador'}`,
+      totalCalorias: plano.totais?.calorias || 0
     })));
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
@@ -451,15 +456,20 @@ router.post('/:id/planos', requireMedico, async (req, res) => {
     const paciente = await getPaciente(req.params.id, (req as any).user);
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
+    const nomePlano = String(req.body?.nomePlano || '').trim();
+    if (!nomePlano) return res.status(400).json({ error: 'O título do plano é obrigatório.' });
+    const refeicoes = normalizarRefeicoesPlano(req.body?.refeicoes);
     const plano = await PlanoRefeicoes.create({
       pacienteId: req.params.id,
       criadoPor: (req as any).user.id,
-      nomePlano: req.body.nomePlano,
+      nomePlano,
       dataInicio: req.body.dataInicio,
       dataFim: req.body.dataFim,
       estado: req.body.estado || 'rascunho',
       avaliacaoGlobal: req.body.avaliacaoGlobal || undefined,
-      observacoes: req.body.observacoes || ''
+      observacoes: req.body.observacoes || '',
+      refeicoes,
+      totais: calcularTotaisPlano(refeicoes)
     });
     return res.status(201).json({ id: String(plano._id) });
   } catch (error) {

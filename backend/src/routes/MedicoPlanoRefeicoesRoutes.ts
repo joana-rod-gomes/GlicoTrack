@@ -5,6 +5,7 @@ const router = express.Router();
 const Paciente = require('../models/paciente');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
+const { normalizarRefeicoesPlano, calcularTotaisPlano } = require('../services/planoRefeicoesEstruturado');
 const {
   verifyTokenByRole,
   buildPacienteDocumentFilter,
@@ -27,6 +28,7 @@ const escapeXml = (value: unknown) => String(value ?? '')
 
 const populatePlano = (query: any) => query
   .populate({ path: 'pacienteId', populate: { path: 'userId', select: 'name email' } })
+  .populate({ path: 'criadoPor', select: 'name role' })
   .populate({
     path: 'refeicoesPlaneadas',
     populate: { path: 'alimentos.alimentoId', select: 'nome' }
@@ -42,7 +44,9 @@ const mapResumo = (plano: any) => ({
   estado: plano.estado,
   estadoLabel: label(plano.estado),
   avaliacaoGlobal: plano.avaliacaoGlobal || '',
-  avaliacaoGlobalLabel: label(plano.avaliacaoGlobal)
+  avaliacaoGlobalLabel: label(plano.avaliacaoGlobal),
+  criadoPor: `${plano.criadoPor?.role === 'medico' ? 'Dr. ' : ''}${plano.criadoPor?.name || 'Utilizador'}`,
+  totalCalorias: plano.totais?.calorias || 0
 });
 
 const mapDetalhe = async (plano: any) => {
@@ -56,6 +60,8 @@ const mapDetalhe = async (plano: any) => {
   return {
     ...mapResumo(plano),
     observacoes: plano.observacoes || '',
+    refeicoes: plano.refeicoes || [],
+    totais: plano.totais || { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 },
     refeicoesPlaneadas: refeicoes.map((refeicao: any) => {
       const avaliacao: any = porRefeicao.get(String(refeicao._id));
       return {
@@ -112,15 +118,21 @@ router.post('/', requireMedico, async (req, res) => {
       return res.status(404).json({ error: 'Paciente não encontrado' });
     }
 
+    const nomePlano = String(req.body?.nomePlano || '').trim();
+    if (!nomePlano) return res.status(400).json({ error: 'O título do plano é obrigatório.' });
+    const refeicoes = normalizarRefeicoesPlano(req.body?.refeicoes);
+
     const plano = await PlanoRefeicoes.create({
       pacienteId,
       criadoPor: (req as any).user.id,
-      nomePlano: req.body.nomePlano,
+      nomePlano,
       dataInicio: req.body.dataInicio,
       dataFim: req.body.dataFim,
       estado: req.body.estado || 'rascunho',
       avaliacaoGlobal: req.body.avaliacaoGlobal || undefined,
-      observacoes: req.body.observacoes || ''
+      observacoes: req.body.observacoes || '',
+      refeicoes,
+      totais: calcularTotaisPlano(refeicoes)
     });
 
     const populated = await populatePlano(PlanoRefeicoes.findById(plano._id));
@@ -183,6 +195,13 @@ router.put('/:id', requireMedico, async (req, res) => {
     ['nomePlano', 'dataInicio', 'dataFim', 'estado', 'avaliacaoGlobal', 'observacoes'].forEach((field) => {
       if (req.body[field] !== undefined) plano[field] = req.body[field] || undefined;
     });
+    if (!String(plano.nomePlano || '').trim()) {
+      return res.status(400).json({ error: 'O título do plano é obrigatório.' });
+    }
+    if (req.body.refeicoes !== undefined) {
+      plano.refeicoes = normalizarRefeicoesPlano(req.body.refeicoes);
+      plano.totais = calcularTotaisPlano(plano.refeicoes);
+    }
     await plano.save();
 
     const populated = await getPlanoAcessivel(req.params.id, (req as any).user);

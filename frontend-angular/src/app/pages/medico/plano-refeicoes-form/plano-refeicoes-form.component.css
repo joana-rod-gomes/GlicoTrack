@@ -1,3 +1,23 @@
-.plan-form { display: grid; gap: 16px; }
-.plan-form label { color: var(--muted); display: grid; font-weight: 700; gap: 7px; }
-.plan-form textarea { background: #fff; color: var(--text); min-height: 140px; }
+.plan-form, .meal-list { display: grid; gap: 18px; }
+.plan-header, .plan-form label { display: grid; gap: 8px; }
+.plan-form label { color: var(--muted); font-weight: 700; }
+.meal-card { border-top: 4px solid var(--primary); overflow: hidden; }
+.meal-card h2 { color: var(--text); margin: 6px 0 0; }
+.nutrition-table { min-width: 1180px; }
+.nutrition-table th, .nutrition-table td { padding: 9px; }
+.nutrition-table input { min-width: 105px; }
+.nutrition-table td:nth-child(2) input { min-width: 260px; }
+.remove { background: var(--danger-soft); color: var(--danger); min-height: 36px; padding: 8px 10px; }
+.totals-card { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+.totals-card div { background: var(--primary-soft); border-radius: 8px; padding: 16px; }
+.totals-card span { color: var(--muted); display: block; font-size: .8rem; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; }
+.totals-card strong { color: var(--text); font-size: 1.25rem; }
+.plan-form textarea { background: #fff; color: var(--text); min-height: 110px; }
+.invalid { border-color: var(--danger); }
+small { color: var(--danger); display: block; font-weight: 700; margin-top: 7px; }
+.form-actions { justify-content: flex-end; margin-bottom: 24px; }
+@media (max-width: 760px) {
+  .totals-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-title { align-items: stretch; }
+  .form-actions button { flex: 1; }
+}
