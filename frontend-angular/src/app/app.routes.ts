@@ -22,6 +22,7 @@ import { MedicoExportacaoXmlComponent } from './pages/medico/exportacao-xml/medi
 import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.component';
 import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
+import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 
 
 
@@ -46,6 +47,8 @@ import { RegistarInsulina } from './pages/paciente/registar-insulina/registar-in
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent },
+  { path: 'forgot-password', component: ForgotPasswordComponent },
+  { path: 'reset-password/:token', component: ResetPasswordComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
   {
     path: 'admin',

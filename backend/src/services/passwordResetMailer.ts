@@ -11,14 +11,24 @@ const getEmailConfig = () => {
   const from = process.env.EMAIL_FROM;
 
   if (!host || !Number.isInteger(port) || !user || !pass || !from) {
-    throw new Error('Configuracao de email incompleta');
+    return null;
   }
 
   return { host, port, user, pass, from };
 };
 
-const sendPasswordResetLink = async (email: string, resetLink: string) => {
+const sendPasswordResetLink = async (email: string, resetLink: string, expiresInMinutes = 30) => {
   const config = getEmailConfig();
+
+  if (!config) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Configuracao de email incompleta');
+    }
+
+    console.log(`[password-reset:development] ${resetLink}`);
+    return;
+  }
+
   const transporter = nodemailer.createTransport({
     host: config.host,
     port: config.port,
@@ -35,14 +45,14 @@ const sendPasswordResetLink = async (email: string, resetLink: string) => {
     subject: 'GlycoTrack - Alterar palavra-passe',
     text: [
       'Recebemos um pedido para alterar a palavra-passe da sua conta GlycoTrack.',
-      `Abra este link nos próximos 30 minutos: ${resetLink}`,
+      `Abra este link nos próximos ${expiresInMinutes} minutos: ${resetLink}`,
       'Se não efetuou este pedido, pode ignorar este email.'
     ].join('\n\n'),
     html: `
       <h2>Alterar palavra-passe</h2>
       <p>Recebemos um pedido para alterar a palavra-passe da sua conta GlycoTrack.</p>
       <p><a href="${resetLink}">Definir nova palavra-passe</a></p>
-      <p>Este link é válido durante 30 minutos e só pode ser utilizado uma vez.</p>
+      <p>Este link é válido durante ${expiresInMinutes} minutos e só pode ser utilizado uma vez.</p>
       <p>Se não efetuou este pedido, pode ignorar este email.</p>
     `
   });

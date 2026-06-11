@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <main class="login-page">
       <section class="login-card">
@@ -24,6 +24,7 @@ import { AuthService } from '../../core/services/auth.service';
 
           <label>Password</label>
           <input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password">
+          <a class="text-link forgot-link" routerLink="/forgot-password">Esqueceu-se da sua palavra-passe?</a>
 
           <div *ngIf="message" class="message error">{{ message }}</div>
 
@@ -31,7 +32,15 @@ import { AuthService } from '../../core/services/auth.service';
         </form>
       </section>
     </main>
-  `
+  `,
+  styles: [`
+    .forgot-link {
+      font-size: 0.88rem;
+      font-weight: 600;
+      justify-self: end;
+      margin-top: -4px;
+    }
+  `]
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);

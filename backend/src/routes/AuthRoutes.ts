@@ -10,11 +10,14 @@ const Medico = require('../models/medico');
 const PasswordResetToken = require('../models/passwordResetToken');
 const { getJwtSecret } = require('../config/env');
 const { verifyToken } = require('../middleware/auth');
+const { sendPasswordResetLink } = require('../services/passwordResetMailer');
 
 const router = express.Router();
 const allowedRoles = ['paciente', 'medico', 'admin'];
+const forgotPasswordMessage = 'Se existir uma conta associada a este email, será enviado um link para repor a palavra-passe.';
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 const sanitizeUser = (user: any) => {
   const safeUser = user.toObject ? user.toObject() : { ...user };
@@ -171,17 +174,56 @@ router.get('/me', verifyToken, async (req, res) => {
   }
 });
 
-router.post('/reset-password', async (req, res) => {
+router.post('/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Introduza um email válido.' });
+  }
+
   try {
-    const token = String(req.body?.token || '');
-    const novaPassword = String(req.body?.novaPassword || '');
-    const confirmarPassword = String(req.body?.confirmarPassword || '');
+    const user = await User.findOne({ email });
+
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = hashResetToken(token);
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+      await PasswordResetToken.deleteMany({ userId: user._id });
+      const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
+
+      try {
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
+        await sendPasswordResetLink(
+          user.email,
+          `${frontendUrl}/reset-password/${token}`,
+          60
+        );
+      } catch (error) {
+        await PasswordResetToken.findByIdAndDelete(resetToken._id);
+        console.error('[password-reset] Não foi possível enviar o email.');
+      }
+    }
+  } catch (error) {
+    console.error('[password-reset] Não foi possível processar o pedido.');
+  }
+
+  return res.json({ message: forgotPasswordMessage });
+});
+
+const resetPassword = async (req: express.Request, res: express.Response) => {
+  try {
+    const token = String(req.params.token || req.body?.token || '');
+    const novaPassword = String(req.body?.password || req.body?.novaPassword || '');
+    const confirmarPassword = req.body?.confirmarPassword === undefined
+      ? novaPassword
+      : String(req.body.confirmarPassword);
 
     if (!token) return res.status(400).json({ error: 'Token obrigatório' });
-    if (novaPassword.length < 6) return res.status(400).json({ error: 'A nova password deve ter pelo menos 6 caracteres' });
-    if (novaPassword !== confirmarPassword) return res.status(400).json({ error: 'As passwords não coincidem' });
+    if (novaPassword.length < 8) return res.status(400).json({ error: 'A nova palavra-passe deve ter pelo menos 8 caracteres.' });
+    if (novaPassword !== confirmarPassword) return res.status(400).json({ error: 'As palavras-passe não coincidem.' });
 
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const tokenHash = hashResetToken(token);
     const resetToken = await PasswordResetToken.findOneAndDelete({
       tokenHash,
       usedAt: { $exists: false },
@@ -199,6 +241,9 @@ router.post('/reset-password', async (req, res) => {
   } catch (error) {
     return res.status(500).json({ error: 'Não foi possível alterar a palavra-passe.' });
   }
-});
+};
+
+router.post('/reset-password/:token', resetPassword);
+router.post('/reset-password', resetPassword);
 
 module.exports = router;
