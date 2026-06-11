@@ -14,9 +14,9 @@
       <div>
         <span>Acompanhamento clínico</span>
         <h1>{{ paciente.nome }}</h1>
-        <p>{{ paciente.email }} · Acompanhado por {{ paciente.medicoResponsavel }}</p>
+        <p>{{ paciente.email }} · Acompanhado(a) por {{ paciente.medicoResponsavel }}</p>
         <div class="header-badges">
-          <span class="badge type">{{ paciente.tipoDiabetes }}</span>
+
           <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>
         </div>
       </div>
@@ -29,7 +29,6 @@
     <div class="info-grid">
       <article class="info-tile"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></article>
       <article class="info-tile"><span>Data de nascimento</span><strong>{{ (paciente.dataNascimento | date:'dd/MM/yyyy') || 'Não registado' }}</strong></article>
-      <article class="info-tile"><span>Tipo de diabetes</span><strong>{{ paciente.tipoDiabetes }}</strong></article>
       <article class="info-tile"><span>Peso</span><strong>{{ valor(paciente.peso, ' kg') }}</strong></article>
       <article class="info-tile"><span>Altura</span><strong>{{ valor(paciente.altura, paciente.altura && paciente.altura > 3 ? ' cm' : ' m') }}</strong></article>
       <article class="info-tile"><span>IMC</span><strong>{{ imc() }}</strong></article>
@@ -84,15 +83,4 @@
     </ng-container>
   </section>
 
-  <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Intervenção clínica</span><h2>Ações do médico</h2></div></div>
-    <div class="action-grid">
-      <a class="action-card primary-action" [routerLink]="['/medico/pacientes', pacienteId, 'historico-alimentar']"><strong>Histórico alimentar</strong><span>Último registo: {{ (resumo.ultimaRefeicao | date:'dd/MM/yyyy') || 'Não registado' }}. Consultar consumo diário.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos']"><strong>Planos de refeições</strong><span>{{ planos.length }} plano(s). {{ planoAtivo ? 'Ativo: ' + planoAtivo.nomePlano : 'Sem plano ativo.' }}</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']"><strong>Criar plano nutricional</strong><span>Preparar um novo plano de refeições.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'alertas']"><strong>Alertas clínicos</strong><span>{{ resumo.alertasAtivos }} alerta(s) ativo(s). Consultar situações pendentes.</span></a>
-      <a class="action-card" [routerLink]="['/medico/pacientes', pacienteId, 'exportar-xml']"><strong>Exportar dados XML</strong><span>Configurar período e conteúdo da exportação deste paciente.</span></a>
-      <button type="button" class="action-card" (click)="exportarDadosXML()"><strong>Gerar relatório XML</strong><span>Descarregar o relatório clínico completo.</span></button>
-    </div>
-  </section>
 </ng-container>

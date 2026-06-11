@@ -29,12 +29,6 @@
 .history-heading select { min-width: 180px; }
 .history-tabs { border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding-bottom: 14px; }
 .history-tabs button.active { background: #2f7d68; color: #fff; }
-.action-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-.action-card { background: #f4faf7; border: 1px solid #cfe6d9; border-radius: 10px; color: var(--text); display: grid; gap: 7px; min-height: 110px; padding: 17px; text-align: left; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease; }
-.action-card span { color: var(--muted); font-size: .88rem; font-weight: 400; }
-.action-card:hover { box-shadow: 0 10px 20px rgba(31, 41, 55, .08); transform: translateY(-2px); }
-.primary-action { background: #2f7d68; border-color: #2f7d68; color: #fff; }
-.primary-action span { color: #e5f4ec; }
 .recommendation-list { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .recommendation-card { border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
 .recommendation-card > div { align-items: center; display: flex; justify-content: space-between; }

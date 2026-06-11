@@ -91,7 +91,6 @@ const mapPaciente = async (paciente: any) => {
     _id: String(paciente._id),
     nome: user.name || 'Nome não disponível',
     email: user.email || 'Email não disponível',
-    tipoDiabetes: 'Não registado',
     dataNascimento: paciente.dataNascimento,
     peso: paciente.peso,
     altura: paciente.altura,
@@ -232,8 +231,7 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
       paciente: {
         id: String(paciente._id),
         nome: paciente.userId?.name || 'Paciente',
-        email: paciente.userId?.email || '',
-        tipoDiabetes: 'Não registado'
+        email: paciente.userId?.email || ''
       },
       data,
       planoAtivo: plano ? {
