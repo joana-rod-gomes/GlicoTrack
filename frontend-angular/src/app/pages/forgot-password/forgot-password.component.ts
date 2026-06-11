@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,28 +17,37 @@ export class ForgotPasswordComponent {
   private readonly changeDetector = inject(ChangeDetectorRef);
   email = '';
   loading = false;
-  success = false;
+  success = '';
   error = '';
+
+  get emailValido(): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim());
+  }
 
   enviar(): void {
     const email = this.email.trim().toLowerCase();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!this.emailValido) {
       this.error = 'Introduza um email válido.';
       return;
     }
 
     this.loading = true;
     this.error = '';
+    this.success = '';
     this.auth.forgotPassword(email).pipe(finalize(() => {
       this.loading = false;
       this.changeDetector.markForCheck();
     })).subscribe({
-      next: () => {
-        this.success = true;
+      next: (response) => {
+        this.success = response.message;
         this.email = '';
       },
-      error: () => this.error = 'Não foi possível enviar o pedido. Tente novamente.'
+      error: (requestError: HttpErrorResponse) => {
+        this.error = requestError.status === 404
+          ? requestError.error?.message || 'Não existe nenhuma conta registada com este email.'
+          : requestError.error?.message || 'Não foi possível processar o pedido. Tente novamente mais tarde.';
+      }
     });
   }
 }

@@ -14,9 +14,16 @@ const { sendPasswordResetLink } = require('../services/passwordResetMailer');
 
 const router = express.Router();
 const allowedRoles = ['paciente', 'medico', 'admin'];
-const forgotPasswordMessage = 'Se existir uma conta associada a este email, será enviado um link para repor a palavra-passe.';
+const forgotPasswordSuccessMessage = 'Foi enviado um link de recuperação para o email indicado.';
+const emailNotFoundMessage = 'Não existe nenhuma conta registada com este email.';
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const isStrongPassword = (password: string) => (
+  password.length >= 8
+  && /[A-Za-z]/.test(password)
+  && /\d/.test(password)
+  && /[^A-Za-z0-9]/.test(password)
+);
 const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 const sanitizeUser = (user: any) => {
@@ -174,6 +181,53 @@ router.get('/me', verifyToken, async (req, res) => {
   }
 });
 
+router.patch('/change-password', verifyToken, async (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!currentPassword) {
+      return res.status(400).json({ error: 'Introduza a palavra-passe atual.' });
+    }
+
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        error: 'A nova palavra-passe deve ter pelo menos 8 caracteres e incluir letras, números e caracteres especiais.'
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'A nova palavra-passe deve ser diferente da palavra-passe atual.' });
+    }
+
+    const user = await User.findById((req as any).user.id);
+
+    if (!user) {
+      return res.status(404).json({ error: 'Utilizador não encontrado.' });
+    }
+
+    const currentPasswordMatches = await bcrypt.compare(currentPassword, user.password);
+
+    if (!currentPasswordMatches) {
+      return res.status(400).json({ error: 'A palavra-passe atual está incorreta.' });
+    }
+
+    const newPasswordMatchesCurrent = await bcrypt.compare(newPassword, user.password);
+
+    if (newPasswordMatchesCurrent) {
+      return res.status(400).json({ error: 'A nova palavra-passe deve ser diferente da palavra-passe atual.' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    await PasswordResetToken.deleteMany({ userId: user._id });
+
+    return res.json({ message: 'Palavra-passe alterada com sucesso.' });
+  } catch (error) {
+    return res.status(500).json({ error: 'Não foi possível alterar a palavra-passe.' });
+  }
+});
+
 router.post('/forgot-password', async (req, res) => {
   const email = String(req.body?.email || '').toLowerCase().trim();
 
@@ -184,31 +238,34 @@ router.post('/forgot-password', async (req, res) => {
   try {
     const user = await User.findOne({ email });
 
-    if (user) {
-      const token = crypto.randomBytes(32).toString('hex');
-      const tokenHash = hashResetToken(token);
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
-
-      await PasswordResetToken.deleteMany({ userId: user._id });
-      const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
-
-      try {
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
-        await sendPasswordResetLink(
-          user.email,
-          `${frontendUrl}/reset-password/${token}`,
-          60
-        );
-      } catch (error) {
-        await PasswordResetToken.findByIdAndDelete(resetToken._id);
-        console.error('[password-reset] Não foi possível enviar o email.');
-      }
+    if (!user) {
+      return res.status(404).json({ message: emailNotFoundMessage });
     }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = hashResetToken(token);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+    await PasswordResetToken.deleteMany({ userId: user._id });
+    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
+
+    try {
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
+      await sendPasswordResetLink(
+        user.email,
+        `${frontendUrl}/reset-password/${token}`,
+        60
+      );
+    } catch (error) {
+      await PasswordResetToken.findByIdAndDelete(resetToken._id);
+      throw error;
+    }
+
+    return res.json({ message: forgotPasswordSuccessMessage });
   } catch (error) {
     console.error('[password-reset] Não foi possível processar o pedido.');
+    return res.status(500).json({ message: 'Não foi possível processar o pedido. Tente novamente mais tarde.' });
   }
-
-  return res.json({ message: forgotPasswordMessage });
 });
 
 const resetPassword = async (req: express.Request, res: express.Response) => {
