@@ -25,7 +25,7 @@ const validateGlycoTrackExportXml = (xml: string, xsdPath: string) => {
     'dose', 'unidade', 'associadaARefeicao', 'atividadesFisicas', 'atividadeFisica', 'tipoAtividade',
     'duracaoMinutos', 'intensidade', 'caloriasEstimadas', 'alertas', 'alerta', 'tipoAlerta',
     'mensagem', 'gravidade', 'visualizado', 'planosRefeicoes', 'planoRefeicoes', 'nomePlano',
-    'estado', 'avaliacaoGlobal'
+    'estado'
   ];
 
   for (const tag of knownTags) {

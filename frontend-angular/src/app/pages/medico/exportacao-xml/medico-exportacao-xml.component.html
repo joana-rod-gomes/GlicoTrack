@@ -17,7 +17,9 @@
   <div *ngIf="loadingPacientes" class="message">A carregar pacientes...</div>
   <form *ngIf="!loadingPacientes" class="export-form" (ngSubmit)="gerar()">
     <div class="form-row primary-fields">
-      <label class="patient-field">Paciente<select name="pacienteId" [(ngModel)]="payload.pacienteId" required><option value="">Selecione um paciente</option><option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option></select><small *ngIf="pacienteSelecionado">Email: <a [href]="'mailto:' + pacienteSelecionado.email">{{ pacienteSelecionado.email }}</a></small></label>
+      <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="payload.pacienteId"
+        (selectedPacienteIdChange)="selecionarPacienteId($event)" [required]="true">
+      </app-paciente-autocomplete>
       <label>Tipo de dados<select name="tipoDados" [(ngModel)]="payload.tipoDados" required><option value="todos">Todos</option><option value="refeicoes">Refeições</option><option value="insulina">Insulina</option><option value="atividade">Atividade física</option><option value="alertas">Alertas</option><option value="planos">Planos de refeições</option></select></label>
     </div>
     <div class="form-row date-fields">

@@ -1,4 +1,4 @@
-export type EstadoPlano = 'Ativo' | 'Rascunho' | 'Avaliado' | 'Arquivado';
+export type EstadoPlano = 'Por iniciar' | 'Ativo' | 'Finalizado' | 'Suspenso';
 export type AvaliacaoPlano = 'Adequado' | 'Moderado' | 'Não adequado' | 'Não avaliado';
 
 export interface PlanoRefeicoesPaciente {
@@ -24,7 +24,6 @@ export interface ResumoPlanoRefeicoes {
   caloriasDiariasMedias: number;
   hidratosCarbonoMedios: number;
   acucaresMedios: number;
-  avaliacaoGlobal: AvaliacaoPlano;
 }
 
 export interface ObservacaoPlano {

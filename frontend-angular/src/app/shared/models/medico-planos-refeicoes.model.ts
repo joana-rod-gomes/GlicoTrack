@@ -7,8 +7,7 @@ export interface PlanoRefeicoesResumo {
   dataFim: string;
   estado: string;
   estadoLabel: string;
-  avaliacaoGlobal: string;
-  avaliacaoGlobalLabel: string;
+  suspenso: boolean;
   criadoPor: string;
   totalCalorias: number;
 }
@@ -57,7 +56,6 @@ export interface PlanoRefeicoesDetalhe extends PlanoRefeicoesResumo {
 export interface PlanoRefeicoesFiltros {
   pacienteId?: string;
   estado?: string;
-  avaliacaoGlobal?: string;
 }
 
 export interface GuardarPlanoRefeicoesPayload {
@@ -65,8 +63,6 @@ export interface GuardarPlanoRefeicoesPayload {
   nomePlano: string;
   dataInicio: string;
   dataFim: string;
-  estado: string;
-  avaliacaoGlobal?: string;
   observacoes?: string;
   refeicoes: RefeicaoPlanoRefeicoes[];
   totais?: TotaisPlanoRefeicoes;

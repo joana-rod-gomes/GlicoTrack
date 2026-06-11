@@ -3,6 +3,7 @@ import express = require('express');
 const router = express.Router();
 
 const PlanoRefeicoes = require('../models/planoRefeicoes');
+const { calcularEstadoPlano, validarDatasPlano } = require('../services/planoRefeicoesEstado');
 const {
   verifyToken,
   verifyTokenByRole,
@@ -22,8 +23,20 @@ router.post('/', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
       return res.status(403).json({ error: 'Sem permissao para criar plano para este paciente' });
     }
 
+    validarDatasPlano(req.body.dataInicio, req.body.dataFim);
+    const dados = {
+      pacienteId: req.body.pacienteId,
+      nomePlano: req.body.nomePlano,
+      dataInicio: req.body.dataInicio,
+      dataFim: req.body.dataFim,
+      observacoes: req.body.observacoes,
+      refeicoes: req.body.refeicoes,
+      totais: req.body.totais
+    };
     const plano = new PlanoRefeicoes({
-      ...req.body,
+      ...dados,
+      estado: calcularEstadoPlano(req.body.dataInicio, req.body.dataFim),
+      suspenso: false,
       criadoPor: req.body.criadoPor || (req as any).user.id
     });
 
@@ -51,7 +64,11 @@ router.get('/', verifyToken, async (req, res) => {
       .populate('criadoPor')
       .populate('refeicoesPlaneadas');
 
-    res.json(planos);
+    res.json(planos.map((plano: any) => {
+      const data = plano.toObject();
+      data.estado = calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso));
+      return data;
+    }));
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
   }
@@ -75,7 +92,9 @@ router.get('/:id', verifyToken, async (req, res) => {
       return res.status(403).json({ error: 'Sem permissao para consultar este plano' });
     }
 
-    res.json(plano);
+    const data = plano.toObject();
+    data.estado = calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso));
+    res.json(data);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
   }
@@ -95,14 +114,22 @@ router.put('/:id', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
       return res.status(403).json({ error: 'Sem permissao para atualizar este plano' });
     }
 
-    delete req.body.pacienteId;
-    delete req.body.criadoPor;
-
-    const plano = await PlanoRefeicoes.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const dataInicio = req.body.dataInicio || existingPlano.dataInicio;
+    const dataFim = req.body.dataFim || existingPlano.dataFim;
+    validarDatasPlano(dataInicio, dataFim);
+    const dados = {
+      nomePlano: req.body.nomePlano,
+      dataInicio: req.body.dataInicio,
+      dataFim: req.body.dataFim,
+      observacoes: req.body.observacoes,
+      refeicoes: req.body.refeicoes,
+      totais: req.body.totais
+    };
+    Object.keys(dados).forEach((campo) => dados[campo as keyof typeof dados] === undefined && delete dados[campo as keyof typeof dados]);
+    Object.assign(existingPlano, dados, {
+      estado: calcularEstadoPlano(dataInicio, dataFim, Boolean(existingPlano.suspenso))
+    });
+    const plano = await existingPlano.save();
 
     res.json({
       message: 'Plano atualizado',

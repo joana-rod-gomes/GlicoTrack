@@ -1,11 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { XmlExportService } from '../../../core/services/xml-export.service';
+import {
+  PacienteAutocompleteComponent,
+  PacienteAutocompleteItem
+} from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
 @Component({
   selector: 'app-xml-export',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent],
   template: `
     <section class="page-header">
       <span>Interoperabilidade</span>
@@ -21,7 +25,9 @@ import { XmlExportService } from '../../../core/services/xml-export.service';
 
     <section class="panel">
       <form class="toolbar" (ngSubmit)="exportXml()">
-        <input placeholder="ID do paciente" [(ngModel)]="patientId" name="patientId" required>
+        <app-paciente-autocomplete [pacientes]="patients" [selectedPacienteId]="patientId"
+          (selectedPacienteIdChange)="patientId = $event" [required]="true">
+        </app-paciente-autocomplete>
         <button type="submit">Exportar XML</button>
         <button type="button" class="secondary" (click)="copy()" [disabled]="!xml">Copiar XML</button>
         <button type="button" class="secondary" (click)="download()" [disabled]="!xml">Download XML</button>
@@ -31,16 +37,24 @@ import { XmlExportService } from '../../../core/services/xml-export.service';
     </section>
   `
 })
-export class XmlExportComponent {
+export class XmlExportComponent implements OnInit {
   private readonly xmlService = inject(XmlExportService);
+  patients: PacienteAutocompleteItem[] = [];
   patientId = '';
   xml = '';
   message = '';
   isError = false;
 
+  ngOnInit(): void {
+    this.xmlService.getPatients().subscribe({
+      next: (patients) => this.patients = patients,
+      error: () => this.setMessage('Não foi possível carregar os pacientes.', true)
+    });
+  }
+
   exportXml(): void {
     if (!this.patientId.trim()) {
-      this.setMessage('Introduza o ID do paciente.', true);
+      this.setMessage('Selecione um paciente da lista.', true);
       return;
     }
 

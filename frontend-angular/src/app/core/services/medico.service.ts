@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AlertaPaciente,
   AtividadePaciente,
@@ -110,7 +110,6 @@ export class MedicoService {
     let params = new HttpParams();
     if (filtros?.pacienteId) params = params.set('pacienteId', filtros.pacienteId);
     if (filtros?.estado) params = params.set('estado', filtros.estado);
-    if (filtros?.avaliacaoGlobal) params = params.set('avaliacaoGlobal', filtros.avaliacaoGlobal);
     return this.http.get<PlanoRefeicoesResumo[]>(this.planosUrl, { params });
   }
 
@@ -119,7 +118,9 @@ export class MedicoService {
   }
 
   getPlanoRefeicoesById(id: string): Observable<PlanoRefeicoesDetalhe> {
-    return this.http.get<PlanoRefeicoesDetalhe>(`${this.planosUrl}/${id}`);
+    return this.http.get<Partial<PlanoRefeicoesDetalhe>>(`${this.planosUrl}/${id}`).pipe(
+      map((plano) => this.normalizarPlanoDetalhe(plano))
+    );
   }
 
   criarPlanoRefeicoes(payload: GuardarPlanoRefeicoesPayload): Observable<PlanoRefeicoesDetalhe> {
@@ -134,7 +135,50 @@ export class MedicoService {
     return this.http.put<PlanoRefeicoesDetalhe>(`${this.planosUrl}/${id}`, payload);
   }
 
+  suspenderPlanoRefeicoes(id: string): Observable<PlanoRefeicoesDetalhe> {
+    return this.http.patch<Partial<PlanoRefeicoesDetalhe>>(`${this.planosUrl}/${id}/suspender`, {}).pipe(
+      map((plano) => this.normalizarPlanoDetalhe(plano))
+    );
+  }
+
+  reativarPlanoRefeicoes(id: string): Observable<PlanoRefeicoesDetalhe> {
+    return this.http.patch<Partial<PlanoRefeicoesDetalhe>>(`${this.planosUrl}/${id}/reativar`, {}).pipe(
+      map((plano) => this.normalizarPlanoDetalhe(plano))
+    );
+  }
+
   exportarPlanoPorIdXML(id: string): Observable<string> {
     return this.http.get(`${this.planosUrl}/${id}/export/xml`, { responseType: 'text' });
+  }
+
+  private normalizarPlanoDetalhe(plano: Partial<PlanoRefeicoesDetalhe>): PlanoRefeicoesDetalhe {
+    const refeicoes = Array.isArray(plano.refeicoes) ? plano.refeicoes : [];
+    const totais = refeicoes.reduce((soma, refeicao) => {
+      (refeicao.itens || []).forEach((item) => {
+        soma.proteina += Number(item.proteina) || 0;
+        soma.hidratos += Number(item.hidratos) || 0;
+        soma.gordura += Number(item.gordura) || 0;
+        soma.calorias += Number(item.calorias) || 0;
+      });
+      return soma;
+    }, { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 });
+
+    return {
+      id: String(plano.id || ''),
+      pacienteId: String(plano.pacienteId || ''),
+      pacienteNome: plano.pacienteNome || 'Paciente',
+      nomePlano: plano.nomePlano || '',
+      dataInicio: plano.dataInicio || '',
+      dataFim: plano.dataFim || '',
+      estado: plano.estado || 'ativo',
+      estadoLabel: plano.estadoLabel || 'Ativo',
+      suspenso: Boolean(plano.suspenso || plano.estado === 'suspenso'),
+      criadoPor: plano.criadoPor || 'Utilizador não disponível',
+      totalCalorias: totais.calorias,
+      observacoes: plano.observacoes || '',
+      refeicoesPlaneadas: Array.isArray(plano.refeicoesPlaneadas) ? plano.refeicoesPlaneadas : [],
+      refeicoes,
+      totais
+    };
   }
 }

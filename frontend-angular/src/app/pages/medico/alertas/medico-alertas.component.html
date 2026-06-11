@@ -16,10 +16,9 @@
     <div><span class="eyebrow">Pesquisa clínica</span><h2>Filtros</h2></div>
   </div>
   <div class="alert-filters">
-    <select [(ngModel)]="filtros.pacienteId" (change)="aplicarFiltros()">
-      <option [ngValue]="undefined">Todos os pacientes</option>
-      <option *ngFor="let paciente of pacientes" [value]="paciente.id">{{ paciente.nome }}</option>
-    </select>
+    <app-paciente-autocomplete [pacientes]="pacientes" [selectedPacienteId]="filtros.pacienteId || ''"
+      label="Filtrar por paciente" (selectedPacienteIdChange)="selecionarPacienteFiltro($event)">
+    </app-paciente-autocomplete>
     <select [(ngModel)]="filtros.tipoAlerta" (change)="aplicarFiltros()">
       <option [ngValue]="undefined">Todos os tipos</option>
       <option *ngFor="let tipo of tiposAlerta" [value]="tipo">{{ tipo }}</option>

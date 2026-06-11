@@ -1,4 +1,6 @@
 .plan-form, .meal-list { display: grid; gap: 18px; }
+.form-page-header { align-items: center; display: flex; gap: 18px; justify-content: space-between; }
+.example-button { flex: 0 0 auto; }
 .plan-header, .plan-form label { display: grid; gap: 8px; }
 .plan-form label { color: var(--muted); font-weight: 700; }
 .meal-card { border-top: 4px solid var(--primary); overflow: hidden; }
@@ -17,6 +19,7 @@
 small { color: var(--danger); display: block; font-weight: 700; margin-top: 7px; }
 .form-actions { justify-content: flex-end; margin-bottom: 24px; }
 @media (max-width: 760px) {
+  .form-page-header { align-items: stretch; flex-direction: column; }
   .totals-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .section-title { align-items: stretch; }
   .form-actions button { flex: 1; }

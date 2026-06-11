@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import { PlanoRefeicoesDetalhe } from '../../../shared/models/medico-planos-refeicoes.model';
+import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
 
 @Component({
   selector: 'app-plano-refeicoes-detalhe',
@@ -19,6 +20,11 @@ export class PlanoRefeicoesDetalheComponent implements OnInit {
   loading = true;
   error = '';
   message = '';
+  actionLoading = false;
+
+  classeEstado(estado: string): string {
+    return classeEstadoPlano(estado);
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('planoId') || '';
@@ -45,6 +51,33 @@ export class PlanoRefeicoesDetalheComponent implements OnInit {
         this.changeDetector.markForCheck();
       },
       error: () => this.message = 'Não foi possível exportar o plano.'
+    });
+  }
+
+  alterarSuspensao(): void {
+    if (!this.plano || this.actionLoading) return;
+    const reativar = this.plano.estado === 'suspenso';
+    const confirmacao = reativar
+      ? 'Pretende reativar este plano alimentar?'
+      : 'Tem a certeza que pretende suspender este plano alimentar?';
+    if (!window.confirm(confirmacao)) return;
+
+    this.actionLoading = true;
+    this.message = '';
+    const pedido = reativar
+      ? this.service.reativarPlanoRefeicoes(this.plano.id)
+      : this.service.suspenderPlanoRefeicoes(this.plano.id);
+    pedido.pipe(finalize(() => {
+      this.actionLoading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (plano) => {
+        this.plano = plano;
+        this.message = reativar ? 'Plano reativado com sucesso.' : 'Plano suspenso com sucesso.';
+      },
+      error: () => this.message = reativar
+        ? 'Não foi possível reativar o plano.'
+        : 'Não foi possível suspender o plano.'
     });
   }
 }

@@ -6,10 +6,11 @@ import { finalize, forkJoin } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import { AlertaClinico, AlertaFiltros } from '../../../shared/models/alerta-clinico.model';
 import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
+import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
 @Component({
   selector: 'app-medico-alertas',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PacienteAutocompleteComponent],
   templateUrl: './medico-alertas.component.html',
   styleUrl: './medico-alertas.component.css'
 })
@@ -92,6 +93,11 @@ export class MedicoAlertasComponent implements OnInit {
       next: (alertas) => this.alertas = alertas,
       error: () => this.error = 'Não foi possível carregar os alertas clínicos. Tente novamente.'
     });
+  }
+
+  selecionarPacienteFiltro(pacienteId: string): void {
+    this.filtros.pacienteId = pacienteId || undefined;
+    this.aplicarFiltros();
   }
 
   limparFiltros(): void {

@@ -6,6 +6,7 @@ const Paciente = require('../models/paciente');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { normalizarRefeicoesPlano, calcularTotaisPlano } = require('../services/planoRefeicoesEstruturado');
+const { calcularEstadoPlano, estadoPlanoLabel, validarDatasPlano } = require('../services/planoRefeicoesEstado');
 const {
   verifyTokenByRole,
   buildPacienteDocumentFilter,
@@ -15,7 +16,7 @@ const {
 const requireMedico = verifyTokenByRole(['medico']);
 
 const label = (value?: string) => {
-  if (!value) return 'Não avaliado';
+  if (!value) return 'Não registado';
   return value.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 };
 
@@ -34,23 +35,50 @@ const populatePlano = (query: any) => query
     populate: { path: 'alimentos.alimentoId', select: 'nome' }
   });
 
-const mapResumo = (plano: any) => ({
+const refeicoesEstruturadas = (plano: any) => Array.isArray(plano?.refeicoes)
+  ? plano.refeicoes.map((refeicao: any) => ({
+    tipo: String(refeicao?.tipo || ''),
+    nome: String(refeicao?.nome || ''),
+    itens: Array.isArray(refeicao?.itens)
+      ? refeicao.itens.map((item: any) => ({
+        categoria: String(item?.categoria || ''),
+        descricao: String(item?.descricao || ''),
+        quantidade: String(item?.quantidade || ''),
+        proteina: Number(item?.proteina) || 0,
+        hidratos: Number(item?.hidratos) || 0,
+        gordura: Number(item?.gordura) || 0,
+        calorias: Number(item?.calorias) || 0
+      }))
+      : []
+  }))
+  : [];
+
+const nomeCriador = (criadoPor: any) => {
+  const nome = String(criadoPor?.name || '').trim();
+  if (!nome) return 'Utilizador não disponível';
+  return `${criadoPor?.role === 'medico' ? 'Dr. ' : ''}${nome}`;
+};
+
+const mapResumo = (plano: any) => {
+  const estado = calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso));
+  return {
   id: String(plano._id),
   pacienteId: String(plano.pacienteId?._id || plano.pacienteId),
   pacienteNome: plano.pacienteId?.userId?.name || 'Paciente',
   nomePlano: plano.nomePlano,
   dataInicio: plano.dataInicio,
   dataFim: plano.dataFim,
-  estado: plano.estado,
-  estadoLabel: label(plano.estado),
-  avaliacaoGlobal: plano.avaliacaoGlobal || '',
-  avaliacaoGlobalLabel: label(plano.avaliacaoGlobal),
-  criadoPor: `${plano.criadoPor?.role === 'medico' ? 'Dr. ' : ''}${plano.criadoPor?.name || 'Utilizador'}`,
-  totalCalorias: plano.totais?.calorias || 0
-});
+  estado,
+  estadoLabel: estadoPlanoLabel(estado),
+  suspenso: Boolean(plano.suspenso),
+  criadoPor: nomeCriador(plano.criadoPor),
+  totalCalorias: calcularTotaisPlano(refeicoesEstruturadas(plano)).calorias
+  };
+};
 
 const mapDetalhe = async (plano: any) => {
   const refeicoes = plano.refeicoesPlaneadas || [];
+  const refeicoesPlano = refeicoesEstruturadas(plano);
   const avaliacoes = await AvaliacaoNutricional.find({
     pacienteId: plano.pacienteId?._id || plano.pacienteId,
     refeicaoId: { $in: refeicoes.map((item: any) => item._id) }
@@ -60,8 +88,8 @@ const mapDetalhe = async (plano: any) => {
   return {
     ...mapResumo(plano),
     observacoes: plano.observacoes || '',
-    refeicoes: plano.refeicoes || [],
-    totais: plano.totais || { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 },
+    refeicoes: refeicoesPlano,
+    totais: calcularTotaisPlano(refeicoesPlano),
     refeicoesPlaneadas: refeicoes.map((refeicao: any) => {
       const avaliacao: any = porRefeicao.get(String(refeicao._id));
       return {
@@ -101,11 +129,9 @@ router.get('/', requireMedico, async (req, res) => {
       }
       filter.pacienteId = pacienteId;
     }
-    if (req.query.estado) filter.estado = req.query.estado;
-    if (req.query.avaliacaoGlobal) filter.avaliacaoGlobal = req.query.avaliacaoGlobal;
-
     const planos = await populatePlano(PlanoRefeicoes.find(filter).sort({ dataInicio: -1 }));
-    return res.json(planos.map(mapResumo));
+    const resumos = planos.map(mapResumo);
+    return res.json(req.query.estado ? resumos.filter((plano: any) => plano.estado === req.query.estado) : resumos);
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
   }
@@ -120,6 +146,7 @@ router.post('/', requireMedico, async (req, res) => {
 
     const nomePlano = String(req.body?.nomePlano || '').trim();
     if (!nomePlano) return res.status(400).json({ error: 'O título do plano é obrigatório.' });
+    validarDatasPlano(req.body.dataInicio, req.body.dataFim);
     const refeicoes = normalizarRefeicoesPlano(req.body?.refeicoes);
 
     const plano = await PlanoRefeicoes.create({
@@ -128,8 +155,8 @@ router.post('/', requireMedico, async (req, res) => {
       nomePlano,
       dataInicio: req.body.dataInicio,
       dataFim: req.body.dataFim,
-      estado: req.body.estado || 'rascunho',
-      avaliacaoGlobal: req.body.avaliacaoGlobal || undefined,
+      estado: calcularEstadoPlano(req.body.dataInicio, req.body.dataFim),
+      suspenso: false,
       observacoes: req.body.observacoes || '',
       refeicoes,
       totais: calcularTotaisPlano(refeicoes)
@@ -163,7 +190,6 @@ router.get('/:id/export/xml', requireMedico, async (req, res) => {
       `  <paciente>${escapeXml(detalhe.pacienteNome)}</paciente>`,
       `  <nome>${escapeXml(detalhe.nomePlano)}</nome>`,
       `  <estado>${escapeXml(detalhe.estado)}</estado>`,
-      `  <avaliacaoGlobal>${escapeXml(detalhe.avaliacaoGlobal)}</avaliacaoGlobal>`,
       `  <observacoes>${escapeXml(detalhe.observacoes)}</observacoes>`,
       refeicoesXml,
       '</planoRefeicoes>'
@@ -174,6 +200,34 @@ router.get('/:id/export/xml', requireMedico, async (req, res) => {
     return res.send(xml);
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.patch('/:id/suspender', requireMedico, async (req, res) => {
+  try {
+    const plano = await getPlanoAcessivel(req.params.id, (req as any).user);
+    if (!plano) return res.status(404).json({ error: 'Plano de refeiÃ§Ãµes nÃ£o encontrado' });
+
+    plano.suspenso = true;
+    await plano.save();
+    const populated = await getPlanoAcessivel(req.params.id, (req as any).user);
+    return res.json(await mapDetalhe(populated));
+  } catch (error) {
+    return res.status(400).json({ error: (error as Error).message });
+  }
+});
+
+router.patch('/:id/reativar', requireMedico, async (req, res) => {
+  try {
+    const plano = await getPlanoAcessivel(req.params.id, (req as any).user);
+    if (!plano) return res.status(404).json({ error: 'Plano de refeiÃ§Ãµes nÃ£o encontrado' });
+
+    plano.suspenso = false;
+    await plano.save();
+    const populated = await getPlanoAcessivel(req.params.id, (req as any).user);
+    return res.json(await mapDetalhe(populated));
+  } catch (error) {
+    return res.status(400).json({ error: (error as Error).message });
   }
 });
 
@@ -192,12 +246,14 @@ router.put('/:id', requireMedico, async (req, res) => {
     const plano = await getPlanoAcessivel(req.params.id, (req as any).user);
     if (!plano) return res.status(404).json({ error: 'Plano de refeições não encontrado' });
 
-    ['nomePlano', 'dataInicio', 'dataFim', 'estado', 'avaliacaoGlobal', 'observacoes'].forEach((field) => {
+    ['nomePlano', 'dataInicio', 'dataFim', 'observacoes'].forEach((field) => {
       if (req.body[field] !== undefined) plano[field] = req.body[field] || undefined;
     });
     if (!String(plano.nomePlano || '').trim()) {
       return res.status(400).json({ error: 'O título do plano é obrigatório.' });
     }
+    validarDatasPlano(plano.dataInicio, plano.dataFim);
+    plano.estado = calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso));
     if (req.body.refeicoes !== undefined) {
       plano.refeicoes = normalizarRefeicoesPlano(req.body.refeicoes);
       plano.totais = calcularTotaisPlano(plano.refeicoes);

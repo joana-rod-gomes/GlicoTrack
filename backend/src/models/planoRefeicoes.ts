@@ -1,4 +1,5 @@
 import mongoose = require('mongoose');
+const { calcularEstadoPlano } = require('../services/planoRefeicoesEstado');
 
 const itemPlanoSchema = new mongoose.Schema({
   categoria: { type: String, required: true, trim: true },
@@ -76,13 +77,13 @@ const planoRefeicoesSchema = new mongoose.Schema({
 
   estado: {
     type: String,
-    enum: ['rascunho', 'ativo', 'avaliado', 'arquivado'],
-    default: 'rascunho'
+    enum: ['por_iniciar', 'ativo', 'finalizado', 'suspenso'],
+    required: true
   },
 
-  avaliacaoGlobal: {
-    type: String,
-    enum: ['adequado', 'moderado', 'nao_adequado']
+  suspenso: {
+    type: Boolean,
+    default: false
   },
 
   observacoes: {
@@ -90,6 +91,20 @@ const planoRefeicoesSchema = new mongoose.Schema({
   }
 
 }, { timestamps: true });
+
+planoRefeicoesSchema.pre('validate', function(this: any) {
+  const totais = (this.refeicoes || []).reduce(
+    (soma: any, refeicao: any) => (refeicao.itens || []).reduce((subtotal: any, item: any) => ({
+      proteina: subtotal.proteina + (Number(item.proteina) || 0),
+      hidratos: subtotal.hidratos + (Number(item.hidratos) || 0),
+      gordura: subtotal.gordura + (Number(item.gordura) || 0),
+      calorias: subtotal.calorias + (Number(item.calorias) || 0)
+    }), soma),
+    { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 }
+  );
+  this.totais = totais;
+  this.estado = calcularEstadoPlano(this.dataInicio, this.dataFim, Boolean(this.suspenso));
+});
 
 const PlanoRefeicoes = mongoose.model('PlanoRefeicoes', planoRefeicoesSchema);
 

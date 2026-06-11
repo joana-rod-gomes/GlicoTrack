@@ -6,10 +6,12 @@ import { finalize, forkJoin } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 import { PlanoRefeicoesResumo } from '../../../shared/models/medico-planos-refeicoes.model';
+import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
+import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
 @Component({
   selector: 'app-medico-planos-refeicoes',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PacienteAutocompleteComponent],
   templateUrl: './medico-planos-refeicoes.component.html',
   styleUrl: './medico-planos-refeicoes.component.css'
 })
@@ -23,7 +25,6 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
   planos: PlanoRefeicoesResumo[] = [];
   pacienteFiltro = '';
   estado = '';
-  avaliacaoGlobal = '';
   loading = true;
   error = '';
 
@@ -41,8 +42,7 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
         ? this.service.getPlanosDoPaciente(this.pacienteId)
         : this.service.getPlanosRefeicoes({
           pacienteId: this.pacienteFiltro || undefined,
-          estado: this.estado || undefined,
-          avaliacaoGlobal: this.avaliacaoGlobal || undefined
+          estado: this.estado || undefined
         })
     }).pipe(finalize(() => {
       this.loading = false;
@@ -64,7 +64,16 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
     return this.planos.filter((plano) => plano.estado === 'ativo').length;
   }
 
-  get avaliados(): number {
-    return this.planos.filter((plano) => plano.estado === 'avaliado').length;
+  get finalizados(): number {
+    return this.planos.filter((plano) => plano.estado === 'finalizado').length;
+  }
+
+  classeEstado(estado: string): string {
+    return classeEstadoPlano(estado);
+  }
+
+  selecionarPacienteFiltro(pacienteId: string): void {
+    this.pacienteFiltro = pacienteId;
+    this.carregar();
   }
 }

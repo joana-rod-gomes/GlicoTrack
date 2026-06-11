@@ -1,0 +1,10 @@
+.patient-search { min-width: 240px; position: relative; }
+.patient-search label { color: var(--muted); display: grid; font-weight: 700; gap: 8px; }
+.patient-results { background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 24px rgba(31, 41, 55, .12); display: grid; left: 0; max-height: 280px; overflow-y: auto; position: absolute; right: 0; top: 70px; z-index: 20; }
+.patient-results button { align-items: flex-start; background: #fff; border-bottom: 1px solid var(--border); border-radius: 0; color: var(--text); display: flex; flex-direction: column; text-align: left; }
+.patient-results button:hover { background: var(--primary-soft); }
+.patient-results span, .patient-results p { color: var(--muted); }
+.patient-results p { margin: 0; padding: 14px; }
+.selected-patient { align-items: center; background: var(--primary-soft); border-radius: 8px; color: var(--text); display: flex; gap: 12px; justify-content: space-between; margin-top: 8px; padding: 12px; }
+.invalid { border-color: var(--danger); }
+small { color: var(--danger); display: block; font-weight: 700; margin-top: 7px; }

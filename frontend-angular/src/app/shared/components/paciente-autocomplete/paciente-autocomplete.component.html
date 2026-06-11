@@ -1,0 +1,18 @@
+<div class="patient-search">
+  <label>{{ label }}<span *ngIf="required" aria-hidden="true"> *</span>
+    <input type="search" [(ngModel)]="pesquisa" [ngModelOptions]="{standalone: true}" (input)="pesquisar()" (focus)="pesquisar()"
+      [placeholder]="placeholder" [disabled]="disabled" [class.invalid]="invalid"
+      autocomplete="off" aria-autocomplete="list">
+  </label>
+  <div *ngIf="mostrarResultados && !disabled" class="patient-results">
+    <button *ngFor="let paciente of pacientesFiltrados" type="button" (click)="selecionar(paciente)">
+      <strong>{{ paciente.nome }}</strong><span>{{ paciente.email }}</span>
+    </button>
+    <p *ngIf="pacientesFiltrados.length === 0">Nenhum paciente encontrado.</p>
+  </div>
+  <div *ngIf="pacienteSelecionado" class="selected-patient">
+    <span>Paciente selecionado: <strong>{{ pacienteSelecionado.nome }}</strong> - {{ pacienteSelecionado.email }}</span>
+    <button *ngIf="!disabled" type="button" class="secondary" (click)="limpar()">Limpar</button>
+  </div>
+  <small *ngIf="invalid">Selecione um paciente da lista.</small>
+</div>

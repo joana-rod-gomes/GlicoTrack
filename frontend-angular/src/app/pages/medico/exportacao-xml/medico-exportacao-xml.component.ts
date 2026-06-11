@@ -11,10 +11,11 @@ import {
   TipoDadosExportacao,
   ValidarXmlResponse
 } from '../../../shared/models/medico-exportacao-xml.model';
+import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
 @Component({
   selector: 'app-medico-exportacao-xml',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent],
   templateUrl: './medico-exportacao-xml.component.html',
   styleUrl: './medico-exportacao-xml.component.css'
 })
@@ -49,6 +50,12 @@ export class MedicoExportacaoXmlComponent implements OnInit {
 
   get formValido(): boolean {
     return Boolean(this.payload.pacienteId && this.payload.tipoDados && !this.datasInvalidas);
+  }
+
+  selecionarPacienteId(pacienteId: string): void {
+    this.payload.pacienteId = pacienteId;
+    this.resultado = null;
+    this.validacao = null;
   }
 
   get datasInvalidas(): boolean {

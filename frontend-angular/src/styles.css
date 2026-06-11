@@ -294,6 +294,41 @@ td {
   color: var(--primary);
 }
 
+.plan-state {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.plan-state-por_iniciar {
+  background: #e8f0f7;
+  color: #36566f;
+}
+
+.plan-state-ativo {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.plan-state-finalizado {
+  background: #eef2f7;
+  color: #475569;
+}
+
+.plan-state-suspenso,
+button.suspend-action {
+  background: #fff3d6;
+  color: #92400e;
+}
+
+button.suspend-action {
+  border: 1px solid #f1d59a;
+}
+
 .badge-link {
   text-decoration: none;
 }

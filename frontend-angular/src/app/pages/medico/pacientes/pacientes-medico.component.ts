@@ -263,6 +263,7 @@ export class PacientesMedicoComponent implements OnInit {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[_-]+/g, ' ')
       .toLowerCase()
-      .trim();
+      .trim()
+      .replace(/\s+/g, ' ');
   }
 }

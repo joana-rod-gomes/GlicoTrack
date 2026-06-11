@@ -26,6 +26,7 @@ const escapeXml = (value: any) => {
 };
 
 const tag = (name: string, value: any) => `<${name}>${escapeXml(value)}</${name}>`;
+const { calcularEstadoPlano } = require('../services/planoRefeicoesEstado');
 
 const getDocumentId = (value: any) => {
   if (!value) {
@@ -126,8 +127,7 @@ const buildPatientReportXml = ({
     `      ${tag('nomePlano', plano.nomePlano)}`,
     `      ${tag('dataInicio', formatDate(plano.dataInicio))}`,
     `      ${tag('dataFim', formatDate(plano.dataFim))}`,
-    `      ${tag('estado', plano.estado)}`,
-    `      ${tag('avaliacaoGlobal', plano.avaliacaoGlobal || '')}`,
+    `      ${tag('estado', calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso)))}`,
     `      ${tag('observacoes', plano.observacoes || '')}`,
     '    </planoRefeicoes>'
   ].join('\n')).join('\n');

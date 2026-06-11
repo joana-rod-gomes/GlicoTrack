@@ -3,7 +3,6 @@ const Paciente = require('../models/paciente');
 const Refeicao = require('../models/refeicoes');
 const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
-const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 
 const startOfDay = (value?: Date | string) => {
@@ -86,7 +85,7 @@ const generateMealAlerts = async (refeicao: any) => {
     }
   }
 
-  if (refeicao.classificacao === 'vermelho' || refeicao.avaliacaoGlobal === 'nao_adequado') {
+  if (refeicao.classificacao === 'vermelho') {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'refeicao_inadequada',
@@ -135,26 +134,6 @@ const generateDailyPatientAlerts = async (pacienteId: string, dateValue?: string
       pacienteId,
       tipoAlerta: 'refeicao_inadequada',
       mensagem: 'Existe avaliacao nutricional vermelha neste dia.',
-      gravidade: 'alta',
-      dataHora: dayStart
-    });
-
-    if (alerta) {
-      createdAlerts.push(alerta);
-    }
-  }
-
-  const planosNaoAdequados = await PlanoRefeicoes.find({
-    pacienteId,
-    avaliacaoGlobal: 'nao_adequado',
-    updatedAt: { $gte: dayStart, $lte: dayEnd }
-  });
-
-  if (planosNaoAdequados.length > 0) {
-    const alerta = await createAlertIfNotExists({
-      pacienteId,
-      tipoAlerta: 'refeicao_inadequada',
-      mensagem: 'Existe plano de refeicoes avaliado como nao adequado.',
       gravidade: 'alta',
       dataHora: dayStart
     });

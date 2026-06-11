@@ -13,6 +13,7 @@ import {
   PlanoRefeicoesPaciente,
   ResumoPlanoRefeicoes
 } from '../../../shared/models/medico-plano-refeicoes.model';
+import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
 
 @Component({
   selector: 'app-medico-plano-refeicoes',
@@ -101,8 +102,7 @@ export class MedicoPlanoRefeicoesComponent implements OnInit {
   }
 
   estadoClass(estado: EstadoPlano): string {
-    if (estado === 'Ativo' || estado === 'Avaliado') return 'ok';
-    return 'type';
+    return classeEstadoPlano(estado);
   }
 
   avaliacaoClass(avaliacao: AvaliacaoPlano): string {

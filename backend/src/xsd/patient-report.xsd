@@ -135,7 +135,6 @@
                     <xs:element name="dataInicio" type="xs:string"/>
                     <xs:element name="dataFim" type="xs:string"/>
                     <xs:element name="estado" type="xs:string"/>
-                    <xs:element name="avaliacaoGlobal" type="xs:string"/>
                     <xs:element name="observacoes" type="xs:string"/>
                   </xs:sequence>
                 </xs:complexType>

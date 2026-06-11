@@ -12,6 +12,7 @@ const escapeXml = (value: any) => String(value ?? '')
   .replace(/'/g, '&apos;');
 
 const tag = (name: string, value: any) => `<${name}>${escapeXml(value)}</${name}>`;
+const { calcularEstadoPlano } = require('../services/planoRefeicoesEstado');
 
 const section = (name: string, items: string[]) => [
   `    <${name}>`,
@@ -87,8 +88,7 @@ const buildGlycoTrackExportXml = ({
     `        ${tag('nomePlano', item.nomePlano)}`,
     `        ${tag('dataInicio', formatDate(item.dataInicio))}`,
     `        ${tag('dataFim', formatDate(item.dataFim))}`,
-    `        ${tag('estado', item.estado)}`,
-    `        ${tag('avaliacaoGlobal', item.avaliacaoGlobal)}`,
+    `        ${tag('estado', calcularEstadoPlano(item.dataInicio, item.dataFim, Boolean(item.suspenso)))}`,
     `        ${tag('observacoes', item.observacoes)}`,
     '      </planoRefeicoes>'
   ].join('\n'));
