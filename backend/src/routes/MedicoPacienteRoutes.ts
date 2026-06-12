@@ -459,7 +459,6 @@ router.get('/:id/plano-refeicoes', requireMedico, async (req, res) => {
       pacienteId: req.params.id,
       objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : plano.nomePlano,
       estadoPlano: estadoPlanoLabel(calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso))),
-      recomendacoes: avaliacoes.map((item: any) => item.sugestao).filter(Boolean),
       refeicoes: plano.refeicoesPlaneadas.map((refeicao: any) => ({
         id: String(refeicao._id),
         dia: refeicao.dataHora ? new Intl.DateTimeFormat('pt-PT', { weekday: 'long' }).format(refeicao.dataHora) : 'Sem data',

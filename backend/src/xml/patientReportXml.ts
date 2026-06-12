@@ -138,7 +138,6 @@ const buildPatientReportXml = ({
     `      ${tag('refeicaoId', getDocumentId(avaliacao.refeicaoId))}`,
     `      ${tag('classificacao', avaliacao.classificacao)}`,
     `      ${tag('motivo', avaliacao.motivo)}`,
-    `      ${tag('sugestao', avaliacao.sugestao || '')}`,
     `      ${tag('dataHora', formatDate(avaliacao.dataHora))}`,
     '    </avaliacaoNutricional>'
   ].join('\n')).join('\n');

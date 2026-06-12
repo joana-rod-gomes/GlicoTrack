@@ -5,7 +5,6 @@ export interface PlanoRefeicoesPaciente {
   pacienteId: string;
   objetivoPrincipal: string;
   estadoPlano: EstadoPlano;
-  recomendacoes: string[];
   refeicoes: RefeicaoPlaneada[];
 }
 

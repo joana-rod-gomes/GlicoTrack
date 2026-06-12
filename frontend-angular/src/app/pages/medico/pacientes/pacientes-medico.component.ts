@@ -13,7 +13,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
     <section class="page-header">
       <span>Acompanhamento clínico</span>
       <h1>Selecione um paciente</h1>
-      <p>Escolha um paciente para consultar dados, planos alimentares, histórico, alertas e recomendações.</p>
+      <p>Escolha um paciente para consultar dados, planos alimentares, histórico e alertas.</p>
     </section>
 
     <section class="metrics">

@@ -5,7 +5,6 @@ const avaliacaoNutricionalSchema = new mongoose.Schema({
   refeicaoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Refeicao' },
   classificacao: { type: String, enum: ['verde', 'amarelo', 'vermelho'], required: true },
   motivo: { type: String, required: true },
-  sugestao: { type: String },
   dataHora: { type: Date, default: Date.now }
 }, { timestamps: true });
 

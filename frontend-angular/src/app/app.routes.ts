@@ -96,7 +96,6 @@ export const routes: Routes = [
       { path: 'pacientes/:id/planos/:planoId', component: PlanoRefeicoesDetalheComponent },
       { path: 'pacientes/:id/planos', component: MedicoPlanosRefeicoesComponent },
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },
-      { path: 'pacientes/:id/recomendacoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/historico-alimentar', component: HistoricoAlimentarComponent },
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]

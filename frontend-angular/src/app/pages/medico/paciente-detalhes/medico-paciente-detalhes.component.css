@@ -17,7 +17,7 @@
 .summary-card small { color: var(--muted); }
 .alert-summary { border-top-color: #b45309; }
 .empty-state { align-items: center; display: grid; gap: 5px; justify-items: center; padding: 28px; }
-.alert-list, .recommendation-list { display: grid; gap: 12px; }
+.alert-list { display: grid; gap: 12px; }
 .alert-item { background: var(--color-surface-soft); border: 1px solid var(--border); border-left: 4px solid #d7a13a; border-radius: var(--radius-control); padding: 16px; }
 .alert-copy { display: grid; gap: 8px; }
 .alert-copy p { color: var(--muted); margin: 0; }
@@ -29,10 +29,5 @@
 .history-heading select { min-width: 180px; }
 .history-tabs { border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding-bottom: 14px; }
 .history-tabs button.active { background: var(--color-primary); color: #fff; }
-.recommendation-list { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.recommendation-card { border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
-.recommendation-card > div { align-items: center; display: flex; justify-content: space-between; }
-.recommendation-card h3 { color: var(--text); font-size: 1rem; margin: 13px 0 7px; }
-.recommendation-card p { color: var(--muted); margin: 0; white-space: pre-line; }
 @media (max-width: 760px) { .header-row, .section-heading, .alert-item { align-items: stretch; flex-direction: column; } .header-row button { width: 100%; } .info-grid, .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 500px) { .info-grid, .summary-grid { grid-template-columns: 1fr; } }
