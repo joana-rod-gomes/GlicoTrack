@@ -14,7 +14,7 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
       <aside class="sidebar medico-sidebar">
         <div class="brand">GlycoTrack</div>
         <ng-container *ngIf="pacienteId; else semPaciente">
-          <a class="back-patients" routerLink="/medico/pacientes">Voltar aos pacientes</a>
+          <a class="back-patients back-button back-button-inverse" routerLink="/medico/pacientes">Voltar aos pacientes</a>
           <div class="selected-patient">
             <span>Paciente selecionado</span>
             <strong>{{ pacienteSelecionado?.nome || 'Paciente selecionado' }}</strong>
@@ -28,18 +28,19 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
             <a [routerLink]="['/medico/pacientes', pacienteId, 'alertas']" routerLinkActive="active">Alertas clínicos</a>
             <a [routerLink]="['/medico/pacientes', pacienteId, 'recomendacoes']" routerLinkActive="active">Recomendações clínicas</a>
             <a [routerLink]="['/medico/pacientes', pacienteId, 'exportar-xml']" routerLinkActive="active">Exportação XML</a>
-            <span class="nav-group">Conta</span>
-            <a [routerLink]="['/medico/pacientes', pacienteId, 'perfil']" routerLinkActive="active">Perfil</a>
           </nav>
         </ng-container>
         <ng-template #semPaciente>
           <nav>
             <a routerLink="/medico/pacientes" routerLinkActive="active">Os meus pacientes</a>
-            <a routerLink="/medico/perfil" routerLinkActive="active">Perfil</a>
           </nav>
         </ng-template>
         <div *ngIf="contextError" class="context-error">{{ contextError }}</div>
-        <button type="button" (click)="logout()">Logout</button>
+        <nav class="account-nav">
+          <span class="nav-group">Conta</span>
+          <a [routerLink]="pacienteId ? ['/medico/pacientes', pacienteId, 'perfil'] : ['/medico/perfil']" routerLinkActive="active">Perfil</a>
+          <button type="button" (click)="logout()">Logout</button>
+        </nav>
       </aside>
       <section class="admin-content medico-content">
         <router-outlet />
@@ -57,6 +58,8 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
 
     .medico-sidebar {
       bottom: 0;
+      display: flex;
+      flex-direction: column;
       height: 100vh;
       left: 0;
       overflow-y: auto;
@@ -70,12 +73,15 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
       background: rgba(255, 255, 255, .1);
       border: 1px solid rgba(255, 255, 255, .18);
       border-radius: 8px;
+      box-sizing: border-box;
       color: #fff;
-      display: block;
-      font-weight: 800;
+      font-size: .875rem !important;
+      font-weight: 750 !important;
       margin: 0 0 16px;
-      padding: 10px 12px;
+      padding: 8px 10px !important;
       text-decoration: none;
+      white-space: nowrap;
+      width: 100% !important;
     }
 
     .selected-patient {
@@ -101,6 +107,20 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
     .nav-group { display: block; margin: 16px 12px 5px; }
     .context-error { color: #fde7c2; font-size: .75rem; margin: 8px 0 12px; }
 
+    .account-nav {
+      border-top: 1px solid rgba(255, 255, 255, .14);
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .account-nav .nav-group {
+      margin-top: 12px;
+    }
+
+    .account-nav button {
+      width: 100%;
+    }
+
     .medico-content {
       margin-left: 260px;
       min-height: 100vh;
@@ -114,6 +134,10 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
         min-height: auto;
         position: static;
         width: 100%;
+      }
+
+      .account-nav {
+        margin-top: 16px;
       }
 
       .medico-content {

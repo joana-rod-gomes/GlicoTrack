@@ -3,7 +3,6 @@
 
 <ng-container *ngIf="historico && !loading">
   <section class="page-header history-header">
-    <a class="back-link" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao detalhe do paciente</a>
     <div class="header-row">
       <div><span>Acompanhamento nutricional</span><h1>Histórico alimentar</h1><p><strong>{{ historico.paciente.nome }}</strong> · {{ historico.paciente.email }}</p></div>
       <span class="date-badge">{{ dataSelecionada | date:'dd/MM/yyyy' }}</span>

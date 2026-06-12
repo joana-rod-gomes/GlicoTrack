@@ -60,7 +60,7 @@
             <th>Gravidade</th>
             <th>Data/Hora</th>
             <th>Estado</th>
-            <th>Ações</th>
+            <th class="actions-cell">Ações</th>
           </tr>
         </thead>
 
@@ -68,7 +68,7 @@
           <tr *ngFor="let alerta of alertas">
             <td>{{ alerta.tipoAlerta }}</td>
             <td>{{ alerta.mensagem }}</td>
-            <td>
+            <td class="actions-cell">
               <span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">
                 {{ alerta.gravidade }}
               </span>

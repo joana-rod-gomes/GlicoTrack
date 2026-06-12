@@ -15,7 +15,7 @@
         <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
       </ul>
 
-      <button class="btn btn-outline-light" type="button">Logout</button>
+      <button class="btn btn-outline-light btn-secondary-app" type="button">Logout</button>
     </div>
 
   </div>
@@ -32,7 +32,7 @@
       </p>
     </div>
 
-    <a class="btn btn-primary" routerLink="/paciente/registar-atividade">
+    <a class="btn btn-primary btn-primary-app" routerLink="/paciente/registar-atividade">
       <i class="bi bi-plus-circle me-1"></i>
       Nova atividade
     </a>
@@ -117,7 +117,7 @@
             <th>Calorias</th>
             <th>Data/Hora</th>
             <th>Observações</th>
-            <th>Ações</th>
+            <th class="actions-cell">Ações</th>
           </tr>
         </thead>
 
@@ -129,19 +129,25 @@
             <td>{{ atividade.caloriasEstimadas || 0 }} kcal</td>
             <td>{{ atividade.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
             <td>{{ atividade.observacoes || '—' }}</td>
-            <td>
+            <td class="actions-cell">
+              <div class="table-actions">
               <a
                 [routerLink]="['/paciente/editar-atividade', atividade._id]"
-                class="btn btn-sm btn-outline-primary me-1">
-                <i class="bi bi-pencil"></i>
+                class="icon-action-btn icon-action-edit"
+                aria-label="Editar"
+                title="Editar">
+                <i class="bi bi-pencil-fill" aria-hidden="true"></i>
               </a>
 
               <button
                 type="button"
-                class="btn btn-sm btn-outline-danger"
+                class="btn btn-sm btn-icon-app btn-outline-danger"
+                aria-label="Apagar atividade"
+                title="Apagar"
                 (click)="apagarAtividade(atividade._id)">
                 <i class="bi bi-trash"></i>
               </button>
+              </div>
             </td>
           </tr>
         </tbody>

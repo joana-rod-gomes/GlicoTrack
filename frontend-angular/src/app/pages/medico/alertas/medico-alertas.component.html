@@ -3,7 +3,6 @@
   <h1>Alertas clínicos</h1>
   <p *ngIf="pacienteSelecionado"><strong>Paciente: {{ pacienteSelecionado.nome }}</strong> — {{ pacienteSelecionado.email }}</p>
   <p *ngIf="!pacienteSelecionado">Consulte os alertas gerados pelos pacientes acompanhados e acompanhe situações que requerem atenção clínica.</p>
-  <button *ngIf="pacienteId" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao paciente</button>
 </section>
 
 <section class="metrics">
@@ -54,7 +53,7 @@
 
   <div *ngIf="!loading && !error && alertas.length > 0" class="table-wrap">
     <table>
-      <thead><tr><th>Paciente</th><th>Tipo de alerta</th><th>Gravidade</th><th>Data</th><th>Estado</th><th>Ação</th></tr></thead>
+      <thead><tr><th>Paciente</th><th>Tipo de alerta</th><th>Gravidade</th><th>Data</th><th>Estado</th><th class="actions-cell">Ação</th></tr></thead>
       <tbody>
         <tr *ngFor="let alerta of alertas">
           <td><strong>{{ alerta.pacienteNome }}</strong></td>
@@ -62,9 +61,9 @@
           <td><span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span></td>
           <td>{{ alerta.data | date:'dd/MM/yyyy HH:mm' }}</td>
           <td><span class="badge" [class.ok]="alerta.estado === 'Visto'" [class.fail]="alerta.estado === 'Pendente'">{{ alerta.estado }}</span></td>
-          <td>
-            <div class="actions">
-              <button type="button" class="secondary" [routerLink]="['/medico/pacientes', alerta.pacienteId]">Ver paciente</button>
+          <td class="actions-cell">
+            <div class="table-actions">
+              <a class="icon-action-btn icon-action-view" title="Ver detalhes" aria-label="Ver detalhes" [routerLink]="['/medico/pacientes', alerta.pacienteId]"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
               <button *ngIf="alerta.estado === 'Pendente'" type="button" (click)="marcarComoVisto(alerta)" [disabled]="updatingId === alerta.id">
                 {{ updatingId === alerta.id ? 'A atualizar...' : 'Marcar como visto' }}
               </button>

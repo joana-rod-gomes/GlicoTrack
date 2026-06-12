@@ -4,7 +4,6 @@
     <h1>Plano de refeições do paciente</h1>
     <p>Consulte e avalie o plano de refeições associado ao acompanhamento clínico do paciente.</p>
   </div>
-  <button type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar aos detalhes</button>
 </section>
 
 <div *ngIf="loading" class="panel state-panel">A carregar plano de refeições...</div>
@@ -13,7 +12,6 @@
 <section *ngIf="patientNotFound && !loading" class="panel state-panel">
   <h2>Paciente não encontrado</h2>
   <p class="muted">O paciente indicado não existe ou não está associado ao seu acompanhamento.</p>
-  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
 </section>
 
 <ng-container *ngIf="paciente && !loading && !error">

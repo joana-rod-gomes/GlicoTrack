@@ -6,7 +6,6 @@
     <p *ngIf="!pacienteContexto">Crie e acompanhe planos alimentares associados aos seus pacientes.</p>
   </div>
   <div class="actions">
-    <button *ngIf="pacienteId" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteId]">Voltar ao paciente</button>
     <button type="button" [routerLink]="['/medico/pacientes', pacienteId, 'planos', 'novo']">Criar plano</button>
   </div>
 </section>
@@ -26,7 +25,7 @@
   <div *ngIf="!loading && !error && planos.length === 0" class="message">Ainda não existem planos de refeições.</div>
   <div *ngIf="!loading && planos.length > 0" class="table-wrap">
     <table>
-      <thead><tr><th>Plano</th><th>Paciente</th><th>Criado por</th><th>Calorias</th><th>Período</th><th>Estado</th><th>Ações</th></tr></thead>
+      <thead><tr><th>Plano</th><th>Paciente</th><th>Criado por</th><th>Calorias</th><th>Período</th><th>Estado</th><th class="actions-cell">Ações</th></tr></thead>
       <tbody>
         <tr *ngFor="let plano of planos">
           <td><strong>{{ plano.nomePlano }}</strong></td>
@@ -35,7 +34,12 @@
           <td>{{ plano.totalCalorias }} kcal</td>
           <td>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</td>
           <td><span [class]="classeEstado(plano.estado)">{{ plano.estadoLabel }}</span></td>
-          <td class="actions"><a class="text-link" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id]">Ver plano</a><a class="text-link" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id, 'editar']">Editar</a></td>
+          <td class="actions-cell">
+            <div class="table-actions">
+              <a class="icon-action-btn icon-action-view" title="Ver detalhes" aria-label="Ver detalhes" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id]"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
+              <a class="icon-action-btn icon-action-edit" title="Editar" aria-label="Editar" [routerLink]="['/medico/pacientes', pacienteId, 'planos', plano.id, 'editar']"><i class="bi bi-pencil-fill" aria-hidden="true"></i></a>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>

@@ -3,7 +3,6 @@
   <h1>Exportação XML</h1>
   <p *ngIf="pacienteIdContexto && pacienteSelecionado"><strong>Paciente: {{ pacienteSelecionado.nome }}</strong> — {{ pacienteSelecionado.email }}</p>
   <p *ngIf="!pacienteIdContexto">Exporte dados clínicos dos pacientes em formato XML e valide a estrutura do ficheiro contra o respetivo XSD.</p>
-  <button *ngIf="pacienteIdContexto" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteIdContexto]">Voltar ao paciente</button>
 </section>
 
 <section class="panel info-panel">

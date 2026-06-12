@@ -57,7 +57,7 @@ import { User, UserRole } from '../../../shared/models/user.model';
 
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Nome</th><th>Email</th><th>Perfil</th><th>Estado</th><th>Criado em</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Email</th><th>Perfil</th><th>Estado</th><th>Criado em</th><th class="actions-cell">Ações</th></tr></thead>
           <tbody>
             <tr *ngFor="let user of filteredUsers; trackBy: trackByUserId">
               <td>{{ user.name }}</td>
@@ -65,9 +65,11 @@ import { User, UserRole } from '../../../shared/models/user.model';
               <td><span class="badge role">{{ roleLabel(user.role) }}</span></td>
               <td><span class="badge" [class.ok]="user.ativo !== false" [class.fail]="user.ativo === false">{{ user.ativo === false ? 'Inativo' : 'Ativo' }}</span></td>
               <td>{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
-              <td class="actions">
-                <button type="button" class="secondary" (click)="openEdit(user)">Editar</button>
-                <button type="button" class="secondary" (click)="disable(user)" [disabled]="user.ativo === false">Desativar</button>
+              <td class="actions-cell">
+                <div class="table-actions">
+                  <button type="button" class="icon-action-btn icon-action-edit" title="Editar" aria-label="Editar" (click)="openEdit(user)"><i class="bi bi-pencil-fill" aria-hidden="true"></i></button>
+                  <button type="button" class="secondary" (click)="disable(user)" [disabled]="user.ativo === false">Desativar</button>
+                </div>
               </td>
             </tr>
           </tbody>

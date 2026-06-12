@@ -3,13 +3,11 @@
 <section *ngIf="notFound && !loading" class="panel state-panel">
   <h2>Paciente não encontrado</h2>
   <p class="muted">O paciente não existe ou não está associado ao seu acompanhamento.</p>
-  <button type="button" class="secondary" routerLink="/medico/pacientes">Voltar aos pacientes</button>
 </section>
 
 <ng-container *ngIf="paciente && !loading">
   <div *ngIf="message" class="message">{{ message }}</div>
   <section class="page-header clinical-header">
-    <a class="back-link" routerLink="/medico/pacientes">← Voltar aos pacientes</a>
     <div class="header-row">
       <div>
         <span>Acompanhamento clínico</span>
@@ -20,7 +18,7 @@
           <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>
         </div>
       </div>
-      <button type="button" (click)="exportarDadosXML()">Exportar XML</button>
+      <button type="button" class="btn-primary-app" (click)="exportarDadosXML()">Exportar XML</button>
     </div>
   </section>
 

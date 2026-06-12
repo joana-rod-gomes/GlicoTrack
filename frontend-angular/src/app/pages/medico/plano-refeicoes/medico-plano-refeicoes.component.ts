@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import { MedicoPacienteDetalhes } from '../../../shared/models/medico-paciente-detalhes.model';
@@ -17,7 +17,7 @@ import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
 
 @Component({
   selector: 'app-medico-plano-refeicoes',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './medico-plano-refeicoes.component.html',
   styleUrl: './medico-plano-refeicoes.component.css'
 })

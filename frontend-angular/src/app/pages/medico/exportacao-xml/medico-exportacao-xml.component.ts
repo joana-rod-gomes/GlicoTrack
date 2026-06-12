@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoExportacaoXmlService } from '../../../core/services/medico-exportacao-xml.service';
 import {
@@ -15,7 +15,7 @@ import { PacienteAutocompleteComponent } from '../../../shared/components/pacien
 
 @Component({
   selector: 'app-medico-exportacao-xml',
-  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent, RouterLink],
+  imports: [CommonModule, FormsModule, PacienteAutocompleteComponent],
   templateUrl: './medico-exportacao-xml.component.html',
   styleUrl: './medico-exportacao-xml.component.css'
 })

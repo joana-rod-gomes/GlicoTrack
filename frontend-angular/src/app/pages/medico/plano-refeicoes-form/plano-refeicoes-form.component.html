@@ -36,7 +36,7 @@
       </div>
       <div class="table-wrap" formArrayName="itens">
         <table class="nutrition-table">
-          <thead><tr><th>Categoria</th><th>Descrição / Opções alimentares</th><th>Quantidade</th><th>Proteína (g)</th><th>Hidratos (g)</th><th>Gordura (g)</th><th>Calorias</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Categoria</th><th>Descrição / Opções alimentares</th><th>Quantidade</th><th>Proteína (g)</th><th>Hidratos (g)</th><th>Gordura (g)</th><th>Calorias</th><th class="actions-cell">Ações</th></tr></thead>
           <tbody>
             <tr *ngFor="let item of itens(refeicaoIndex).controls; let itemIndex = index" [formGroupName]="itemIndex">
               <td><input formControlName="categoria" aria-label="Categoria"></td>
@@ -46,7 +46,7 @@
               <td><input type="number" min="0" formControlName="hidratos" aria-label="Hidratos"></td>
               <td><input type="number" min="0" formControlName="gordura" aria-label="Gordura"></td>
               <td><input type="number" min="0" formControlName="calorias" aria-label="Calorias"></td>
-              <td><button type="button" class="remove" (click)="removerItem(refeicaoIndex, itemIndex)" [disabled]="itens(refeicaoIndex).length === 1">Remover</button></td>
+              <td class="actions-cell"><button type="button" class="remove" (click)="removerItem(refeicaoIndex, itemIndex)" [disabled]="itens(refeicaoIndex).length === 1">Remover</button></td>
             </tr>
           </tbody>
         </table>

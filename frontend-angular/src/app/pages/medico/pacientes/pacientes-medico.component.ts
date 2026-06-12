@@ -62,7 +62,7 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
 
       <div *ngIf="!loading && !error && pacientesFiltrados.length > 0" class="table-wrap">
         <table>
-          <thead><tr><th>Nome</th><th>Email</th><th>Idade / nascimento</th><th>Estado / alertas</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Nome</th><th>Email</th><th>Idade / nascimento</th><th>Estado / alertas</th><th class="actions-cell" aria-label="Selecionar paciente"></th></tr></thead>
           <tbody>
             <tr *ngFor="let paciente of pacientesFiltrados">
               <td><strong>{{ paciente.nome || 'Nome não disponível' }}</strong></td>
@@ -79,15 +79,17 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
                 </ng-template>
                 <span *ngIf="numeroAlertas(paciente) > 0 && !getPacienteId(paciente)" class="badge fail">Alerta(s) disponíveis</span>
               </td>
-              <td>
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="!getPacienteId(paciente)"
-                  [routerLink]="['/medico/pacientes', getPacienteId(paciente)]"
-                >
-                  Selecionar paciente
-                </button>
+              <td class="actions-cell">
+                <div class="table-actions">
+                  <button
+                    type="button"
+                    class="btn-sm-app select-patient-btn"
+                    [disabled]="!getPacienteId(paciente)"
+                    [routerLink]="['/medico/pacientes', getPacienteId(paciente)]"
+                  >
+                    Selecionar
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -118,6 +120,10 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
     }
 
     .clear-filters {
+      white-space: nowrap;
+    }
+
+    .select-patient-btn {
       white-space: nowrap;
     }
 

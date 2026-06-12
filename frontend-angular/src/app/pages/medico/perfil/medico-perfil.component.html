@@ -1,19 +1,17 @@
 <section class="page-header">
-  <span>Conta do médico</span><h1>Perfil</h1>
-  <p>Consulte os dados associados à sua conta profissional na plataforma GlycoTrack.</p>
+  <h1>Perfil</h1>
+  <p>Consulte os dados associados à sua conta.</p>
 </section>
 <div *ngIf="loading" class="message">A carregar perfil...</div>
 <div *ngIf="error" class="message error">{{ error }}</div>
 <section *ngIf="perfil && !loading" class="panel profile-card">
   <div class="section-title">
-    <div><span class="eyebrow">Conta profissional</span><h2>Dados do médico</h2></div>
+    <div><span class="eyebrow">Conta profissional</span></div>
     <span class="badge" [class.ok]="perfil.ativo" [class.fail]="perfil.ativo === false">{{ perfil.ativo ? 'Conta ativa' : 'Conta inativa' }}</span>
   </div>
   <div class="profile-identity"><h3>{{ perfil.nome || 'Não definido' }}</h3><a [href]="'mailto:' + perfil.email">{{ perfil.email || 'Não definido' }}</a></div>
   <div class="profile-grid">
     <div><span>Nº cédula profissional</span><strong>{{ perfil.numeroCedulaProfissional || 'Não definido' }}</strong></div>
-    <div><span>Role</span><strong>{{ perfil.role || 'Não definido' }}</strong></div>
-    <div><span>Estado da conta</span><strong>{{ perfil.ativo ? 'Ativa' : 'Inativa' }}</strong></div>
     <div><span>Data de criação</span><strong>{{ perfil.createdAt ? (perfil.createdAt | date:'dd/MM/yyyy') : 'Não definido' }}</strong></div>
   </div>
   <div class="managed-note">Os dados profissionais da conta são geridos pelo administrador da plataforma. Para corrigir nome, email ou cédula profissional, contacte o administrador.</div>
