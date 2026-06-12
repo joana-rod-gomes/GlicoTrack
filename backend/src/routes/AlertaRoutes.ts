@@ -45,7 +45,13 @@ router.get('/', verifyToken, async (req, res) => {
     }
 
     const alertas = await Alerta.find(filter)
-      .populate('pacienteId');
+  .populate({
+    path: 'pacienteId',
+    populate: {
+      path: 'userId',
+      select: 'nome name email'
+    }
+  });
 
     res.json(alertas);
   } catch (error) {
@@ -82,7 +88,13 @@ router.post('/gerar/:pacienteId', verifyTokenByRole(['admin', 'medico']), async 
 router.get('/:id', verifyToken, async (req, res) => {
   try {
     const alerta = await Alerta.findById(req.params.id)
-      .populate('pacienteId');
+  .populate({
+    path: 'pacienteId',
+    populate: {
+      path: 'userId',
+      select: 'nome name email'
+    }
+  });
 
     if (!alerta) {
       return res.status(404).json({

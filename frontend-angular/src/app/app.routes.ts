@@ -8,13 +8,14 @@ import { UsersComponent } from './pages/admin/users/users.component';
 import { PermissionsComponent } from './pages/admin/permissions/permissions.component';
 import { AlertsComponent } from './pages/admin/alerts/alerts.component';
 import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
-import { LogsComponent } from './pages/admin/logs/logs.component';
+import { Logs } from './pages/admin/logs/logs';
 import { medicoGuard } from './core/guards/medico.guard';
 import { pacienteGuard } from './core/guards/paciente.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
 import { PacientesMedicoComponent } from './pages/medico/pacientes/pacientes-medico.component';
 import { MedicoPacienteDetalhesComponent } from './pages/medico/paciente-detalhes/medico-paciente-detalhes.component';
 import { MedicoPlanoRefeicoesComponent } from './pages/medico/plano-refeicoes/medico-plano-refeicoes.component';
+import { MedicoAlertasComponent } from './pages/medico/alertas/medico-alertas.component';
 import { MedicoPlanosRefeicoesComponent } from './pages/medico/planos-refeicoes/medico-planos-refeicoes.component';
 import { PlanoRefeicoesDetalheComponent } from './pages/medico/plano-refeicoes-detalhe/plano-refeicoes-detalhe.component';
 import { PlanoRefeicoesFormComponent } from './pages/medico/plano-refeicoes-form/plano-refeicoes-form.component';
@@ -63,7 +64,7 @@ export const routes: Routes = [
       { path: 'permissions', component: PermissionsComponent },
       { path: 'alerts', component: AlertsComponent },
       { path: 'xml-export', component: XmlExportComponent },
-      { path: 'logs', component: LogsComponent }
+      { path: 'logs', component: Logs }
     ]
   },
 
@@ -89,11 +90,13 @@ export const routes: Routes = [
       { path: 'pacientes/:id/exportar-xml', component: MedicoExportacaoXmlComponent },
       { path: 'pacientes/:id/perfil', component: MedicoPerfilComponent },
       { path: 'pacientes/:id/perfil/alterar-password', component: MedicoAlterarPasswordComponent },
+      { path: 'pacientes/:id/alertas', component: MedicoAlertasComponent },
       { path: 'pacientes/:id/planos/novo', component: PlanoRefeicoesFormComponent },
       { path: 'pacientes/:id/planos/:planoId/editar', component: PlanoRefeicoesFormComponent },
       { path: 'pacientes/:id/planos/:planoId', component: PlanoRefeicoesDetalheComponent },
       { path: 'pacientes/:id/planos', component: MedicoPlanosRefeicoesComponent },
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },
+      { path: 'pacientes/:id/recomendacoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/historico-alimentar', component: HistoricoAlimentarComponent },
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]
