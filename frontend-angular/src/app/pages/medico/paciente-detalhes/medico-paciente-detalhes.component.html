@@ -47,7 +47,7 @@
   </section>
 
   <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div><a [routerLink]="['/medico/pacientes', pacienteId, 'alertas']">Ver todos</a></div>
+    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div></div>
     <div *ngIf="!alertas.length" class="empty-state"><strong>Sem alertas ativos</strong><span>Este paciente não apresenta alertas clínicos no momento.</span></div>
     <div *ngIf="alertas.length" class="alert-list">
       <article *ngFor="let alerta of alertas" class="alert-item">

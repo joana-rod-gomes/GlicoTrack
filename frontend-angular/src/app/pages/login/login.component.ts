@@ -46,6 +46,12 @@ export class LoginComponent {
     confirmPassword: ['', Validators.required]
   }, { validators: passwordsMatch });
 
+  readonly demoUsers = {
+    medico: { email: 'medico@glicotrack.pt', password: 'medico123' },
+    admin: { email: 'maria.admin@email.com', password: '123Maria!' },
+    paciente: { email: 'paciente.teste@email.com', password: '123Paci!' }
+  } as const;
+
   isRegisterMode = false;
   loginLoading = false;
   registerLoading = false;
@@ -61,6 +67,11 @@ export class LoginComponent {
   toggleLoginMode(): void {
     this.isRegisterMode = false;
     this.registerError = '';
+  }
+
+  fillDemoCredentials(role: keyof typeof this.demoUsers): void {
+    this.loginError = '';
+    this.loginForm.patchValue(this.demoUsers[role]);
   }
 
   submitLogin(): void {

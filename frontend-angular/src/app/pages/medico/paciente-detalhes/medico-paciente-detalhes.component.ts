@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, finalize, forkJoin, catchError, map, of, switchMap } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
@@ -15,7 +15,7 @@ type Periodo = '7' | '30' | 'todos';
 
 @Component({
   selector: 'app-medico-paciente-detalhes',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './medico-paciente-detalhes.component.html',
   styleUrl: './medico-paciente-detalhes.component.css'
 })

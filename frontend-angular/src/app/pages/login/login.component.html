@@ -79,6 +79,24 @@
 
         <a class="forgot-link" routerLink="/forgot-password">Esqueceu-se da palavra-passe?</a>
 
+        <section class="demo-login-section" aria-labelledby="demo-login-title">
+          <p id="demo-login-title" class="demo-login-title">Acessos rápidos para demonstração</p>
+          <div class="demo-login-buttons">
+            <button type="button" class="demo-login-btn" (click)="fillDemoCredentials('medico')">
+              <i class="bi bi-person-badge" aria-hidden="true"></i>
+              Médico
+            </button>
+            <button type="button" class="demo-login-btn" (click)="fillDemoCredentials('admin')">
+              <i class="bi bi-shield-lock" aria-hidden="true"></i>
+              Administrador
+            </button>
+            <button type="button" class="demo-login-btn" (click)="fillDemoCredentials('paciente')">
+              <i class="bi bi-person-heart" aria-hidden="true"></i>
+              Paciente
+            </button>
+          </div>
+        </section>
+
         <p class="form-message success" role="status" *ngIf="registerSuccess">{{ registerSuccess }}</p>
         <p class="form-message error" role="alert" *ngIf="loginError">{{ loginError }}</p>
 
