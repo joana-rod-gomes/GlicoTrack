@@ -28,6 +28,15 @@ export interface HistoricoAlimentarDia {
   multiplosPlanosAtivos: boolean;
   refeicoes: RefeicaoHistorico[];
   totaisDia: TotaisNutricionais;
+  avisosPlano: {
+    id: string;
+    tipo: string;
+    mensagem: string;
+    gravidade: string;
+    valorConsumido: number;
+    limiteDefinido: number;
+    data: string;
+  }[];
   estatisticas: {
     percentagemCalorias: number;
     diferencas: TotaisNutricionais | null;

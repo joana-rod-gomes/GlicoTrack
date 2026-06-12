@@ -7,6 +7,7 @@ const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { normalizarRefeicoesPlano, calcularTotaisPlano } = require('../services/planoRefeicoesEstruturado');
 const { calcularEstadoPlano, estadoPlanoLabel, validarDatasPlano } = require('../services/planoRefeicoesEstado');
+const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
 const {
   verifyTokenByRole,
   buildPacienteDocumentFilter,
@@ -163,6 +164,7 @@ router.post('/', requireMedico, async (req, res) => {
     });
 
     const populated = await populatePlano(PlanoRefeicoes.findById(plano._id));
+    await sincronizarAlertasPlanoDiario(pacienteId, new Date());
     return res.status(201).json(await mapDetalhe(populated));
   } catch (error) {
     return res.status(400).json({ error: (error as Error).message });
@@ -210,6 +212,7 @@ router.patch('/:id/suspender', requireMedico, async (req, res) => {
 
     plano.suspenso = true;
     await plano.save();
+    await sincronizarAlertasPlanoDiario(String(plano.pacienteId?._id || plano.pacienteId), new Date());
     const populated = await getPlanoAcessivel(req.params.id, (req as any).user);
     return res.json(await mapDetalhe(populated));
   } catch (error) {
@@ -224,6 +227,7 @@ router.patch('/:id/reativar', requireMedico, async (req, res) => {
 
     plano.suspenso = false;
     await plano.save();
+    await sincronizarAlertasPlanoDiario(String(plano.pacienteId?._id || plano.pacienteId), new Date());
     const populated = await getPlanoAcessivel(req.params.id, (req as any).user);
     return res.json(await mapDetalhe(populated));
   } catch (error) {
@@ -259,6 +263,7 @@ router.put('/:id', requireMedico, async (req, res) => {
       plano.totais = calcularTotaisPlano(plano.refeicoes);
     }
     await plano.save();
+    await sincronizarAlertasPlanoDiario(String(plano.pacienteId?._id || plano.pacienteId), new Date());
 
     const populated = await getPlanoAcessivel(req.params.id, (req as any).user);
     return res.json(await mapDetalhe(populated));

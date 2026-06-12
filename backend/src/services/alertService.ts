@@ -4,6 +4,7 @@ const Refeicao = require('../models/refeicoes');
 const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
+const { sincronizarAlertasPlanoDiario } = require('./alertasPlanoDiario');
 
 const startOfDay = (value?: Date | string) => {
   const date = value ? new Date(value) : new Date();
@@ -182,6 +183,8 @@ const generateDailyPatientAlerts = async (pacienteId: string, dateValue?: string
       createdAlerts.push(alerta);
     }
   }
+
+  await sincronizarAlertasPlanoDiario(pacienteId, dayStart);
 
   return createdAlerts;
 };

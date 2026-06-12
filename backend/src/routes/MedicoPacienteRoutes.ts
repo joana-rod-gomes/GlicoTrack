@@ -20,6 +20,7 @@ const {
   somarTotais,
   totaisVazios
 } = require('../services/historicoAlimentar');
+const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
 
 const {
   verifyTokenByRole,
@@ -51,6 +52,16 @@ const gravidadeLabel = (gravidade?: string) => {
   if (gravidade === 'alta') return 'Crítico';
   if (gravidade === 'media') return 'Moderado';
   return 'Baixo';
+};
+
+const alertaLabel = (tipo?: string) => {
+  const labels: Record<string, string> = {
+    limite_diario_calorias: 'Limite diário de calorias ultrapassado',
+    limite_diario_hidratos: 'Limite diário de hidratos ultrapassado',
+    limite_diario_proteina: 'Limite diário de proteína ultrapassado',
+    limite_diario_gordura: 'Limite diário de gordura ultrapassado'
+  };
+  return labels[String(tipo)] || label(tipo);
 };
 
 const getPaciente = async (pacienteId: string, user: any) => {
@@ -226,6 +237,7 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
     ));
     const plano = planosAtivos[0];
     const metas = plano ? calcularTotaisPlano(plano.refeicoes || []) : null;
+    const avisosPlano = await sincronizarAlertasPlanoDiario(req.params.id, inicio);
 
     return res.json({
       paciente: {
@@ -244,6 +256,15 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
       multiplosPlanosAtivos: planosAtivos.length > 1,
       refeicoes,
       totaisDia,
+      avisosPlano: avisosPlano.map((alerta: any) => ({
+        id: String(alerta._id),
+        tipo: alertaLabel(alerta.tipoAlerta),
+        mensagem: alerta.mensagem,
+        gravidade: gravidadeLabel(alerta.gravidade),
+        valorConsumido: alerta.valorConsumido,
+        limiteDefinido: alerta.limiteDefinido,
+        data: alerta.dataReferencia || data
+      })),
       estatisticas: calcularEstatisticas(totaisDia, metas)
     });
   } catch (error) {
@@ -256,10 +277,11 @@ router.get('/:id/alertas', requireMedico, async (req, res) => {
     const paciente = await getPaciente(req.params.id, (req as any).user);
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
+    await sincronizarAlertasPlanoDiario(req.params.id, new Date());
     const alertas = await Alerta.find({ pacienteId: req.params.id, visualizado: false }).sort({ dataHora: -1 });
     return res.json(alertas.map((alerta: any) => ({
       id: String(alerta._id),
-      tipo: label(alerta.tipoAlerta),
+      tipo: alertaLabel(alerta.tipoAlerta),
       descricao: alerta.mensagem,
       data: alerta.dataHora,
       gravidade: gravidadeLabel(alerta.gravidade),

@@ -41,6 +41,10 @@ export class AlertsComponent implements OnInit {
   labels: Record<string, string> = {
     excesso_acucar: 'Excesso de açúcar',
     excesso_hidratos: 'Excesso de hidratos',
+    limite_diario_calorias: 'Limite diário de calorias',
+    limite_diario_hidratos: 'Limite diário de hidratos',
+    limite_diario_proteina: 'Limite diário de proteína',
+    limite_diario_gordura: 'Limite diário de gordura',
     refeicao_inadequada: 'Refeição inadequada',
     dose_insulina_nao_registada: 'Insulina não registada',
     atividade_insuficiente: 'Atividade insuficiente',

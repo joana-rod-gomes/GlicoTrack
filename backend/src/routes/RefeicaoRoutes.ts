@@ -11,6 +11,7 @@ const {
   getOwnPacienteId
 } = require('../middleware/auth');
 const { generateMealAlerts } = require('../services/alertService');
+const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
 
 
 // Criar refeição
@@ -31,11 +32,13 @@ router.post('/', verifyTokenByRole(['admin', 'paciente']), async (req, res) => {
 
     await refeicao.save();
     const alertasGerados = await generateMealAlerts(refeicao);
+    const alertasPlanoDiario = await sincronizarAlertasPlanoDiario(String(refeicao.pacienteId), refeicao.dataHora);
 
     res.status(201).json({
       message: 'Refeição criada com sucesso',
       data: refeicao,
-      alertasGerados
+      alertasGerados,
+      alertasPlanoDiario
     });
 
   } catch (error) {
@@ -135,6 +138,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
       delete req.body.pacienteId;
     }
 
+    const dataHoraAnterior = existingRefeicao.dataHora;
     const refeicao = await Refeicao.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -147,6 +151,11 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
         error: 'Refeição não encontrada'
       });
 
+    }
+
+    await sincronizarAlertasPlanoDiario(String(refeicao.pacienteId), dataHoraAnterior);
+    if (new Date(refeicao.dataHora).toISOString().slice(0, 10) !== new Date(dataHoraAnterior).toISOString().slice(0, 10)) {
+      await sincronizarAlertasPlanoDiario(String(refeicao.pacienteId), refeicao.dataHora);
     }
 
     res.json({
@@ -192,6 +201,8 @@ router.delete('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res)
       });
 
     }
+
+    await sincronizarAlertasPlanoDiario(String(refeicao.pacienteId), refeicao.dataHora);
 
     res.json({
       message: 'Refeição apagada'

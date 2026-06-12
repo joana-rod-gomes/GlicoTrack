@@ -29,6 +29,13 @@
     <div class="totals-grid"><article><span>Calorias</span><strong>{{ historico.totaisDia.calorias | number:'1.0-0' }} kcal</strong></article><article><span>Proteína</span><strong>{{ historico.totaisDia.proteina | number:'1.0-2' }} g</strong></article><article><span>Hidratos</span><strong>{{ historico.totaisDia.hidratos | number:'1.0-2' }} g</strong></article><article><span>Gordura</span><strong>{{ historico.totaisDia.gordura | number:'1.0-2' }} g</strong></article></div>
   </section>
 
+  <section *ngIf="historico.avisosPlano.length" class="daily-alerts" aria-live="polite">
+    <article *ngFor="let aviso of historico.avisosPlano" class="message daily-alert">
+      <strong>{{ aviso.tipo }}</strong>
+      <span>{{ aviso.mensagem }}</span>
+    </article>
+  </section>
+
   <div *ngIf="!historico.planoAtivo" class="message">Sem plano ativo para comparar nesta data.</div>
   <div *ngIf="historico.multiplosPlanosAtivos" class="message">Existem vários planos ativos nesta data. A comparação usa o plano mais recente.</div>
 
