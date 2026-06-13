@@ -9,11 +9,8 @@
 .summary-card strong { color: var(--color-primary-dark); font-size: 1.7rem; }
 .summary-card .date-value { font-size: 1.12rem; }
 .summary-card small { color: var(--muted); }
-.filters { margin-bottom: 22px; }
 .section-title { align-items: flex-end; display: flex; gap: 16px; justify-content: space-between; margin-bottom: 17px; }
 .section-title h2 { font-size: 1.2rem; margin: 5px 0 0; }
-.filter-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.filter-grid label { color: var(--muted); display: grid; font-size: .75rem; font-weight: 800; gap: 6px; text-transform: uppercase; }
 .empty-state { margin-bottom: 22px; }
 .charts-grid { display: grid; gap: 16px; grid-template-columns: 1.35fr .8fr 1fr; margin-bottom: 26px; }
 .chart-card { min-height: 285px; }

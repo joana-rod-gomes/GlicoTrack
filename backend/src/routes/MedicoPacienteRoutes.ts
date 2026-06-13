@@ -181,6 +181,44 @@ const chartSeries = (values: Map<string, number>) => [...values.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([data, valor]) => ({ data, valor: Math.round(valor * 10) / 10 }));
 
+const parseIntervaloAlimentar = (query: any) => {
+  const inicioTexto = String(query.inicio || '');
+  const fimTexto = String(query.fim || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioTexto) || !/^\d{4}-\d{2}-\d{2}$/.test(fimTexto)) {
+    throw new Error('As datas devem usar o formato YYYY-MM-DD.');
+  }
+  const inicio = new Date(`${inicioTexto}T00:00:00.000Z`);
+  const fim = new Date(`${fimTexto}T23:59:59.999Z`);
+  if (
+    Number.isNaN(inicio.getTime())
+    || Number.isNaN(fim.getTime())
+    || dateKey(inicio) !== inicioTexto
+    || dateKey(fim) !== fimTexto
+    || inicio > fim
+  ) {
+    throw new Error('Intervalo de datas inválido.');
+  }
+  const dias = Math.floor((Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth(), fim.getUTCDate())
+    - Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), inicio.getUTCDate())) / 86400000) + 1;
+  if (dias > 370) throw new Error('O intervalo não pode exceder 370 dias.');
+  return { inicio, fim, inicioTexto, fimTexto, dias };
+};
+
+const tiposAlertaAlimentar = [
+  'excesso_acucar',
+  'excesso_hidratos',
+  'limite_diario_calorias',
+  'limite_diario_hidratos',
+  'limite_diario_proteina',
+  'limite_diario_gordura',
+  'refeicao_inadequada'
+];
+
+const arredondar = (valor: number, casas = 1) => {
+  const fator = 10 ** casas;
+  return Math.round((Number(valor) || 0) * fator) / fator;
+};
+
 router.get('/', requireMedico, async (req, res) => {
   try {
     const medico = await getMedicoForUser((req as any).user.id);
@@ -443,6 +481,157 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/historico-alimentar-clinico', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente não encontrado' });
+
+    const { inicio, fim, inicioTexto, fimTexto, dias: totalDias } = parseIntervaloAlimentar(req.query);
+    const [refeicoesRegistadas, planos, alertas] = await Promise.all([
+      Refeicao.find({ pacienteId: req.params.id, dataHora: { $gte: inicio, $lte: fim } })
+        .populate('alimentos.alimentoId')
+        .sort({ dataHora: 1 }),
+      PlanoRefeicoes.find({
+        pacienteId: req.params.id,
+        suspenso: { $ne: true },
+        dataInicio: { $lte: fim },
+        dataFim: { $gte: inicio }
+      }).sort({ dataInicio: -1, createdAt: -1 }),
+      Alerta.find({
+        pacienteId: req.params.id,
+        tipoAlerta: { $in: tiposAlertaAlimentar },
+        $or: [
+          { dataReferencia: { $gte: inicioTexto, $lte: fimTexto } },
+          { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lte: fim } }
+        ]
+      }).sort({ dataHora: -1 })
+    ]);
+
+    const refeicoes = refeicoesRegistadas.map((documento: any) => ({
+      ...mapRefeicaoHistorico(documento, nomesRefeicao[documento.tipoRefeicao] || label(documento.tipoRefeicao)),
+      acucares: arredondar(Number(documento.totalAcucares || 0), 2)
+    }));
+    const refeicoesPorDia = new Map<string, any[]>();
+    refeicoes.forEach((refeicao: any) => {
+      const chave = dateKey(refeicao.dataHora);
+      refeicoesPorDia.set(chave, [...(refeicoesPorDia.get(chave) || []), refeicao]);
+    });
+    const alertasPorDia = new Map<string, any[]>();
+    alertas.forEach((alerta: any) => {
+      const chave = alerta.dataReferencia || dateKey(alerta.dataHora);
+      alertasPorDia.set(chave, [...(alertasPorDia.get(chave) || []), alerta]);
+    });
+
+    const dias = [];
+    const cursor = new Date(inicio);
+    while (cursor <= fim) {
+      const data = dateKey(cursor);
+      const refeicoesDia = refeicoesPorDia.get(data) || [];
+      const alertasDia = alertasPorDia.get(data) || [];
+      const totais = arredondarTotais(refeicoesDia.reduce(
+        (total: any, refeicao: any) => somarTotais(total, refeicao.totais),
+        totaisVazios()
+      ));
+      const acucares = arredondar(refeicoesDia.reduce((total: number, refeicao: any) => total + refeicao.acucares, 0), 2);
+      const plano = planos.find((item: any) => {
+        const dataPlanoInicio = dateKey(item.dataInicio);
+        const dataPlanoFim = dateKey(item.dataFim);
+        return data >= dataPlanoInicio && data <= dataPlanoFim;
+      });
+      const metas = plano ? arredondarTotais(calcularTotaisPlano(plano.refeicoes || [])) : null;
+      const percentagem = (valor: number, limite?: number) => limite && limite > 0
+        ? arredondar((valor / limite) * 100)
+        : null;
+      const percentagens = metas ? {
+        calorias: percentagem(totais.calorias, metas.calorias),
+        hidratos: percentagem(totais.hidratos, metas.hidratos),
+        proteina: percentagem(totais.proteina, metas.proteina),
+        gordura: percentagem(totais.gordura, metas.gordura)
+      } : null;
+      const estado = metas ? calcularEstatisticas(totais, metas).estadoMeta : 'sem_plano';
+
+      dias.push({
+        data,
+        totalRefeicoes: refeicoesDia.length,
+        totais: { ...totais, acucares },
+        comparacaoPlano: {
+          estado,
+          planoId: plano ? String(plano._id) : null,
+          planoTitulo: plano?.nomePlano || null,
+          metas,
+          percentagens
+        },
+        alertas: alertasDia.map((alerta: any) => ({
+          id: String(alerta._id),
+          tipo: alertaLabel(alerta.tipoAlerta),
+          mensagem: alerta.mensagem,
+          gravidade: gravidadeLabel(alerta.gravidade)
+        })),
+        refeicoes: refeicoesDia
+      });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    const totaisPeriodo = dias.reduce((total: any, dia: any) => ({
+      calorias: total.calorias + dia.totais.calorias,
+      hidratos: total.hidratos + dia.totais.hidratos,
+      proteina: total.proteina + dia.totais.proteina,
+      gordura: total.gordura + dia.totais.gordura,
+      acucares: total.acucares + dia.totais.acucares
+    }), { calorias: 0, hidratos: 0, proteina: 0, gordura: 0, acucares: 0 });
+    const refeicaoMaiorHidratos = [...refeicoes].sort((a: any, b: any) => b.totais.hidratos - a.totais.hidratos)[0];
+    const hidratosPorTipo = new Map<string, { total: number; quantidade: number }>();
+    refeicoes.forEach((refeicao: any) => {
+      const atual = hidratosPorTipo.get(refeicao.nome) || { total: 0, quantidade: 0 };
+      hidratosPorTipo.set(refeicao.nome, { total: atual.total + refeicao.totais.hidratos, quantidade: atual.quantidade + 1 });
+    });
+    const tipoMaiorHidratos = [...hidratosPorTipo.entries()]
+      .map(([tipo, valor]) => ({ tipo, media: valor.total / valor.quantidade }))
+      .sort((a, b) => b.media - a.media)[0];
+    const diasComRefeicoes = dias.filter((dia: any) => dia.totalRefeicoes > 0);
+    const diasSemRegistos = totalDias - diasComRefeicoes.length;
+    const diasAcimaLimite = dias.filter((dia: any) => dia.comparacaoPlano.estado === 'acima').length;
+    const diaMaiorCalorias = [...diasComRefeicoes].sort((a: any, b: any) => b.totais.calorias - a.totais.calorias)[0];
+    const padroesObservados: string[] = [];
+    if (!refeicoes.length) {
+      padroesObservados.push('Não existem refeições registadas no período selecionado.');
+    } else {
+      if (diasSemRegistos) padroesObservados.push(`Existem ${diasSemRegistos} dia(s) sem registo alimentar no período selecionado.`);
+      if (refeicaoMaiorHidratos) padroesObservados.push(`A refeição com maior carga de hidratos foi ${refeicaoMaiorHidratos.nome}, com ${arredondar(refeicaoMaiorHidratos.totais.hidratos)} g.`);
+      if (tipoMaiorHidratos) padroesObservados.push(`${tipoMaiorHidratos.tipo} apresenta a maior média de hidratos por refeição (${arredondar(tipoMaiorHidratos.media)} g).`);
+      if (diaMaiorCalorias) padroesObservados.push(`O maior consumo calórico registado ocorreu em ${diaMaiorCalorias.data}, com ${arredondar(diaMaiorCalorias.totais.calorias)} kcal.`);
+      if (diasAcimaLimite) padroesObservados.push(`Foram identificados ${diasAcimaLimite} dia(s) acima de pelo menos um limite definido no plano.`);
+    }
+    padroesObservados.push('Os valores apresentados dependem dos registos introduzidos pelo paciente.');
+
+    return res.json({
+      paciente: {
+        id: String(paciente._id),
+        nome: paciente.userId?.name || 'Paciente',
+        email: paciente.userId?.email || ''
+      },
+      periodo: { inicio: inicioTexto, fim: fimTexto, dias: totalDias },
+      resumo: {
+        totalRefeicoes: refeicoes.length,
+        mediaCaloriasDia: arredondar(totaisPeriodo.calorias / totalDias),
+        mediaHidratosDia: arredondar(totaisPeriodo.hidratos / totalDias),
+        mediaProteinaDia: arredondar(totaisPeriodo.proteina / totalDias),
+        mediaGorduraDia: arredondar(totaisPeriodo.gordura / totalDias),
+        mediaAcucaresDia: arredondar(totaisPeriodo.acucares / totalDias),
+        diasAcimaLimite,
+        totalAlertas: alertas.length
+      },
+      planoDisponivel: planos.length > 0,
+      dias,
+      padroesObservados
+    });
+  } catch (error) {
+    const mensagem = (error as Error).message;
+    const invalido = mensagem.includes('datas') || mensagem.includes('Intervalo') || mensagem.includes('370');
+    return res.status(invalido ? 400 : 500).json({ error: mensagem });
   }
 });
 

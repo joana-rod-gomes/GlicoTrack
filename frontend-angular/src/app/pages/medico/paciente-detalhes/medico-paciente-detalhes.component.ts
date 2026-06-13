@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
@@ -11,8 +11,6 @@ import {
 } from '../../../shared/models/resumo-clinico-paciente.model';
 
 type PeriodoDashboard = '7' | '30' | 'mes' | 'personalizado';
-type SecaoPaciente = 'alimentar' | 'insulina' | 'atividade';
-
 @Component({
   selector: 'app-medico-paciente-detalhes',
   imports: [CommonModule, FormsModule],
@@ -21,7 +19,6 @@ type SecaoPaciente = 'alimentar' | 'insulina' | 'atividade';
 })
 export class MedicoPacienteDetalhesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly medicoService = inject(MedicoService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -78,24 +75,6 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     this.dataInicio = '';
     this.dataFim = '';
     this.carregar();
-  }
-
-  navegarPara(secao: SecaoPaciente): void {
-    if (!this.pacienteId) return;
-
-    const destinos: Record<SecaoPaciente, string> = {
-      alimentar: 'historico-alimentar',
-      insulina: 'insulina',
-      atividade: 'atividade-fisica'
-    };
-
-    void this.router.navigate(['/medico/pacientes', this.pacienteId, destinos[secao]]);
-  }
-
-  navegarComTeclado(event: KeyboardEvent, secao: SecaoPaciente): void {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this.navegarPara(secao);
   }
 
   idade(dataNascimento?: string): string {

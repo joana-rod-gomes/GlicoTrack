@@ -19,9 +19,9 @@
     <article class="summary-card"><span>Última administração</span><strong class="date-value">{{ (ultimaAdministracao | date:'dd/MM/yyyy HH:mm') || 'Sem registos' }}</strong><small>Mais recente no período</small></article>
   </section>
 
-  <section class="panel filters">
+  <section class="panel filters medical-record-filters">
     <div class="section-title"><div><span class="eyebrow">Explorar registos</span><h2>Filtros</h2></div><button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button></div>
-    <div class="filter-grid">
+    <div class="filter-grid medical-record-filter-grid">
       <label>Período<select [(ngModel)]="periodo"><option value="todos">Todos</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="personalizado">Intervalo personalizado</option></select></label>
       <label>Tipo de insulina<select [(ngModel)]="tipo"><option value="todos">Todos</option><option *ngFor="let item of tipos" [value]="item.valor">{{ item.label }}</option></select></label>
       <label>Associação a refeição<select [(ngModel)]="associacao"><option value="todos">Todos</option><option value="sim">Associada a refeição</option><option value="nao">Não associada a refeição</option></select></label>

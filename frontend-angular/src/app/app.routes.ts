@@ -23,6 +23,7 @@ import { MedicoExportacaoXmlComponent } from './pages/medico/exportacao-xml/medi
 import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.component';
 import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
 import { HistoricoAlimentarComponent } from './pages/medico/historico-alimentar/historico-alimentar.component';
+import { HistoricoAlimentarClinicoComponent } from './pages/medico/historico-alimentar-clinico/historico-alimentar-clinico.component';
 import { MedicoInsulinaComponent } from './pages/medico/insulina/medico-insulina.component';
 import { MedicoAtividadeFisicaComponent } from './pages/medico/atividade-fisica/medico-atividade-fisica.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
@@ -100,6 +101,7 @@ export const routes: Routes = [
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/recomendacoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/historico-alimentar', component: HistoricoAlimentarComponent },
+      { path: 'pacientes/:id/historico-alimentar-clinico', component: HistoricoAlimentarClinicoComponent },
       { path: 'pacientes/:id/insulina', component: MedicoInsulinaComponent },
       { path: 'pacientes/:id/atividade-fisica', component: MedicoAtividadeFisicaComponent },
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }

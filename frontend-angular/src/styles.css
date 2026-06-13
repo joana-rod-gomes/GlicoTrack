@@ -478,6 +478,38 @@ label {
   gap: 0.5rem;
 }
 
+.medical-record-filters {
+  margin-bottom: 22px;
+}
+
+.medical-record-filters .section-title {
+  align-items: flex-end;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.medical-record-filters .section-title h2 {
+  font-size: 1.2rem;
+  margin: 5px 0 0;
+}
+
+.medical-record-filter-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.medical-record-filter-grid label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.75rem;
+  font-weight: 800;
+  gap: 6px;
+  text-transform: uppercase;
+}
+
 .table-wrap,
 .table-responsive {
   border: 1px solid var(--color-border);
@@ -603,6 +635,11 @@ table tbody tr:hover td,
 }
 
 @media (max-width: 768px) {
+  .medical-record-filters .section-title {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .demo-login-buttons {
     align-items: stretch;
     flex-direction: column;
