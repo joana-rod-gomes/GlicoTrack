@@ -1,25 +1,3 @@
-<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
-  <div class="container-fluid px-3">
-
-    <a routerLink="/paciente/dashboard" class="navbar-brand">
-      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
-    </a>
-
-    <div class="collapse navbar-collapse show">
-      <ul class="navbar-nav mx-auto nav-center">
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/insulina">Insulina</a></li>
-        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/atividades">Atividade Física</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
-      </ul>
-
-      <button class="btn btn-outline-light btn-secondary-app" type="button">Logout</button>
-    </div>
-
-  </div>
-</nav>
 
 <main class="container admin-shell py-4">
 
@@ -28,7 +6,8 @@
       <div class="admin-eyebrow">Registos diários</div>
       <h1 class="h3 mb-1">Atividade Física</h1>
       <p class="text-muted mb-0">
-        Consulte e acompanhe os seus registos de atividade física.
+        O registo de atividade física ajuda a acompanhar a gestão diária da diabetes,
+      incluindo duração, intensidade e calorias estimadas.
       </p>
     </div>
 
@@ -36,11 +15,6 @@
       <i class="bi bi-plus-circle me-1"></i>
       Nova atividade
     </a>
-  </section>
-
-  <section class="admin-info mb-4">
-    O registo de atividade física ajuda a acompanhar a gestão diária da diabetes,
-    incluindo duração, intensidade e calorias estimadas.
   </section>
 
   <div *ngIf="loading" class="alert alert-info">

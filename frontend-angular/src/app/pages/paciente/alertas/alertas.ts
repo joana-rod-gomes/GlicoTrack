@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
 
@@ -11,6 +11,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Alertas implements OnInit {
   private readonly pacienteService = inject(PacienteService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   alertas: any[] = [];
   loading = true;
@@ -21,19 +22,21 @@ export class Alertas implements OnInit {
   }
 
   carregarAlertas(): void {
-    this.loading = true;
+  this.loading = true;
 
-    this.pacienteService.getAlertas().subscribe({
-      next: (data) => {
-        this.alertas = data;
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Erro ao carregar alertas.';
-        this.loading = false;
-      }
-    });
-  }
+  this.pacienteService.getAlertas().subscribe({
+    next: (data) => {
+      this.alertas = data;
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.error = 'Erro ao carregar alertas.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   marcarVisualizado(id: string): void {
     this.pacienteService.marcarAlertaVisualizado(id).subscribe({

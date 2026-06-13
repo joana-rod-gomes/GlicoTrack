@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
@@ -12,7 +12,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Perfil implements OnInit {
   private readonly pacienteService = inject(PacienteService);
-
+  private readonly cdr = inject(ChangeDetectorRef);
   loading = true;
   sucesso = false;
   erro = '';
@@ -33,31 +33,33 @@ paciente = {
     this.carregarPerfil();
   }
 
-  carregarPerfil(): void {
-    this.loading = true;
+ carregarPerfil(): void {
+  this.loading = true;
 
-    this.pacienteService.getPerfilPaciente().subscribe({
-      next: (data) => {
-this.paciente = {
-  nome: data.userId?.nome || '',
-  email: data.userId?.email || '',
-  dataNascimento: data.dataNascimento ? data.dataNascimento.slice(0, 10) : '',
-  peso: data.peso || null,
-  altura: data.altura || null,
-  objetivoPrincipal: data.objetivoPrincipal || '',
-  tomaInsulinaRegularmente: !!data.tomaInsulinaRegularmente,
-  glicemiaAntesRefeicaoAplicavel: !!data.glicemiaAntesRefeicaoAplicavel,
-  medicoResponsavel: data.medicoId?.userId?.nome || data.medicoId?.nome || 'Não associado'
-};
+  this.pacienteService.getPerfilPaciente().subscribe({
+    next: (data) => {
+      this.paciente = {
+        nome: data.userId?.nome || data.userId?.name || '',
+        email: data.userId?.email || '',
+        dataNascimento: data.dataNascimento ? data.dataNascimento.slice(0, 10) : '',
+        peso: data.peso || null,
+        altura: data.altura || null,
+        objetivoPrincipal: data.objetivoPrincipal || '',
+        tomaInsulinaRegularmente: !!data.tomaInsulinaRegularmente,
+        glicemiaAntesRefeicaoAplicavel: !!data.glicemiaAntesRefeicaoAplicavel,
+        medicoResponsavel: data.medicoId?.userId?.nome || data.medicoId?.userId?.name || data.medicoId?.nome || 'Não associado'
+      };
 
-        this.loading = false;
-      },
-      error: () => {
-        this.erro = 'Erro ao carregar perfil.';
-        this.loading = false;
-      }
-    });
-  }
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.erro = 'Erro ao carregar perfil.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   guardarPerfil(): void {
     this.erro = '';

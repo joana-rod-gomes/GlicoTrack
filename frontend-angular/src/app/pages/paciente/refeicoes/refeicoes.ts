@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
 
@@ -11,7 +11,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Refeicoes implements OnInit {
   private readonly pacienteService = inject(PacienteService);
-
+  private readonly cdr = inject(ChangeDetectorRef);
   refeicoes: any[] = [];
   loading = true;
   error = '';
@@ -25,13 +25,15 @@ export class Refeicoes implements OnInit {
 
     this.pacienteService.getRefeicoes().subscribe({
       next: (data) => {
-        this.refeicoes = data;
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Erro ao carregar refeições.';
-        this.loading = false;
-      }
+      this.refeicoes = data;
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.error = 'Erro ao carregar refeições.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
     });
   }
 

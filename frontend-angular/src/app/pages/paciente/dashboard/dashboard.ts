@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { PacienteService } from '../../../core/services/paciente.service';
@@ -12,6 +12,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Dashboard implements OnInit {
   private readonly pacienteService = inject(PacienteService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   refeicoes: any[] = [];
   insulina: any[] = [];
@@ -40,10 +41,12 @@ export class Dashboard implements OnInit {
         this.atividades = data.atividades;
         this.alertas = data.alertas;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.error = 'Erro ao carregar dashboard.';
         this.loading = false;
+        this.cdr.detectChanges();
       }
     });
   }

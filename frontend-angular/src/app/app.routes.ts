@@ -41,6 +41,7 @@ import { Perfil } from './pages/paciente/perfil/perfil';
 import { Refeicoes } from './pages/paciente/refeicoes/refeicoes';
 import { RegistarAtividade } from './pages/paciente/registar-atividade/registar-atividade';
 import { RegistarInsulina } from './pages/paciente/registar-insulina/registar-insulina';
+import { PacienteLayoutComponent } from './pages/paciente/paciente-layout.component';
 
 
 
@@ -104,7 +105,7 @@ export const routes: Routes = [
 
   {
     path: 'paciente',
-    component: MedicoLayoutComponent,
+    component: PacienteLayoutComponent,
     canActivate: [authGuard, pacienteGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
