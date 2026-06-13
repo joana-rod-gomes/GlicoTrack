@@ -4,8 +4,8 @@ import { Observable } from 'rxjs';
 import {
   GerarXmlPayload,
   GerarXmlResponse,
-  PacienteExportacao,
-  ValidarXmlResponse
+  ImportarFicheiroXmlResponse,
+  PacienteExportacao
 } from '../../shared/models/medico-exportacao-xml.model';
 import { ApiService } from './api.service';
 
@@ -23,11 +23,11 @@ export class MedicoExportacaoXmlService {
     return this.http.post<GerarXmlResponse>(`${this.url}/gerar`, payload);
   }
 
-  validarXml(xml: string): Observable<ValidarXmlResponse> {
-    return this.http.post<ValidarXmlResponse>(`${this.url}/validar`, { xml });
+  importarFicheiroXml(ficheiro: File, pacienteId: string): Observable<ImportarFicheiroXmlResponse> {
+    const formData = new FormData();
+    formData.append('ficheiro', ficheiro);
+    formData.append('pacienteId', pacienteId);
+    return this.http.post<ImportarFicheiroXmlResponse>(`${this.url}/importar-ficheiro`, formData);
   }
 
-  downloadXsd(): Observable<string> {
-    return this.http.get(`${this.url}/xsd`, { responseType: 'text' });
-  }
 }

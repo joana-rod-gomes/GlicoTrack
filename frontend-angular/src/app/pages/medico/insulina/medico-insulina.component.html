@@ -8,15 +8,6 @@
       <h1>Administrações de insulina</h1>
       <p>Registos de insulina administrada pelo paciente</p>
     </div>
-    <a class="back-button" [routerLink]="['/medico/pacientes', pacienteId]">Dados do paciente</a>
-  </section>
-
-  <section class="summary-grid" aria-label="Resumo das administrações filtradas">
-    <article class="summary-card"><span>Total de administrações</span><strong>{{ filtradas.length }}</strong><small>No período selecionado</small></article>
-    <article class="summary-card"><span>Dose total</span><strong>{{ doseTotal | number:'1.0-2' }} UI</strong><small>Soma das administrações</small></article>
-    <article class="summary-card"><span>Dose média</span><strong>{{ doseMedia | number:'1.0-2' }} UI</strong><small>Por administração</small></article>
-    <article class="summary-card"><span>Associadas a refeição</span><strong>{{ associadasARefeicao }} de {{ filtradas.length }}</strong><small>{{ percentagemRefeicao(true) | number:'1.0-0' }}% dos registos</small></article>
-    <article class="summary-card"><span>Última administração</span><strong class="date-value">{{ (ultimaAdministracao | date:'dd/MM/yyyy HH:mm') || 'Sem registos' }}</strong><small>Mais recente no período</small></article>
   </section>
 
   <section class="panel filters medical-record-filters">
@@ -28,6 +19,14 @@
       <label *ngIf="periodo === 'personalizado'">Data inicial<input type="date" [(ngModel)]="dataInicio"></label>
       <label *ngIf="periodo === 'personalizado'">Data final<input type="date" [(ngModel)]="dataFim"></label>
     </div>
+  </section>
+
+  <section class="summary-grid" aria-label="Resumo das administrações filtradas">
+    <article class="summary-card"><span>Total de administrações</span><strong>{{ filtradas.length }}</strong><small>No período selecionado</small></article>
+    <article class="summary-card"><span>Dose total</span><strong>{{ doseTotal | number:'1.0-2' }} UI</strong><small>Soma das administrações</small></article>
+    <article class="summary-card"><span>Dose média</span><strong>{{ doseMedia | number:'1.0-2' }} UI</strong><small>Por administração</small></article>
+    <article class="summary-card"><span>Associadas a refeição</span><strong>{{ associadasARefeicao }} de {{ filtradas.length }}</strong><small>{{ percentagemRefeicao(true) | number:'1.0-0' }}% dos registos</small></article>
+    <article class="summary-card"><span>Última administração</span><strong class="date-value">{{ (ultimaAdministracao | date:'dd/MM/yyyy HH:mm') || 'Sem registos' }}</strong><small>Mais recente no período</small></article>
   </section>
 
   <div *ngIf="!administracoes.length" class="panel empty-state">Ainda não existem administrações de insulina registadas para este paciente.</div>
@@ -51,16 +50,6 @@
         <div class="section-title"><div><span class="eyebrow">Distribuição</span><h2>Tipos de insulina</h2></div></div>
         <div class="type-chart"><div *ngFor="let item of distribuicaoTipos"><p><span>{{ item.label }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.percentagem"></span></div></div></div>
       </article>
-    </section>
-
-    <section class="records-section">
-      <div class="section-title"><div><span class="eyebrow">Cronologia</span><h2>Registos de administração</h2></div><span class="result-count">{{ filtradas.length }} registo(s)</span></div>
-      <div class="timeline">
-        <article *ngFor="let item of filtradas; trackBy: trackById" class="insulin-card">
-          <div class="timeline-marker"><i class="bi bi-capsule" aria-hidden="true"></i></div>
-          <div class="record-main"><div class="record-heading"><div><time>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</time><span class="type-badge">{{ tipoLabel(item.tipoInsulina) }}</span></div><strong>{{ item.dose | number:'1.0-2' }} {{ item.unidade || 'UI' }}</strong></div><div class="record-meta"><span [class.meal-associated]="item.associadaARefeicao">{{ item.associadaARefeicao ? 'Associada a refeição' : 'Não associada a refeição' }}</span><p>{{ item.observacoes || 'Sem observações.' }}</p></div></div>
-        </article>
-      </div>
     </section>
 
     <section class="panel compact-table">

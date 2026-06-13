@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { InsulinaService } from '../../../core/services/insulina.service';
 import {
@@ -14,7 +14,7 @@ type Associacao = 'todos' | 'sim' | 'nao';
 
 @Component({
   selector: 'app-medico-insulina',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './medico-insulina.component.html',
   styleUrl: './medico-insulina.component.css'
 })

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
@@ -18,7 +18,7 @@ interface IntervaloTemporal {
 
 @Component({
   selector: 'app-historico-alimentar-clinico',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './historico-alimentar-clinico.component.html',
   styleUrl: './historico-alimentar-clinico.component.css'
 })
