@@ -110,7 +110,7 @@ export class LoginComponent {
     const { name, email, password } = this.registerForm.getRawValue();
     this.registerLoading = true;
 
-    this.users.create({
+    this.users.publicRegister({
       name: name.trim(),
       email: email.trim().toLowerCase(),
       password,
