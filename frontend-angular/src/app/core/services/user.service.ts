@@ -38,6 +38,10 @@ export class UserService {
     });
   }
 
+  publicRegister(payload: UserPayload): Observable<unknown> {
+    return this.http.post(`${this.api.baseUrl}/api/users/public-register`, payload);
+  }
+
   update(id: string, payload: Partial<UserPayload>): Observable<unknown> {
     return this.http.put(`${this.api.baseUrl}/api/users/${id}`, payload, {
       headers: this.getHeaders()

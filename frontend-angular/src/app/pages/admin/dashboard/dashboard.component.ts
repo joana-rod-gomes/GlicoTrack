@@ -21,14 +21,11 @@ import { User } from '../../../shared/models/user.model';
       <article class="metric"><span>Pacientes</span><strong>{{ countRole('paciente') }}</strong></article>
       <article class="metric"><span>Médicos</span><strong>{{ countRole('medico') }}</strong></article>
       <article class="metric"><span>Administradores</span><strong>{{ countRole('admin') }}</strong></article>
-      <article class="metric"><span>Alertas</span><strong>{{ totalAlerts }}</strong></article>
       <article class="metric"><span>Estado</span><strong>{{ status }}</strong></article>
     </section>
 
     <section class="cards-grid">
       <a class="admin-card" routerLink="/admin/users"><h2>Utilizadores</h2><p>Gerir perfis e estado de acesso.</p></a>
-      <a class="admin-card" routerLink="/admin/alerts"><h2>Alertas</h2><p>Consultar alertas automáticos.</p></a>
-      <a class="admin-card" routerLink="/admin/xml-export"><h2>Exportação XML/XSD</h2><p>Interoperabilidade por paciente.</p></a>
       <a class="admin-card" routerLink="/admin/logs"><h2>Logs de segurança</h2><p>Auditoria de ações críticas.</p></a>
     </section>
   `

@@ -13,8 +13,6 @@ import { AuthService } from '../../core/services/auth.service';
           <a routerLink="/admin/dashboard" routerLinkActive="active">Dashboard</a>
           <a routerLink="/admin/users" routerLinkActive="active">Utilizadores</a>
           <a routerLink="/admin/permissoes" routerLinkActive="active">Permissões</a>
-          <a routerLink="/admin/alerts" routerLinkActive="active">Alertas</a>
-          <a routerLink="/admin/xml-export" routerLinkActive="active">Exportação XML</a>
           <a routerLink="/admin/logs" routerLinkActive="active">Logs</a>
         </nav>
         <button type="button" (click)="logout()">Logout</button>

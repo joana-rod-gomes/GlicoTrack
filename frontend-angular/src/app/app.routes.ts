@@ -6,9 +6,8 @@ import { AdminLayoutComponent } from './pages/admin/admin-layout.component';
 import { DashboardComponent } from './pages/admin/dashboard/dashboard.component';
 import { UsersComponent } from './pages/admin/users/users.component';
 import { PermissionsComponent } from './pages/admin/permissions/permissions.component';
-import { AlertsComponent } from './pages/admin/alerts/alerts.component';
 import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
-import { LogsComponent } from './pages/admin/logs/logs.component';
+import { Logs } from './pages/admin/logs/logs';
 import { medicoGuard } from './core/guards/medico.guard';
 import { pacienteGuard } from './core/guards/paciente.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
@@ -66,9 +65,8 @@ export const routes: Routes = [
       { path: 'users', component: UsersComponent },
       { path: 'permissoes', component: PermissionsComponent },
       { path: 'permissions', component: PermissionsComponent },
-      { path: 'alerts', component: AlertsComponent },
       { path: 'xml-export', component: XmlExportComponent },
-      { path: 'logs', component: LogsComponent }
+      { path: 'logs', component: Logs }
     ]
   },
 
