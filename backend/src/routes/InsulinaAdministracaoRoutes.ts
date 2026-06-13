@@ -57,7 +57,8 @@ router.get('/', verifyToken, async (req, res) => {
     }
 
     const insulinas = await InsulinaAdministracao.find(filter)
-      .populate('pacienteId');
+      .populate('pacienteId')
+      .sort({ dataHora: -1 });
 
     res.json(insulinas);
 
@@ -69,6 +70,25 @@ router.get('/', verifyToken, async (req, res) => {
 
   }
 
+});
+
+
+// Buscar administracoes de um paciente, respeitando as permissoes do utilizador autenticado
+router.get('/paciente/:pacienteId', verifyToken, async (req, res) => {
+  try {
+    const canAccess = await canAccessPacienteId((req as any).user, req.params.pacienteId);
+
+    if (!canAccess) {
+      return res.status(403).json({ error: 'Sem permissao para consultar este paciente' });
+    }
+
+    const insulinas = await InsulinaAdministracao.find({ pacienteId: req.params.pacienteId })
+      .sort({ dataHora: -1 });
+
+    return res.json(insulinas);
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
 });
 
 

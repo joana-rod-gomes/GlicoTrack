@@ -1,0 +1,62 @@
+<div *ngIf="loading" class="panel state-panel">A carregar histórico de atividade física...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<ng-container *ngIf="!loading && !error">
+  <section class="page-header activity-header">
+    <div><span class="eyebrow">Acompanhamento clínico</span><h1>Histórico de Atividade Física</h1><p><strong>{{ pacienteNome }}</strong> · Consulta dos registos, resumo semanal, evolução e recomendações gerais.</p></div>
+    <a class="back-button" [routerLink]="['/medico/pacientes', pacienteId]">Dados do paciente</a>
+  </section>
+
+  <section class="panel filters">
+    <div class="section-title"><div><span class="eyebrow">Explorar registos</span><h2>Filtros</h2></div></div>
+    <div class="filter-grid">
+      <label>Data inicial<input type="date" [(ngModel)]="filtros.dataInicio"></label>
+      <label>Data final<input type="date" [(ngModel)]="filtros.dataFim"></label>
+      <label>Atividade<select [(ngModel)]="filtros.tipoAtividade"><option [ngValue]="undefined">Todas</option><option *ngFor="let tipo of tiposDisponiveis" [value]="tipo">{{ tipo }}</option></select></label>
+      <label>Intensidade<select [(ngModel)]="filtros.intensidade"><option [ngValue]="undefined">Todas</option><option value="baixa">Baixa</option><option value="moderada">Moderada</option><option value="alta">Alta</option></select></label>
+    </div>
+    <div class="actions"><button type="button" (click)="aplicarFiltros()">Aplicar filtros</button><button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button></div>
+  </section>
+
+  <section class="summary-grid">
+    <article class="summary-card"><span>Atividades</span><strong>{{ resumo.totalAtividades }}</strong><small>No período selecionado</small></article>
+    <article class="summary-card"><span>Tempo total</span><strong>{{ resumo.totalMinutos }} min</strong><small>Atividade registada</small></article>
+    <article class="summary-card"><span>Calorias</span><strong>{{ resumo.totalCalorias | number:'1.0-0' }} kcal</strong><small>Estimativa total</small></article>
+    <article class="summary-card"><span>Duração média</span><strong>{{ resumo.mediaDuracao | number:'1.0-1' }} min</strong><small>Por atividade</small></article>
+    <article class="summary-card"><span>Mais frequente</span><strong class="text-value">{{ resumo.atividadeMaisFrequente }}</strong><small>Tipo de atividade</small></article>
+    <article class="summary-card"><span>Intensidade predominante</span><strong class="text-value">{{ intensidadeLabel(resumo.intensidadePredominante) }}</strong><small>Nos registos apresentados</small></article>
+  </section>
+
+  <section class="panel level-card">
+    <div><span class="eyebrow">Indicador semanal</span><h2>Nível de atividade: {{ resumo.nivelAtividade }}</h2><p>{{ resumo.descricaoNivel }}</p></div>
+    <div class="weekly-progress"><strong>{{ resumo.minutosSemana }} de 150 min semanais registados</strong><div><span [style.width.%]="resumo.percentagemObjetivoSemanal"></span></div><small>Objetivo geral de saúde pública; não constitui diagnóstico nem prescrição.</small></div>
+  </section>
+
+  <section class="panel recommendations">
+    <div class="section-title"><div><span class="eyebrow">Apoio ao acompanhamento</span><h2>Recomendações de atividade</h2></div></div>
+    <article *ngFor="let recomendacao of resumo.recomendacoes"><i class="bi bi-info-circle" aria-hidden="true"></i><p>{{ recomendacao }}</p></article>
+  </section>
+
+  <div *ngIf="!atividades.length" class="panel empty-state">{{ filtros.dataInicio || filtros.dataFim || filtros.tipoAtividade || filtros.intensidade ? 'Não foram encontradas atividades físicas com os filtros selecionados.' : 'Ainda não existem atividades físicas registadas para este paciente neste período.' }}</div>
+
+  <ng-container *ngIf="atividades.length">
+    <section class="charts-grid">
+      <article class="panel chart-card"><div class="section-title"><div><span class="eyebrow">Evolução</span><h2>Minutos por dia</h2></div></div><div class="vertical-chart"><div *ngFor="let item of resumo.minutosPorDia"><strong>{{ item.total }}</strong><div><span [style.height.%]="item.percentagem"></span></div><small>{{ dataLabel(item.label) }}</small></div></div></article>
+      <article class="panel chart-card"><div class="section-title"><div><span class="eyebrow">Evolução</span><h2>Calorias por dia</h2></div></div><div class="vertical-chart calories"><div *ngFor="let item of resumo.caloriasPorDia"><strong>{{ item.total }}</strong><div><span [style.height.%]="item.percentagem"></span></div><small>{{ dataLabel(item.label) }}</small></div></div></article>
+      <article class="panel chart-card"><div class="section-title"><div><span class="eyebrow">Distribuição</span><h2>Por intensidade</h2></div></div><div class="horizontal-chart"><div *ngFor="let item of resumo.distribuicaoPorIntensidade"><p><span>{{ intensidadeLabel(item.label) }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.percentagem"></span></div></div></div></article>
+      <article class="panel chart-card"><div class="section-title"><div><span class="eyebrow">Distribuição</span><h2>Por atividade</h2></div></div><div class="horizontal-chart"><div *ngFor="let item of resumo.distribuicaoPorTipoAtividade"><p><span>{{ item.label }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.percentagem"></span></div></div></div></article>
+    </section>
+
+    <section class="records-section">
+      <div class="section-title"><div><span class="eyebrow">Cronologia</span><h2>Registos de atividade</h2></div><span class="result-count">{{ atividades.length }} registo(s)</span></div>
+      <div class="timeline">
+        <article *ngFor="let atividade of atividades; trackBy: trackById" class="activity-card">
+          <div class="timeline-marker"><i class="bi" [ngClass]="iconeAtividade(atividade.tipoAtividade)" aria-hidden="true"></i></div>
+          <div class="record-main"><div class="record-heading"><div><time>{{ atividade.dataHora | date:'dd/MM/yyyy HH:mm' }}</time><span class="intensity-badge" [ngClass]="intensidadeClass(atividade.intensidade)">{{ intensidadeLabel(atividade.intensidade) }}</span></div><strong>{{ atividade.tipoAtividade }}</strong></div><div class="record-stats"><span><strong>{{ atividade.duracaoMinutos }}</strong> minutos</span><span><strong>{{ atividade.caloriasEstimadas || 0 }}</strong> kcal</span><p>{{ atividade.observacoes || 'Sem observações.' }}</p></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel compact-table"><div class="section-title"><div><span class="eyebrow">Consulta rápida</span><h2>Tabela de atividades</h2></div></div><div class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Atividade</th><th>Duração</th><th>Intensidade</th><th>Calorias</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let atividade of atividades; trackBy: trackById"><td>{{ atividade.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ atividade.tipoAtividade }}</td><td>{{ atividade.duracaoMinutos }} min</td><td>{{ intensidadeLabel(atividade.intensidade) }}</td><td>{{ atividade.caloriasEstimadas || 0 }} kcal</td><td>{{ atividade.observacoes || 'Sem observações' }}</td></tr></tbody></table></div></section>
+  </ng-container>
+</ng-container>

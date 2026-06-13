@@ -24,6 +24,7 @@ import {
   PlanoRefeicoesResumo
 } from '../../shared/models/medico-planos-refeicoes.model';
 import { HistoricoAlimentarDia } from '../../shared/models/historico-alimentar.model';
+import { ResumoClinicoPaciente } from '../../shared/models/resumo-clinico-paciente.model';
 
 
 @Injectable({ providedIn: 'root' })
@@ -45,6 +46,18 @@ export class MedicoService {
 
   getResumoPaciente(id: string): Observable<ResumoPaciente> {
     return this.http.get<ResumoPaciente>(`${this.pacientesUrl}/${id}/resumo`);
+  }
+
+  getResumoClinico(
+    id: string,
+    periodo: string,
+    dataInicio?: string,
+    dataFim?: string
+  ): Observable<ResumoClinicoPaciente> {
+    let params = new HttpParams().set('periodo', periodo);
+    if (dataInicio) params = params.set('dataInicio', dataInicio);
+    if (dataFim) params = params.set('dataFim', dataFim);
+    return this.http.get<ResumoClinicoPaciente>(`${this.pacientesUrl}/${id}/resumo-clinico`, { params });
   }
 
   getAlertasPaciente(id: string): Observable<AlertaPaciente[]> {

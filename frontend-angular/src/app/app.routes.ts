@@ -8,7 +8,7 @@ import { UsersComponent } from './pages/admin/users/users.component';
 import { PermissionsComponent } from './pages/admin/permissions/permissions.component';
 import { AlertsComponent } from './pages/admin/alerts/alerts.component';
 import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
-import { Logs } from './pages/admin/logs/logs';
+import { LogsComponent } from './pages/admin/logs/logs.component';
 import { medicoGuard } from './core/guards/medico.guard';
 import { pacienteGuard } from './core/guards/paciente.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
@@ -23,6 +23,8 @@ import { MedicoExportacaoXmlComponent } from './pages/medico/exportacao-xml/medi
 import { MedicoPerfilComponent } from './pages/medico/perfil/medico-perfil.component';
 import { MedicoAlterarPasswordComponent } from './pages/medico/alterar-password/medico-alterar-password.component';
 import { HistoricoAlimentarComponent } from './pages/medico/historico-alimentar/historico-alimentar.component';
+import { MedicoInsulinaComponent } from './pages/medico/insulina/medico-insulina.component';
+import { MedicoAtividadeFisicaComponent } from './pages/medico/atividade-fisica/medico-atividade-fisica.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 
@@ -65,7 +67,7 @@ export const routes: Routes = [
       { path: 'permissions', component: PermissionsComponent },
       { path: 'alerts', component: AlertsComponent },
       { path: 'xml-export', component: XmlExportComponent },
-      { path: 'logs', component: Logs }
+      { path: 'logs', component: LogsComponent }
     ]
   },
 
@@ -99,6 +101,8 @@ export const routes: Routes = [
       { path: 'pacientes/:id/plano-refeicoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/recomendacoes', component: MedicoPlanoRefeicoesComponent },
       { path: 'pacientes/:id/historico-alimentar', component: HistoricoAlimentarComponent },
+      { path: 'pacientes/:id/insulina', component: MedicoInsulinaComponent },
+      { path: 'pacientes/:id/atividade-fisica', component: MedicoAtividadeFisicaComponent },
       { path: 'pacientes/:id', component: MedicoPacienteDetalhesComponent }
     ]
   },
