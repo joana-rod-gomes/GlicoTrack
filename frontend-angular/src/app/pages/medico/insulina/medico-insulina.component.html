@@ -13,11 +13,11 @@
   <section class="panel filters medical-record-filters">
     <div class="section-title"><div><span class="eyebrow">Explorar registos</span><h2>Filtros</h2></div><button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button></div>
     <div class="filter-grid medical-record-filter-grid">
-      <label>Período<select [(ngModel)]="periodo"><option value="todos">Todos</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="personalizado">Intervalo personalizado</option></select></label>
-      <label>Tipo de insulina<select [(ngModel)]="tipo"><option value="todos">Todos</option><option *ngFor="let item of tipos" [value]="item.valor">{{ item.label }}</option></select></label>
-      <label>Associação a refeição<select [(ngModel)]="associacao"><option value="todos">Todos</option><option value="sim">Associada a refeição</option><option value="nao">Não associada a refeição</option></select></label>
-      <label *ngIf="periodo === 'personalizado'">Data inicial<input type="date" [(ngModel)]="dataInicio"></label>
-      <label *ngIf="periodo === 'personalizado'">Data final<input type="date" [(ngModel)]="dataFim"></label>
+      <label>Período<select [(ngModel)]="periodo" (ngModelChange)="reiniciarAdministracoesVisiveis()"><option value="todos">Todos</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="personalizado">Intervalo personalizado</option></select></label>
+      <label>Tipo de insulina<select [(ngModel)]="tipo" (ngModelChange)="reiniciarAdministracoesVisiveis()"><option value="todos">Todos</option><option *ngFor="let item of tipos" [value]="item.valor">{{ item.label }}</option></select></label>
+      <label>Associação a refeição<select [(ngModel)]="associacao" (ngModelChange)="reiniciarAdministracoesVisiveis()"><option value="todos">Todos</option><option value="sim">Associada a refeição</option><option value="nao">Não associada a refeição</option></select></label>
+      <label *ngIf="periodo === 'personalizado'">Data inicial<input type="date" [(ngModel)]="dataInicio" (ngModelChange)="reiniciarAdministracoesVisiveis()"></label>
+      <label *ngIf="periodo === 'personalizado'">Data final<input type="date" [(ngModel)]="dataFim" (ngModelChange)="reiniciarAdministracoesVisiveis()"></label>
     </div>
   </section>
 
@@ -54,7 +54,8 @@
 
     <section class="panel compact-table">
       <div class="section-title"><div><span class="eyebrow">Consulta rápida</span><h2>Tabela de administrações</h2></div></div>
-      <div class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Dose</th><th>Unidade</th><th>Associada a refeição</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of filtradas; trackBy: trackById"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ tipoLabel(item.tipoInsulina) }}</td><td><strong>{{ item.dose | number:'1.0-2' }}</strong></td><td>{{ item.unidade || 'UI' }}</td><td>{{ item.associadaARefeicao ? 'Sim' : 'Não' }}</td><td>{{ item.observacoes || 'Sem observações' }}</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Dose</th><th>Unidade</th><th>Associada a refeição</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of administracoesVisiveis; trackBy: trackById"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ tipoLabel(item.tipoInsulina) }}</td><td><strong>{{ item.dose | number:'1.0-2' }}</strong></td><td>{{ item.unidade || 'UI' }}</td><td>{{ item.associadaARefeicao ? 'Sim' : 'Não' }}</td><td>{{ item.observacoes || 'Sem observações' }}</td></tr></tbody></table></div>
+      <button *ngIf="filtradas.length > limiteAdministracoesVisiveis" type="button" class="secondary show-more-button" (click)="mostrarTodasAdministracoes = !mostrarTodasAdministracoes">{{ mostrarTodasAdministracoes ? 'Mostrar menos' : 'Mostrar mais' }}</button>
     </section>
   </ng-container>
 </ng-container>
