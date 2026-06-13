@@ -2,6 +2,7 @@ const Alerta = require('../models/alerta');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const Refeicao = require('../models/refeicoes');
 const { calcularTotaisPlano } = require('./planoRefeicoesEstruturado');
+const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 const {
   arredondarTotais,
   mapRefeicaoHistorico,
@@ -23,16 +24,9 @@ const limites = [
   { campo: 'gordura', tipoAlerta: 'limite_diario_gordura', nome: 'gordura', unidade: 'g' }
 ];
 
-const intervaloUtc = (value?: Date | string) => {
-  const data = value ? new Date(value) : new Date();
-  const inicio = new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate()));
-  const fim = new Date(inicio);
-  fim.setUTCDate(fim.getUTCDate() + 1);
-  return { inicio, fim, dataReferencia: inicio.toISOString().slice(0, 10) };
-};
-
 const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | string) => {
-  const { inicio, fim, dataReferencia } = intervaloUtc(value);
+  const dataReferencia = lisbonDateKey(value);
+  const { inicio, fim } = lisbonDayInterval(dataReferencia);
   const plano = await PlanoRefeicoes.findOne({
     pacienteId,
     suspenso: { $ne: true },

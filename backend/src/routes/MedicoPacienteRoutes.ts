@@ -21,6 +21,7 @@ const {
   totaisVazios
 } = require('../services/historicoAlimentar');
 const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
+const { lisbonDayInterval } = require('../utils/lisbonDate');
 
 const {
   verifyTokenByRole,
@@ -151,6 +152,35 @@ const nomesRefeicao: Record<string, string> = {
   ceia: 'Ceia'
 };
 
+const parseResumoClinicoPeriodo = (query: any) => {
+  const agora = new Date();
+  const fim = query.dataFim ? new Date(`${query.dataFim}T23:59:59.999Z`) : agora;
+  let inicio: Date;
+
+  if (query.dataInicio) {
+    inicio = new Date(`${query.dataInicio}T00:00:00.000Z`);
+  } else if (query.periodo === 'mes') {
+    inicio = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1));
+  } else {
+    const dias = query.periodo === '7' ? 7 : 30;
+    inicio = new Date(fim);
+    inicio.setUTCDate(inicio.getUTCDate() - dias + 1);
+    inicio.setUTCHours(0, 0, 0, 0);
+  }
+
+  if (Number.isNaN(inicio.getTime()) || Number.isNaN(fim.getTime()) || inicio > fim) {
+    throw new Error('Periodo invalido');
+  }
+
+  return { inicio, fim };
+};
+
+const dateKey = (value: Date | string) => new Date(value).toISOString().slice(0, 10);
+
+const chartSeries = (values: Map<string, number>) => [...values.entries()]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([data, valor]) => ({ data, valor: Math.round(valor * 10) / 10 }));
+
 router.get('/', requireMedico, async (req, res) => {
   try {
     const medico = await getMedicoForUser((req as any).user.id);
@@ -198,6 +228,150 @@ router.get('/:id/resumo', requireMedico, async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const { inicio, fim } = parseResumoClinicoPeriodo(req.query);
+    const filtroPeriodo = { pacienteId: req.params.id, dataHora: { $gte: inicio, $lte: fim } };
+    const [refeicoes, insulinas, atividades, alertasAtivos, planosAtivos] = await Promise.all([
+      Refeicao.find(filtroPeriodo).sort({ dataHora: -1 }),
+      InsulinaAdministracao.find(filtroPeriodo).sort({ dataHora: -1 }),
+      AtividadeFisica.find(filtroPeriodo).sort({ dataHora: -1 }),
+      Alerta.find({ pacienteId: req.params.id, visualizado: false }).sort({ dataHora: -1 }),
+      PlanoRefeicoes.countDocuments({
+        pacienteId: req.params.id,
+        suspenso: { $ne: true },
+        dataInicio: { $lte: fim },
+        dataFim: { $gte: inicio }
+      })
+    ]);
+
+    const inicioDia = Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), inicio.getUTCDate());
+    const fimDia = Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth(), fim.getUTCDate());
+    const diasPeriodo = Math.max(1, Math.floor((fimDia - inicioDia) / 86400000) + 1);
+    const hidratosTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalHidratosCarbono || 0), 0);
+    const acucaresTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalAcucares || 0), 0);
+    const minutosAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.duracaoMinutos || 0), 0);
+    const caloriasAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.caloriasEstimadas || 0), 0);
+    const diasComRegistos = new Set([
+      ...refeicoes.map((item: any) => dateKey(item.dataHora)),
+      ...insulinas.map((item: any) => dateKey(item.dataHora)),
+      ...atividades.map((item: any) => dateKey(item.dataHora))
+    ]).size;
+
+    const hidratosPorDia = new Map<string, number>();
+    refeicoes.forEach((item: any) => {
+      const key = dateKey(item.dataHora);
+      hidratosPorDia.set(key, (hidratosPorDia.get(key) || 0) + Number(item.totalHidratosCarbono || 0));
+    });
+    const atividadePorDia = new Map<string, number>();
+    atividades.forEach((item: any) => {
+      const key = dateKey(item.dataHora);
+      atividadePorDia.set(key, (atividadePorDia.get(key) || 0) + Number(item.duracaoMinutos || 0));
+    });
+    const alertasPorTipo = new Map<string, number>();
+    alertasAtivos.forEach((item: any) => {
+      const tipo = alertaLabel(item.tipoAlerta);
+      alertasPorTipo.set(tipo, (alertasPorTipo.get(tipo) || 0) + 1);
+    });
+
+    const eventos = [
+      ...refeicoes.slice(0, 3).map((item: any) => ({
+        id: String(item._id), tipo: 'refeicao', titulo: nomesRefeicao[item.tipoRefeicao] || label(item.tipoRefeicao),
+        dataHora: item.dataHora, resumo: `${Number(item.totalHidratosCarbono || 0).toFixed(1)} g de hidratos`
+      })),
+      ...insulinas.slice(0, 3).map((item: any) => ({
+        id: String(item._id), tipo: 'insulina', titulo: `Insulina ${label(item.tipoInsulina)}`,
+        dataHora: item.dataHora, resumo: `${item.dose} ${item.unidade || 'UI'}`
+      })),
+      ...atividades.slice(0, 3).map((item: any) => ({
+        id: String(item._id), tipo: 'atividade', titulo: item.tipoAtividade,
+        dataHora: item.dataHora, resumo: `${item.duracaoMinutos} min`
+      })),
+      ...alertasAtivos.slice(0, 3).map((item: any) => ({
+        id: String(item._id), tipo: 'alerta', titulo: alertaLabel(item.tipoAlerta),
+        dataHora: item.dataHora, resumo: item.mensagem
+      }))
+    ].sort((a: any, b: any) => new Date(b.dataHora).getTime() - new Date(a.dataHora).getTime()).slice(0, 6);
+
+    const totalRegistos = refeicoes.length + insulinas.length + atividades.length;
+    let estadoGeral = 'Acompanhamento estável';
+    let estadoDescricao = 'Os registos disponíveis não evidenciam necessidades prioritárias neste resumo.';
+    if (alertasAtivos.length >= 3) {
+      estadoGeral = 'Requer acompanhamento';
+      estadoDescricao = 'Existem vários alertas ativos que podem requerer atenção.';
+    } else if (totalRegistos < 3) {
+      estadoGeral = 'Poucos dados recentes';
+      estadoDescricao = 'A interpretação pode estar limitada pela quantidade de registos disponíveis.';
+    } else if (!atividades.length) {
+      estadoGeral = 'Atividade física insuficiente registada';
+      estadoDescricao = 'Não existem atividades físicas registadas no período selecionado.';
+    } else if (hidratosTotal / diasPeriodo > 150 || acucaresTotal / diasPeriodo > 50) {
+      estadoGeral = 'Atenção ao padrão alimentar';
+      estadoDescricao = 'Os valores médios registados podem justificar revisão do padrão alimentar.';
+    }
+
+    const sugestoes: string[] = [];
+    if (alertasAtivos.length) sugestoes.push('Rever alertas recentes e avaliar necessidade de ajuste no acompanhamento.');
+    if (minutosAtividade < 150) sugestoes.push('Pode ser útil incentivar aumento gradual da atividade física, conforme tolerância e orientação clínica.');
+    if (hidratosTotal / diasPeriodo > 150) sugestoes.push('Pode ser adequado rever o padrão alimentar e a distribuição de hidratos ao longo do dia.');
+    if (totalRegistos < 3) sugestoes.push('A interpretação pode ser limitada pela ausência de dados recentes.');
+    if (!sugestoes.length) sugestoes.push('Manter o acompanhamento e a regularidade dos registos.');
+
+    const user = paciente.userId || {};
+    return res.json({
+      paciente: {
+        id: String(paciente._id),
+        nome: user.name || 'Paciente',
+        email: user.email || '',
+        dataNascimento: paciente.dataNascimento,
+        peso: paciente.peso,
+        altura: paciente.altura,
+        objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,
+        insulinaRegular: Boolean(paciente.tomaInsulinaRegularmente),
+        medicoResponsavel: paciente.medicoId?.userId?.name || 'Não atribuído',
+        ultimoRegisto: eventos[0]?.dataHora
+      },
+      periodo: { inicio, fim, dias: diasPeriodo },
+      indicadores: {
+        totalRefeicoes: refeicoes.length,
+        mediaHidratosDia: Math.round((hidratosTotal / diasPeriodo) * 10) / 10,
+        mediaAcucaresDia: Math.round((acucaresTotal / diasPeriodo) * 10) / 10,
+        totalInsulina: insulinas.length,
+        totalAtividades: atividades.length,
+        minutosAtividade,
+        caloriasMediasAtividade: atividades.length ? Math.round(caloriasAtividade / atividades.length) : 0,
+        alertasAtivos: alertasAtivos.length,
+        diasComRegistos,
+        planosAtivos,
+        ultimaRefeicao: refeicoes[0]?.dataHora,
+        ultimaInsulina: insulinas[0]?.dataHora,
+        ultimaAtividade: atividades[0]?.dataHora
+      },
+      estadoGeral: { titulo: estadoGeral, descricao: estadoDescricao },
+      graficos: {
+        hidratosPorDia: chartSeries(hidratosPorDia),
+        atividadePorDia: chartSeries(atividadePorDia),
+        alertasPorTipo: [...alertasPorTipo.entries()].map(([tipo, total]) => ({ tipo, total }))
+      },
+      alertasPrioritarios: alertasAtivos.slice(0, 5).map((item: any) => ({
+        id: String(item._id),
+        tipo: alertaLabel(item.tipoAlerta),
+        descricao: item.mensagem,
+        gravidade: gravidadeLabel(item.gravidade),
+        dataHora: item.dataHora
+      })),
+      ultimosRegistos: eventos,
+      sugestoes
+    });
+  } catch (error) {
+    const message = (error as Error).message;
+    return res.status(message === 'Periodo invalido' ? 400 : 500).json({ error: message });
   }
 });
 
@@ -287,6 +461,35 @@ router.get('/:id/alertas', requireMedico, async (req, res) => {
       gravidade: gravidadeLabel(alerta.gravidade),
       estado: alerta.visualizado ? 'Visto' : 'Pendente'
     })));
+  } catch (error) {
+    return res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+router.patch('/:id/alertas/dia/:data/visto', requireMedico, async (req, res) => {
+  try {
+    const paciente = await getPaciente(req.params.id, (req as any).user);
+    if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
+
+    const data = String(req.params.data);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+      return res.status(400).json({ error: 'A data deve usar o formato YYYY-MM-DD.' });
+    }
+
+    const { inicio, fim } = lisbonDayInterval(data);
+    const resultado = await Alerta.updateMany(
+      {
+        pacienteId: req.params.id,
+        visualizado: false,
+        $or: [
+          { dataReferencia: data },
+          { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lt: fim } }
+        ]
+      },
+      { $set: { visualizado: true } }
+    );
+
+    return res.json({ atualizados: resultado.modifiedCount });
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
   }

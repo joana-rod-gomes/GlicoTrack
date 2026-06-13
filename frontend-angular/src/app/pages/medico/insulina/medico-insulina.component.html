@@ -1,0 +1,71 @@
+<div *ngIf="loading" class="panel state-panel">A carregar administrações de insulina...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<ng-container *ngIf="!loading && !error">
+  <section class="page-header insulin-header">
+    <div>
+      <span class="eyebrow">Acompanhamento clínico</span>
+      <h1>Administrações de insulina</h1>
+      <p>Registos de insulina administrada pelo paciente</p>
+    </div>
+    <a class="back-button" [routerLink]="['/medico/pacientes', pacienteId]">Dados do paciente</a>
+  </section>
+
+  <section class="summary-grid" aria-label="Resumo das administrações filtradas">
+    <article class="summary-card"><span>Total de administrações</span><strong>{{ filtradas.length }}</strong><small>No período selecionado</small></article>
+    <article class="summary-card"><span>Dose total</span><strong>{{ doseTotal | number:'1.0-2' }} UI</strong><small>Soma das administrações</small></article>
+    <article class="summary-card"><span>Dose média</span><strong>{{ doseMedia | number:'1.0-2' }} UI</strong><small>Por administração</small></article>
+    <article class="summary-card"><span>Associadas a refeição</span><strong>{{ associadasARefeicao }} de {{ filtradas.length }}</strong><small>{{ percentagemRefeicao(true) | number:'1.0-0' }}% dos registos</small></article>
+    <article class="summary-card"><span>Última administração</span><strong class="date-value">{{ (ultimaAdministracao | date:'dd/MM/yyyy HH:mm') || 'Sem registos' }}</strong><small>Mais recente no período</small></article>
+  </section>
+
+  <section class="panel filters">
+    <div class="section-title"><div><span class="eyebrow">Explorar registos</span><h2>Filtros</h2></div><button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button></div>
+    <div class="filter-grid">
+      <label>Período<select [(ngModel)]="periodo"><option value="todos">Todos</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="personalizado">Intervalo personalizado</option></select></label>
+      <label>Tipo de insulina<select [(ngModel)]="tipo"><option value="todos">Todos</option><option *ngFor="let item of tipos" [value]="item.valor">{{ item.label }}</option></select></label>
+      <label>Associação a refeição<select [(ngModel)]="associacao"><option value="todos">Todos</option><option value="sim">Associada a refeição</option><option value="nao">Não associada a refeição</option></select></label>
+      <label *ngIf="periodo === 'personalizado'">Data inicial<input type="date" [(ngModel)]="dataInicio"></label>
+      <label *ngIf="periodo === 'personalizado'">Data final<input type="date" [(ngModel)]="dataFim"></label>
+    </div>
+  </section>
+
+  <div *ngIf="!administracoes.length" class="panel empty-state">Ainda não existem administrações de insulina registadas para este paciente.</div>
+  <div *ngIf="administracoes.length && !filtradas.length" class="panel empty-state">Nenhuma administração corresponde aos filtros selecionados.</div>
+
+  <ng-container *ngIf="filtradas.length">
+    <section class="charts-grid">
+      <article class="panel chart-card">
+        <div class="section-title"><div><span class="eyebrow">Evolução</span><h2>Dose total por dia</h2></div></div>
+        <div class="daily-chart">
+          <div *ngFor="let item of dosePorDia" class="day-column" [title]="item.dose + ' UI em ' + item.data">
+            <strong>{{ item.dose | number:'1.0-2' }}</strong><div><span [style.height.%]="item.percentagem"></span></div><small>{{ item.label }}</small>
+          </div>
+        </div>
+      </article>
+      <article class="panel chart-card">
+        <div class="section-title"><div><span class="eyebrow">Contexto</span><h2>Associação a refeição</h2></div></div>
+        <div class="meal-chart"><div class="meal-ring" [style.--meal-percent.%]="percentagemRefeicao(true)"><strong>{{ percentagemRefeicao(true) | number:'1.0-0' }}%</strong><span>associadas</span></div><div class="legend"><span><i class="associated"></i>Associadas <strong>{{ associadasARefeicao }}</strong></span><span><i></i>Não associadas <strong>{{ filtradas.length - associadasARefeicao }}</strong></span></div></div>
+      </article>
+      <article class="panel chart-card">
+        <div class="section-title"><div><span class="eyebrow">Distribuição</span><h2>Tipos de insulina</h2></div></div>
+        <div class="type-chart"><div *ngFor="let item of distribuicaoTipos"><p><span>{{ item.label }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.percentagem"></span></div></div></div>
+      </article>
+    </section>
+
+    <section class="records-section">
+      <div class="section-title"><div><span class="eyebrow">Cronologia</span><h2>Registos de administração</h2></div><span class="result-count">{{ filtradas.length }} registo(s)</span></div>
+      <div class="timeline">
+        <article *ngFor="let item of filtradas; trackBy: trackById" class="insulin-card">
+          <div class="timeline-marker"><i class="bi bi-capsule" aria-hidden="true"></i></div>
+          <div class="record-main"><div class="record-heading"><div><time>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</time><span class="type-badge">{{ tipoLabel(item.tipoInsulina) }}</span></div><strong>{{ item.dose | number:'1.0-2' }} {{ item.unidade || 'UI' }}</strong></div><div class="record-meta"><span [class.meal-associated]="item.associadaARefeicao">{{ item.associadaARefeicao ? 'Associada a refeição' : 'Não associada a refeição' }}</span><p>{{ item.observacoes || 'Sem observações.' }}</p></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel compact-table">
+      <div class="section-title"><div><span class="eyebrow">Consulta rápida</span><h2>Tabela de administrações</h2></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Dose</th><th>Unidade</th><th>Associada a refeição</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of filtradas; trackBy: trackById"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ tipoLabel(item.tipoInsulina) }}</td><td><strong>{{ item.dose | number:'1.0-2' }}</strong></td><td>{{ item.unidade || 'UI' }}</td><td>{{ item.associadaARefeicao ? 'Sim' : 'Não' }}</td><td>{{ item.observacoes || 'Sem observações' }}</td></tr></tbody></table></div>
+    </section>
+  </ng-container>
+</ng-container>

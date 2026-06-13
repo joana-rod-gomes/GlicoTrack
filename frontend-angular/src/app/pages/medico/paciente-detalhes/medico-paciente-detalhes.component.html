@@ -1,84 +1,74 @@
-<div *ngIf="loading" class="panel state-panel">A carregar detalhes do paciente...</div>
+<div *ngIf="loading" class="panel state-panel">A carregar dashboard clínico...</div>
 <div *ngIf="error && !loading" class="message error">{{ error }}</div>
 <section *ngIf="notFound && !loading" class="panel state-panel">
   <h2>Paciente não encontrado</h2>
-  <p class="muted">O paciente não existe ou não está associado ao seu acompanhamento.</p>
+  <p>O paciente não existe ou não está associado ao seu acompanhamento.</p>
 </section>
 
-<ng-container *ngIf="paciente && !loading">
-  <div *ngIf="message" class="message">{{ message }}</div>
-  <section class="page-header clinical-header">
-    <div class="header-row">
-      <div>
-        <span>Acompanhamento clínico</span>
-        <h1>{{ paciente.nome }}</h1>
-        <p>{{ paciente.email }} · Acompanhado(a) por {{ paciente.medicoResponsavel }}</p>
-        <div class="header-badges">
-
-          <span class="badge" [class.ok]="!paciente.alertasAtivos" [class.fail]="paciente.alertasAtivos">{{ paciente.estado }}</span>
-        </div>
+<ng-container *ngIf="dashboard as dados">
+  <section class="page-header clinical-hero">
+    <div class="patient-main">
+      <span class="eyebrow">Dashboard clínico</span>
+      <h1>{{ dados.paciente.nome }}</h1>
+      <p>{{ dados.paciente.email }} · Acompanhado(a) por {{ dados.paciente.medicoResponsavel }}</p>
+      <div class="hero-badges">
+        <span class="badge" [class.fail]="dados.indicadores.alertasAtivos" [class.ok]="!dados.indicadores.alertasAtivos">{{ dados.indicadores.alertasAtivos ? 'Com alertas ativos' : 'Sem alertas ativos' }}</span>
+        <span class="badge type">{{ dados.paciente.objetivoPrincipal || 'Objetivo não registado' }}</span>
+        <span class="badge type">Último registo: {{ (dados.paciente.ultimoRegisto | date:'dd/MM/yyyy HH:mm') || 'Não registado' }}</span>
       </div>
-      <button type="button" class="btn-primary-app" (click)="exportarDadosXML()">Exportar XML</button>
     </div>
   </section>
 
   <section class="detail-section">
     <div class="section-heading"><div><span class="eyebrow">Perfil clínico</span><h2>Informação do paciente</h2></div></div>
     <div class="info-grid">
-      <article class="info-tile"><span>Idade</span><strong>{{ idade(paciente.dataNascimento) }}</strong></article>
-      <article class="info-tile"><span>Data de nascimento</span><strong>{{ (paciente.dataNascimento | date:'dd/MM/yyyy') || 'Não registado' }}</strong></article>
-      <article class="info-tile"><span>Peso</span><strong>{{ valor(paciente.peso, ' kg') }}</strong></article>
-      <article class="info-tile"><span>Altura</span><strong>{{ valor(paciente.altura, paciente.altura && paciente.altura > 3 ? ' cm' : ' m') }}</strong></article>
-      <article class="info-tile"><span>IMC</span><strong>{{ imc() }}</strong></article>
-      <article class="info-tile"><span>Objetivo principal</span><strong>{{ valor(paciente.objetivoPrincipal) }}</strong></article>
-      <article class="info-tile"><span>Insulina regular</span><strong>{{ paciente.tomaInsulinaRegularmente ? 'Sim' : 'Não' }}</strong></article>
-      <article class="info-tile"><span>Último registo</span><strong>{{ (paciente.ultimoRegisto | date:'dd/MM/yyyy HH:mm') || 'Não registado' }}</strong></article>
+      <article class="info-tile"><i class="bi bi-calendar3"></i><span>Idade</span><strong>{{ idade(dados.paciente.dataNascimento) }}</strong></article>
+      <article class="info-tile"><i class="bi bi-cake2"></i><span>Data de nascimento</span><strong>{{ (dados.paciente.dataNascimento | date:'dd/MM/yyyy') || 'Não registado' }}</strong></article>
+      <article class="info-tile"><i class="bi bi-speedometer2"></i><span>Peso</span><strong>{{ valor(dados.paciente.peso, ' kg') }}</strong></article>
+      <article class="info-tile"><i class="bi bi-rulers"></i><span>Altura</span><strong>{{ valor(dados.paciente.altura, dados.paciente.altura && dados.paciente.altura > 3 ? ' cm' : ' m') }}</strong></article>
+      <article class="info-tile"><i class="bi bi-heart-pulse"></i><span>IMC</span><strong>{{ imc() }}</strong><small>{{ imcInterpretacao() }}</small></article>
+      <article class="info-tile"><i class="bi bi-bullseye"></i><span>Objetivo principal</span><strong>{{ dados.paciente.objetivoPrincipal || 'Não registado' }}</strong></article>
+      <article class="info-tile"><i class="bi bi-capsule"></i><span>Insulina regular</span><strong>{{ dados.paciente.insulinaRegular ? 'Sim' : 'Não' }}</strong></article>
+      <article class="info-tile"><i class="bi bi-journal-check"></i><span>Planos ativos</span><strong>{{ dados.indicadores.planosAtivos }}</strong></article>
+    </div>
+  </section>
+
+  <section class="panel period-panel">
+    <div><span class="eyebrow">Visão rápida</span><h2>Período analisado</h2><p>{{ dados.periodo.inicio | date:'dd/MM/yyyy' }} a {{ dados.periodo.fim | date:'dd/MM/yyyy' }}</p></div>
+    <div class="period-controls">
+      <label>Período<select [(ngModel)]="periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option><option value="personalizado">Personalizado</option></select></label>
+      <label *ngIf="periodo === 'personalizado'">Início<input type="date" [(ngModel)]="dataInicio"></label>
+      <label *ngIf="periodo === 'personalizado'">Fim<input type="date" [(ngModel)]="dataFim"></label>
+      <button type="button" (click)="carregar()">Aplicar</button>
+      <button type="button" class="secondary" (click)="limparPeriodo()">Limpar</button>
     </div>
   </section>
 
   <section class="detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Visão geral</span><h2>Resumo clínico</h2></div></div>
-    <div class="summary-grid">
-      <article class="summary-card"><span>Refeições</span><strong>{{ resumo.refeicoesRegistadas }}</strong><small>Último registo: {{ (resumo.ultimaRefeicao | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
-      <article class="summary-card"><span>Insulina</span><strong>{{ resumo.administracoesInsulina }}</strong><small>Último registo: {{ (resumo.ultimaInsulina | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
-      <article class="summary-card"><span>Atividade física</span><strong>{{ resumo.atividadesFisicas }}</strong><small>Último registo: {{ (resumo.ultimaAtividade | date:'dd/MM/yyyy') || 'Não registado' }}</small></article>
-      <article class="summary-card alert-summary"><span>Alertas ativos</span><strong>{{ resumo.alertasAtivos }}</strong><small>{{ resumo.alertasAtivos ? 'Requer acompanhamento' : 'Sem situações pendentes' }}</small></article>
+    <div class="section-heading"><div><span class="eyebrow">Indicadores</span><h2>Resumo do período</h2></div></div>
+    <div class="metrics-grid">
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')"><i class="bi bi-cup-hot"></i><span>Refeições</span><strong>{{ dados.indicadores.totalRefeicoes }}</strong><small>Última: {{ (dados.indicadores.ultimaRefeicao | date:'dd/MM/yyyy') || 'Sem registos' }}</small></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')"><i class="bi bi-graph-up"></i><span>Hidratos médios/dia</span><strong>{{ dados.indicadores.mediaHidratosDia | number:'1.0-1' }} g</strong><small>Média no período</small></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')"><i class="bi bi-droplet"></i><span>Açúcares médios/dia</span><strong>{{ dados.indicadores.mediaAcucaresDia | number:'1.0-1' }} g</strong><small>Média no período</small></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver administrações de insulina do paciente" (click)="navegarPara('insulina')" (keydown)="navegarComTeclado($event, 'insulina')"><i class="bi bi-capsule"></i><span>Insulina</span><strong>{{ dados.indicadores.totalInsulina }}</strong><small>Última: {{ (dados.indicadores.ultimaInsulina | date:'dd/MM/yyyy') || 'Sem registos' }}</small></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver atividade física do paciente" (click)="navegarPara('atividade')" (keydown)="navegarComTeclado($event, 'atividade')"><i class="bi bi-person-walking"></i><span>Atividade física</span><strong>{{ dados.indicadores.minutosAtividade }} min</strong><small>{{ percentagemAtividade() | number:'1.0-0' }}% do objetivo de 150 min</small><div class="mini-progress"><span [style.width.%]="percentagemAtividade()"></span></div></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver atividade física do paciente" (click)="navegarPara('atividade')" (keydown)="navegarComTeclado($event, 'atividade')"><i class="bi bi-fire"></i><span>Calorias por atividade</span><strong>{{ dados.indicadores.caloriasMediasAtividade }} kcal</strong><small>Média estimada</small></article>
+      <article class="metric-card metric-card-clickable alert-metric" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')"><i class="bi bi-exclamation-triangle"></i><span>Alertas ativos</span><strong>{{ dados.indicadores.alertasAtivos }}</strong><small>{{ dados.indicadores.alertasAtivos ? 'Requer acompanhamento' : 'Sem alertas ativos' }}</small></article>
+      <article class="metric-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')"><i class="bi bi-calendar-check"></i><span>Dias com registos</span><strong>{{ dados.indicadores.diasComRegistos }}</strong><small>Em {{ dados.periodo.dias }} dias analisados</small></article>
     </div>
   </section>
 
-  <section class="panel detail-section">
-    <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas ativos</h2></div></div>
-    <div *ngIf="!alertas.length" class="empty-state"><strong>Sem alertas ativos</strong><span>Este paciente não apresenta alertas clínicos no momento.</span></div>
-    <div *ngIf="alertas.length" class="alert-list">
-      <article *ngFor="let alerta of alertas" class="alert-item">
-        <div class="alert-copy"><div><span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">{{ alerta.gravidade }}</span><span class="badge">{{ alerta.estado }}</span></div><strong>{{ alerta.tipo }}</strong><p>{{ alerta.descricao }}</p><small>{{ alerta.data | date:'dd/MM/yyyy HH:mm' }}</small></div>
-        <button type="button" class="secondary" [disabled]="updatingAlertId === alerta.id" (click)="marcarComoVisto(alerta)">{{ updatingAlertId === alerta.id ? 'A atualizar...' : 'Marcar como visto' }}</button>
-      </article>
-    </div>
-  </section>
-
-  <section class="panel detail-section">
-    <div class="section-heading history-heading">
-      <div><span class="eyebrow">Registos clínicos</span><h2>Histórico clínico</h2></div>
-      <label>Período<select [(ngModel)]="periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="todos">Todos</option></select></label>
-    </div>
-    <div class="history-tabs" role="tablist">
-      <button type="button" class="secondary" [class.active]="activeTab === 'refeicoes'" (click)="activeTab = 'refeicoes'">Refeições</button>
-      <button type="button" class="secondary" [class.active]="activeTab === 'insulina'" (click)="activeTab = 'insulina'">Insulina</button>
-      <button type="button" class="secondary" [class.active]="activeTab === 'atividades'" (click)="activeTab = 'atividades'">Atividade física</button>
-    </div>
-    <ng-container *ngIf="activeTab === 'refeicoes'">
-      <div *ngIf="!refeicoesFiltradas.length" class="empty-state">Nenhum registo encontrado para este período.</div>
-      <div *ngIf="refeicoesFiltradas.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Hidratos</th><th>Açúcares</th><th>Glicemia antes</th><th>Avaliação</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of refeicoesFiltradas"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.hidratosCarbono }} g</td><td>{{ item.acucares }} g</td><td>{{ valor(item.glicemiaAntesRefeicao, ' mg/dL') }}</td><td><span class="badge" [ngClass]="avaliacaoClass(item.avaliacao)">{{ item.avaliacao }}</span></td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
-    </ng-container>
-    <ng-container *ngIf="activeTab === 'insulina'">
-      <div *ngIf="!insulinaFiltrada.length" class="empty-state">Nenhum registo encontrado para este período.</div>
-      <div *ngIf="insulinaFiltrada.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Dose</th><th>Unidade</th><th>Associada a refeição</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of insulinaFiltrada"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.dose }}</td><td>{{ item.unidade }}</td><td>{{ item.associadaRefeicao }}</td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
-    </ng-container>
-    <ng-container *ngIf="activeTab === 'atividades'">
-      <div *ngIf="!atividadesFiltradas.length" class="empty-state">Nenhum registo encontrado para este período.</div>
-      <div *ngIf="atividadesFiltradas.length" class="table-wrap"><table><thead><tr><th>Data/hora</th><th>Atividade</th><th>Duração</th><th>Intensidade</th><th>Calorias</th><th>Observações</th></tr></thead><tbody><tr *ngFor="let item of atividadesFiltradas"><td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.tipo }}</td><td>{{ item.duracaoMinutos }} min</td><td>{{ item.intensidade }}</td><td>{{ item.caloriasEstimadas }} kcal</td><td>{{ valor(item.observacoes) }}</td></tr></tbody></table></div>
-    </ng-container>
+  <section class="charts-grid">
+    <article class="panel chart-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver atividade física do paciente" (click)="navegarPara('atividade')" (keydown)="navegarComTeclado($event, 'atividade')">
+      <div class="section-heading"><div><span class="eyebrow">Movimento</span><h2>Atividade por dia</h2></div></div>
+      <div *ngIf="!dados.graficos.atividadePorDia.length" class="empty-compact">Sem atividade física no período.</div>
+      <div class="vertical-chart activity-chart" *ngIf="dados.graficos.atividadePorDia.length"><div *ngFor="let item of dados.graficos.atividadePorDia"><strong>{{ item.valor }}</strong><div><span [style.height.%]="alturaGrafico(dados.graficos.atividadePorDia, item.valor)"></span></div><small>{{ dataCurta(item.data) }}</small></div></div>
+    </article>
+    <article class="panel chart-card metric-card-clickable" role="button" tabindex="0" aria-label="Ver histórico alimentar do paciente" (click)="navegarPara('alimentar')" (keydown)="navegarComTeclado($event, 'alimentar')">
+      <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas por tipo</h2></div></div>
+      <div *ngIf="!dados.graficos.alertasPorTipo.length" class="empty-compact">Sem alertas ativos.</div>
+      <div class="horizontal-chart"><div *ngFor="let item of dados.graficos.alertasPorTipo"><p><span>{{ item.tipo }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.total / dados.indicadores.alertasAtivos * 100"></span></div></div></div>
+    </article>
   </section>
 
 </ng-container>

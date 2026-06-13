@@ -5,6 +5,7 @@ const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { sincronizarAlertasPlanoDiario } = require('./alertasPlanoDiario');
+const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 
 const startOfDay = (value?: Date | string) => {
   const date = value ? new Date(value) : new Date();
@@ -25,32 +26,37 @@ const createAlertIfNotExists = async ({
   gravidade,
   dataHora
 }: any) => {
-  const dayStart = startOfDay(dataHora);
-  const dayEnd = endOfDay(dataHora);
+  const dataReferencia = lisbonDateKey(dataHora);
+  const { inicio, fim } = lisbonDayInterval(dataReferencia);
 
   const existingAlert = await Alerta.findOne({
     pacienteId,
     tipoAlerta,
-    dataHora: {
-      $gte: dayStart,
-      $lte: dayEnd
-    }
+    $or: [
+      { dataReferencia },
+      { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lt: fim } }
+    ]
   });
 
   if (existingAlert) {
     return null;
   }
 
-  const alerta = new Alerta({
-    pacienteId,
-    tipoAlerta,
-    mensagem,
-    gravidade,
-    dataHora: dataHora || new Date()
-  });
-
-  await alerta.save();
-  return alerta;
+  return Alerta.findOneAndUpdate(
+    { pacienteId, tipoAlerta, dataReferencia },
+    {
+      $setOnInsert: {
+        pacienteId,
+        tipoAlerta,
+        mensagem,
+        gravidade,
+        dataReferencia,
+        dataHora: dataHora || new Date(),
+        visualizado: false
+      }
+    },
+    { new: true, runValidators: true, upsert: true }
+  );
 };
 
 const generateMealAlerts = async (refeicao: any) => {

@@ -26,6 +26,8 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
             <a [routerLink]="['/medico/pacientes', pacienteId]" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dados do paciente</a>
             <a [routerLink]="['/medico/pacientes', pacienteId, 'planos']" routerLinkActive="active">Planos de refeições</a>
             <a [routerLink]="['/medico/pacientes', pacienteId, 'historico-alimentar']" routerLinkActive="active">Histórico alimentar</a>
+            <a [routerLink]="['/medico/pacientes', pacienteId, 'insulina']" routerLinkActive="active">Administrações de insulina</a>
+            <a [routerLink]="['/medico/pacientes', pacienteId, 'atividade-fisica']" routerLinkActive="active">Atividade Física</a>
             <a [routerLink]="['/medico/pacientes', pacienteId, 'exportar-xml']" routerLinkActive="active">Exportação XML</a>
           </nav>
         </ng-container>

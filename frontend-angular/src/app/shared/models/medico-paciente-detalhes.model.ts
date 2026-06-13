@@ -19,15 +19,18 @@ export interface ResumoPaciente {
   ultimaAtividade?: string;
 }
 
-export type GravidadeAlerta = 'Baixo' | 'Moderado' | 'Crítico';
-
 export interface AlertaPaciente {
   id: string;
-  tipo: string;
-  descricao: string;
   data: string;
-  gravidade: GravidadeAlerta;
   estado: 'Pendente' | 'Visto';
+}
+
+export interface ResumoAlertasDia {
+  data: string;
+  dataFormatada: string;
+  totalAlertas: number;
+  totalPendentes: number;
+  temPendentes: boolean;
 }
 
 export interface RefeicaoPaciente {

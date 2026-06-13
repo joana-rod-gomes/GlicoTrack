@@ -2,16 +2,16 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { Observable, finalize, forkJoin, catchError, map, of, switchMap } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
 import {
-  AlertaPaciente, AtividadePaciente, GravidadeAlerta, InsulinaPaciente,
-  MedicoPacienteDetalhes, RefeicaoPaciente, ResumoPaciente
-} from '../../../shared/models/medico-paciente-detalhes.model';
+  DadosGrafico,
+  ResumoClinicoPaciente
+} from '../../../shared/models/resumo-clinico-paciente.model';
 
-type HistoricoTab = 'refeicoes' | 'insulina' | 'atividades';
-type Periodo = '7' | '30' | 'todos';
+type PeriodoDashboard = '7' | '30' | 'mes' | 'personalizado';
+type SecaoPaciente = 'alimentar' | 'insulina' | 'atividade';
 
 @Component({
   selector: 'app-medico-paciente-detalhes',
@@ -21,98 +21,84 @@ type Periodo = '7' | '30' | 'todos';
 })
 export class MedicoPacienteDetalhesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly medicoService = inject(MedicoService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
-  paciente: MedicoPacienteDetalhes | null = null;
-  resumo: ResumoPaciente = { refeicoesRegistadas: 0, administracoesInsulina: 0, atividadesFisicas: 0, alertasAtivos: 0 };
-  alertas: AlertaPaciente[] = [];
-  refeicoes: RefeicaoPaciente[] = [];
-  insulina: InsulinaPaciente[] = [];
-  atividades: AtividadePaciente[] = [];
-  activeTab: HistoricoTab = 'refeicoes';
-  periodo: Periodo = '30';
+  pacienteId = '';
+  dashboard: ResumoClinicoPaciente | null = null;
+  periodo: PeriodoDashboard = '30';
+  dataInicio = '';
+  dataFim = '';
   loading = true;
   notFound = false;
   error = '';
-  message = '';
-  updatingAlertId = '';
 
   ngOnInit(): void {
-    const pacienteId = this.route.snapshot.paramMap.get('id');
-    console.log('[DEBUG DETALHE] route param id:', pacienteId);
-    if (!pacienteId || pacienteId === 'undefined' || pacienteId === 'null') {
+    this.pacienteId = this.route.snapshot.paramMap.get('id') || '';
+    if (!this.pacienteId) {
       this.loading = false;
       this.notFound = true;
       return;
     }
-    this.load(pacienteId);
+    this.carregar();
   }
 
-  load(pacienteId: string): void {
+  carregar(): void {
+    if (this.periodo === 'personalizado' && (!this.dataInicio || !this.dataFim)) {
+      this.error = 'Selecione as datas inicial e final para aplicar o período personalizado.';
+      this.loading = false;
+      return;
+    }
     this.loading = true;
     this.error = '';
     this.notFound = false;
-
-    const defaultResumo: ResumoPaciente = {
-      refeicoesRegistadas: 0,
-      administracoesInsulina: 0,
-      atividadesFisicas: 0,
-      alertasAtivos: 0
-    };
-    let partialLoadFailed = false;
-
-    const safe = <T>(observable: Observable<T>, fallback: T): Observable<T> => observable.pipe(
-      catchError(() => {
-        partialLoadFailed = true;
-        return of(fallback);
-      })
-    );
-
-    this.medicoService.getPacienteById(pacienteId).pipe(
-      switchMap((paciente) => {
-        console.log('[DEBUG DETALHE] resposta paciente:', paciente);
-        return forkJoin({
-          resumo: safe(this.medicoService.getResumoPaciente(pacienteId), defaultResumo),
-          alertas: safe(this.medicoService.getAlertasPaciente(pacienteId), []),
-          refeicoes: safe(this.medicoService.getRefeicoesPaciente(pacienteId), []),
-          insulina: safe(this.medicoService.getInsulinaPaciente(pacienteId), []),
-          atividades: safe(this.medicoService.getAtividadesPaciente(pacienteId), [])
-        }).pipe(map((data) => ({ paciente, ...data })));
-      })
+    const personalizado = this.periodo === 'personalizado';
+    this.medicoService.getResumoClinico(
+      this.pacienteId,
+      personalizado ? '30' : this.periodo,
+      personalizado ? this.dataInicio : undefined,
+      personalizado ? this.dataFim : undefined
     ).pipe(finalize(() => {
-        this.loading = false;
-        this.changeDetector.markForCheck();
-      }))
-      .subscribe({
-        next: (data) => {
-          this.paciente = data.paciente;
-          this.resumo = data.resumo;
-          this.alertas = data.alertas;
-          this.refeicoes = data.refeicoes;
-          this.insulina = data.insulina;
-          this.atividades = data.atividades;
-
-          if (partialLoadFailed) {
-            this.error = 'Os dados principais do paciente foram carregados, mas algumas informações adicionais não estão disponíveis.';
-          }
-        },
-        error: (requestError: HttpErrorResponse) => {
-        console.error('[DEBUG DETALHE] erro ao carregar paciente:', requestError);
-        if (requestError.status === 404) {
-          this.notFound = true;
-        } else {
-          this.error = 'Não foi possível carregar os detalhes do paciente. Tente novamente.';
-        }
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (dashboard) => this.dashboard = dashboard,
+      error: (requestError: HttpErrorResponse) => {
+        if (requestError.status === 404) this.notFound = true;
+        else this.error = requestError.status === 400
+          ? 'Selecione um intervalo de datas válido.'
+          : 'Não foi possível carregar os dados do paciente. Tente novamente.';
       }
     });
   }
 
-  get refeicoesFiltradas(): RefeicaoPaciente[] { return this.filtrarPeriodo(this.refeicoes); }
-  get insulinaFiltrada(): InsulinaPaciente[] { return this.filtrarPeriodo(this.insulina); }
-  get atividadesFiltradas(): AtividadePaciente[] { return this.filtrarPeriodo(this.atividades); }
-  idade(dataNascimento?: string): string {
+  limparPeriodo(): void {
+    this.periodo = '30';
+    this.dataInicio = '';
+    this.dataFim = '';
+    this.carregar();
+  }
 
+  navegarPara(secao: SecaoPaciente): void {
+    if (!this.pacienteId) return;
+
+    const destinos: Record<SecaoPaciente, string> = {
+      alimentar: 'historico-alimentar',
+      insulina: 'insulina',
+      atividade: 'atividade-fisica'
+    };
+
+    void this.router.navigate(['/medico/pacientes', this.pacienteId, destinos[secao]]);
+  }
+
+  navegarComTeclado(event: KeyboardEvent, secao: SecaoPaciente): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.navegarPara(secao);
+  }
+
+  idade(dataNascimento?: string): string {
     if (!dataNascimento) return 'Não registado';
     const nascimento = new Date(dataNascimento);
     if (Number.isNaN(nascimento.getTime())) return 'Não registado';
@@ -123,73 +109,36 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
   }
 
   imc(): string {
-    if (!this.paciente?.peso || !this.paciente.altura) return 'Não registado';
-    const alturaMetros = this.paciente.altura > 3 ? this.paciente.altura / 100 : this.paciente.altura;
-    return (this.paciente.peso / (alturaMetros * alturaMetros)).toFixed(1);
+    const paciente = this.dashboard?.paciente;
+    if (!paciente?.peso || !paciente.altura) return 'Não registado';
+    const altura = paciente.altura > 3 ? paciente.altura / 100 : paciente.altura;
+    return (paciente.peso / (altura * altura)).toFixed(1);
+  }
+
+  imcInterpretacao(): string {
+    const valor = Number(this.imc());
+    if (!Number.isFinite(valor)) return 'Sem dados';
+    if (valor < 18.5) return 'Abaixo do peso';
+    if (valor < 25) return 'Peso normal';
+    if (valor < 30) return 'Excesso de peso';
+    return 'Obesidade';
   }
 
   valor(valor: unknown, sufixo = ''): string {
     return valor === undefined || valor === null || valor === '' ? 'Não registado' : `${valor}${sufixo}`;
   }
 
-  gravidadeClass(gravidade: GravidadeAlerta): string {
-    if (gravidade === 'Crítico') return 'severity-critical';
-    if (gravidade === 'Moderado') return 'severity-moderate';
-    return 'severity-low';
+  alturaGrafico(serie: DadosGrafico[], valor: number): number {
+    const maximo = Math.max(...serie.map((item) => item.valor), 1);
+    return Math.max(4, (valor / maximo) * 100);
   }
 
-  avaliacaoClass(avaliacao: RefeicaoPaciente['avaliacao']): string {
-    if (avaliacao === 'Não adequada') return 'fail';
-    if (avaliacao === 'Adequada') return 'ok';
-    return 'type';
+  percentagemAtividade(): number {
+    return Math.min(100, ((this.dashboard?.indicadores.minutosAtividade || 0) / 150) * 100);
   }
 
-  marcarComoVisto(alerta: AlertaPaciente): void {
-    this.updatingAlertId = alerta.id;
-    this.medicoService.marcarAlertaComoVisto(alerta.id).pipe(finalize(() => {
-      this.updatingAlertId = '';
-      this.changeDetector.markForCheck();
-    })).subscribe({
-      next: () => {
-        this.alertas = this.alertas.filter((item) => item.id !== alerta.id);
-        this.resumo.alertasAtivos = Math.max(0, this.resumo.alertasAtivos - 1);
-        if (this.paciente) {
-          this.paciente.alertasAtivos = this.resumo.alertasAtivos;
-          this.paciente.estado = this.resumo.alertasAtivos ? 'Com alertas ativos' : 'Sem alertas ativos';
-        }
-      },
-      error: () => this.error = 'Não foi possível marcar o alerta como visto.'
-    });
+  dataCurta(data: string): string {
+    return new Date(`${data}T12:00:00`).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
   }
 
-  exportarDadosXML(): void {
-    if (!this.paciente) return;
-    this.medicoService.exportarPacienteXML(this.pacienteId).subscribe({
-      next: (xml) => {
-        const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `paciente-${this.paciente?.id}.xml`;
-        link.click();
-        URL.revokeObjectURL(url);
-        this.message = 'Exportação XML preparada com sucesso.';
-        this.changeDetector.markForCheck();
-      },
-      error: () => {
-        this.message = 'Não foi possível exportar os dados em XML.';
-        this.changeDetector.markForCheck();
-      }
-    });
-  }
-
-  private filtrarPeriodo<T extends { dataHora: string }>(itens: T[]): T[] {
-    if (this.periodo === 'todos') return itens;
-    const limite = new Date();
-    limite.setDate(limite.getDate() - Number(this.periodo));
-    return itens.filter((item) => new Date(item.dataHora) >= limite);
-  }
-
-  get pacienteId(): string {
-    return this.paciente?.id || (this.paciente as any)?._id || '';
-  }
 }

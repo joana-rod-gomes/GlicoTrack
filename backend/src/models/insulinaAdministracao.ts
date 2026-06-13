@@ -7,11 +7,11 @@ const insulinaAdministracaoSchema = new mongoose.Schema({
     enum: ['rapida', 'curta_duracao', 'intermedia', 'longa_duracao', 'mistura'],
     required: true
   },
-  dose: { type: Number, required: true },
+  dose: { type: Number, required: true, min: 0.01 },
   unidade: { type: String, default: 'UI' },
-  dataHora: { type: Date, default: Date.now },
+  dataHora: { type: Date, required: true },
   regular: { type: Boolean, default: false },
-  associadaARefeicao: { type: Boolean, default: false },
+  associadaARefeicao: { type: Boolean, required: true, default: false },
   observacoes: { type: String }
 }, { timestamps: true });
 
