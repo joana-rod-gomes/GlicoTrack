@@ -45,9 +45,8 @@ router.post('/password-reset-link', requireMedico, async (req, res) => {
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
     await PasswordResetToken.deleteMany({ userId: user._id, usedAt: { $exists: false } });
-    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
+    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash });
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
     try {

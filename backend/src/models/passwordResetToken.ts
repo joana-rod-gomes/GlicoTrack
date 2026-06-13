@@ -12,19 +12,10 @@ const passwordResetTokenSchema = new mongoose.Schema({
     required: true, 
     unique: true 
   },
-  expiresAt: { 
-    type: Date, 
-    required: true 
-  },
   usedAt: { 
     type: Date 
   }
 }, { timestamps: true });
-
-passwordResetTokenSchema.index(
-  { expiresAt: 1 }, 
-  { expireAfterSeconds: 0 }
-);
 
 const PasswordResetToken = mongoose.model('PasswordResetToken', passwordResetTokenSchema);
 

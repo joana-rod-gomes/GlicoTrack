@@ -17,7 +17,7 @@ const getEmailConfig = () => {
   return { host, port, user, pass, from };
 };
 
-const sendPasswordResetLink = async (email: string, resetLink: string, expiresInMinutes = 30) => {
+const sendPasswordResetLink = async (email: string, resetLink: string) => {
   const config = getEmailConfig();
 
   if (!config) {
@@ -48,7 +48,6 @@ const sendPasswordResetLink = async (email: string, resetLink: string, expiresIn
       'Recebemos um pedido para redefinir a sua palavra-passe.',
       'Para voltar a aceder à sua conta, abra o link abaixo:',
       resetLink,
-      `Por segurança, este link expira em ${expiresInMinutes} minutos.`,
       'Se não pediu esta alteração, pode ignorar este email.',
       'Este email foi enviado automaticamente pela GlicoTrack. Por favor, não responda diretamente a esta mensagem.'
     ].join('\n\n'),
@@ -94,7 +93,7 @@ const sendPasswordResetLink = async (email: string, resetLink: string, expiresIn
                       </table>
                       <div style="border-top:1px solid #e5ede9; margin:34px 0 24px;"></div>
                       <p style="margin:0 0 12px; color:#5c6f67; font-size:14px; line-height:1.7;">
-                        Por segurança, este link expira em ${expiresInMinutes} minutos e só pode ser utilizado uma vez.
+                        Por segurança, este link só pode ser utilizado uma vez.
                       </p>
                       <p style="margin:0; color:#5c6f67; font-size:14px; line-height:1.7;">
                         Se não pediu esta alteração, pode ignorar este email.
