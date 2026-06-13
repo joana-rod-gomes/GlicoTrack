@@ -24,6 +24,7 @@ import {
   PlanoRefeicoesResumo
 } from '../../shared/models/medico-planos-refeicoes.model';
 import { HistoricoAlimentarDia } from '../../shared/models/historico-alimentar.model';
+import { HistoricoAlimentarClinico } from '../../shared/models/historico-alimentar-clinico.model';
 import { ResumoClinicoPaciente } from '../../shared/models/resumo-clinico-paciente.model';
 
 
@@ -122,6 +123,14 @@ export class MedicoService {
 
   marcarAlertaComoVisto(alertaId: string): Observable<AlertaClinico> {
     return this.http.patch<AlertaClinico>(`${this.alertasUrl}/${alertaId}/visto`, { visualizado: true });
+  }
+
+  getHistoricoAlimentarClinico(id: string, inicio: string, fim: string): Observable<HistoricoAlimentarClinico> {
+    const params = new HttpParams().set('inicio', inicio).set('fim', fim);
+    return this.http.get<HistoricoAlimentarClinico>(
+      `${this.pacientesUrl}/${id}/historico-alimentar-clinico`,
+      { params }
+    );
   }
 
   getPlanosRefeicoes(filtros?: PlanoRefeicoesFiltros): Observable<PlanoRefeicoesResumo[]> {

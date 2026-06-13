@@ -1,0 +1,161 @@
+<div *ngIf="loading" class="panel state-panel">A carregar análise alimentar...</div>
+<div *ngIf="error && !loading" class="message error">{{ error }}</div>
+
+<ng-container *ngIf="historico as dados">
+  <section class="page-header clinical-header">
+    <div>
+      <span class="eyebrow">Acompanhamento nutricional</span>
+      <h1>Análise alimentar do paciente</h1>
+      <p><strong>{{ dados.paciente.nome }}</strong> · {{ dados.paciente.email }}</p>
+      <small>Resumo alimentar com base nos registos introduzidos pelo paciente.</small>
+    </div>
+    <a class="back-button" [routerLink]="['/medico/pacientes', pacienteId]">Dados do paciente</a>
+  </section>
+
+  <section class="panel temporal-toolbar" aria-label="Navegação temporal">
+    <div class="period-navigation">
+      <button type="button" class="secondary navigation-button" aria-label="Período anterior" (click)="navegarPeriodo(-1)">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      <div class="period-label">
+        <span>Período analisado</span>
+        <div class="selected-period">
+          <strong>{{ intervaloLabel }}</strong>
+          <label *ngIf="periodo === 'dia'" class="calendar-picker" title="Selecionar dia">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <input
+              type="date"
+              lang="pt-PT"
+              aria-label="Selecionar dia da análise alimentar"
+              [value]="dataReferenciaInput"
+              (change)="selecionarData($event)">
+          </label>
+        </div>
+      </div>
+      <button type="button" class="secondary navigation-button" aria-label="Período seguinte" (click)="navegarPeriodo(1)">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="period-segments" role="group" aria-label="Selecionar período">
+      <button *ngFor="let opcao of periodos" type="button" [class.active]="periodo === opcao.valor"
+        [attr.aria-pressed]="periodo === opcao.valor" (click)="selecionarPeriodo(opcao.valor)">
+        {{ opcao.label }}
+      </button>
+    </div>
+  </section>
+
+  <section class="metrics-grid">
+    <article class="metric-card"><i class="bi bi-cup-hot"></i><span>Refeições</span><strong>{{ dados.resumo.totalRefeicoes }}</strong><small>No período selecionado</small></article>
+    <article class="metric-card"><i class="bi bi-fire"></i><span>Calorias</span><strong>{{ dados.resumo.mediaCaloriasDia | number:'1.0-1' }} kcal</strong><small>Média diária</small></article>
+    <article class="metric-card"><i class="bi bi-graph-up"></i><span>Hidratos</span><strong>{{ dados.resumo.mediaHidratosDia | number:'1.0-1' }} g</strong><small>Média diária</small></article>
+    <article class="metric-card"><i class="bi bi-egg"></i><span>Proteína</span><strong>{{ dados.resumo.mediaProteinaDia | number:'1.0-1' }} g</strong><small>Média diária</small></article>
+    <article class="metric-card"><i class="bi bi-droplet-half"></i><span>Gordura</span><strong>{{ dados.resumo.mediaGorduraDia | number:'1.0-1' }} g</strong><small>Média diária</small></article>
+    <article class="metric-card"><i class="bi bi-droplet"></i><span>Açúcares</span><strong>{{ dados.resumo.mediaAcucaresDia | number:'1.0-1' }} g</strong><small>Média diária</small></article>
+    <article class="metric-card"><i class="bi bi-exclamation-triangle"></i><span>Pontos de atenção</span><strong>{{ dados.resumo.diasAcimaLimite + dados.resumo.totalAlertas }}</strong><small>{{ dados.resumo.diasAcimaLimite }} dias acima · {{ dados.resumo.totalAlertas }} alertas</small></article>
+  </section>
+
+  <section class="charts-grid">
+    <article class="panel chart-card">
+      <div class="section-title"><div><span class="eyebrow">Evolução</span><h2>Hidratos de carbono</h2></div><span class="unit">gramas</span></div>
+      <div *ngIf="!pontosGrafico.length" class="empty-compact">Sem refeições no período.</div>
+      <div *ngIf="pontosGrafico.length" class="vertical-chart" [class.dense]="pontosGrafico.length > 14">
+        <div *ngFor="let ponto of pontosGrafico; trackBy: trackByPonto" [title]="ponto.labelCompleta + ': ' + ponto.hidratos + ' g'">
+          <strong>{{ ponto.hidratos | number:'1.0-0' }}</strong><div><span [style.height.%]="altura(ponto.hidratos, 'hidratos')"></span></div><small>{{ ponto.label }}</small>
+        </div>
+      </div>
+    </article>
+    <article class="panel chart-card">
+      <div class="section-title"><div><span class="eyebrow">Evolução</span><h2>Calorias registadas</h2></div><span class="unit">kcal</span></div>
+      <div *ngIf="!pontosGrafico.length" class="empty-compact">Sem refeições no período.</div>
+      <div *ngIf="pontosGrafico.length" class="vertical-chart calories" [class.dense]="pontosGrafico.length > 14">
+        <div *ngFor="let ponto of pontosGrafico; trackBy: trackByPonto" [title]="ponto.labelCompleta + ': ' + ponto.calorias + ' kcal'">
+          <strong>{{ ponto.calorias | number:'1.0-0' }}</strong><div><span [style.height.%]="altura(ponto.calorias, 'calorias')"></span></div><small>{{ ponto.label }}</small>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="insights-grid">
+    <article class="panel distribution-card">
+      <div class="section-title"><div><span class="eyebrow">Distribuição média</span><h2>Macronutrientes</h2></div></div>
+      <div class="macro-list">
+        <div *ngFor="let macro of reparticaoMacros">
+          <p><span>{{ macro.label }}</span><strong>{{ macro.valor | number:'1.0-1' }} g · {{ macro.percentagem | number:'1.0-0' }}%</strong></p>
+          <div><span [style.width.%]="macro.percentagem"></span></div>
+        </div>
+      </div>
+    </article>
+    <article class="panel distribution-card">
+      <div class="section-title"><div><span class="eyebrow">Frequência</span><h2>Refeições por tipo</h2></div></div>
+      <div *ngIf="!refeicoesPorTipo.length" class="empty-compact">Sem refeições no período.</div>
+      <div class="macro-list"><div *ngFor="let item of refeicoesPorTipo"><p><span>{{ item.label }}</span><strong>{{ item.total }}</strong></p><div><span [style.width.%]="item.percentagem"></span></div></div></div>
+    </article>
+    <article class="panel patterns-card">
+      <div class="section-title"><div><span class="eyebrow">Apoio à análise</span><h2>Padrões observados</h2></div></div>
+      <ul><li *ngFor="let padrao of dados.padroesObservados">{{ padrao }}</li></ul>
+    </article>
+  </section>
+
+  <section class="daily-section">
+    <div class="section-title">
+      <div><span class="eyebrow">Detalhe expansível</span><h2>Análise por dia</h2></div>
+      <span class="result-count">{{ diasComDados.length }} dia(s) com dados</span>
+    </div>
+    <div *ngIf="!diasComDados.length" class="panel empty-state">Não existem refeições nem alertas alimentares no período selecionado.</div>
+
+    <article *ngFor="let dia of diasVisiveis; trackBy: trackByDia" class="panel day-card" [ngClass]="dia.comparacaoPlano.estado">
+      <button type="button" class="day-heading" (click)="alternarDia(dia.data)" [attr.aria-expanded]="diaExpandido(dia.data)">
+        <div><span class="eyebrow">{{ diaSemanaLabel(dia.data) }}</span><h3>{{ dataCompletaLabel(dia.data) }}</h3></div>
+        <div class="day-totals"><span><strong>{{ dia.totalRefeicoes }}</strong> refeições</span><span><strong>{{ dia.totais.calorias | number:'1.0-0' }}</strong> kcal</span><span><strong>{{ dia.totais.hidratos | number:'1.0-1' }}</strong> g hidratos</span><span><strong>{{ dia.totais.proteina | number:'1.0-1' }}</strong> g proteína</span><span><strong>{{ dia.totais.gordura | number:'1.0-1' }}</strong> g gordura</span></div>
+        <span class="status-badge" [ngClass]="dia.comparacaoPlano.estado">{{ estadoLabel(dia) }}</span>
+        <i class="bi" [ngClass]="diaExpandido(dia.data) ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+      </button>
+
+      <div *ngIf="diaExpandido(dia.data)" class="day-detail">
+        <div *ngIf="dia.comparacaoPlano.metas as metas" class="plan-comparison">
+          <div class="section-title"><div><span class="eyebrow">Comparação com plano</span><h3>{{ dia.comparacaoPlano.planoTitulo }}</h3></div></div>
+          <div class="comparison-bars">
+            <div><p><span>Calorias</span><strong *ngIf="temLimite(metas.calorias); else semLimiteCalorias">{{ dia.totais.calorias | number:'1.0-0' }} / {{ metas.calorias | number:'1.0-0' }} kcal</strong><ng-template #semLimiteCalorias><strong>Sem limite definido</strong></ng-template></p><div><span [ngClass]="classeBarraPlano(dia.comparacaoPlano.percentagens?.calorias)" [style.width.%]="larguraBarra(dia.comparacaoPlano.percentagens?.calorias)"></span></div></div>
+            <div><p><span>Hidratos</span><strong *ngIf="temLimite(metas.hidratos); else semLimiteHidratos">{{ dia.totais.hidratos | number:'1.0-1' }} / {{ metas.hidratos | number:'1.0-1' }} g</strong><ng-template #semLimiteHidratos><strong>Sem limite definido</strong></ng-template></p><div><span [ngClass]="classeBarraPlano(dia.comparacaoPlano.percentagens?.hidratos)" [style.width.%]="larguraBarra(dia.comparacaoPlano.percentagens?.hidratos)"></span></div></div>
+            <div><p><span>Proteína</span><strong *ngIf="temLimite(metas.proteina); else semLimiteProteina">{{ dia.totais.proteina | number:'1.0-1' }} / {{ metas.proteina | number:'1.0-1' }} g</strong><ng-template #semLimiteProteina><strong>Sem limite definido</strong></ng-template></p><div><span [ngClass]="classeBarraPlano(dia.comparacaoPlano.percentagens?.proteina)" [style.width.%]="larguraBarra(dia.comparacaoPlano.percentagens?.proteina)"></span></div></div>
+            <div><p><span>Gordura</span><strong *ngIf="temLimite(metas.gordura); else semLimiteGordura">{{ dia.totais.gordura | number:'1.0-1' }} / {{ metas.gordura | number:'1.0-1' }} g</strong><ng-template #semLimiteGordura><strong>Sem limite definido</strong></ng-template></p><div><span [ngClass]="classeBarraPlano(dia.comparacaoPlano.percentagens?.gordura)" [style.width.%]="larguraBarra(dia.comparacaoPlano.percentagens?.gordura)"></span></div></div>
+          </div>
+          <small>Valores calculados com base nas refeições registadas.</small>
+        </div>
+        <div *ngIf="!dia.comparacaoPlano.metas" class="message">Sem plano ativo para comparação nesta data.</div>
+        <div *ngIf="dia.alertas.length" class="alerts-list"><div *ngFor="let alerta of dia.alertas"><strong>{{ alerta.tipo }}</strong><span>{{ alerta.mensagem }}</span></div></div>
+        <div class="meals-list">
+          <article *ngFor="let refeicao of refeicoesVisiveis(dia); trackBy: trackByRefeicao" class="meal-detail">
+            <div><time>{{ refeicao.dataHora | date:'HH:mm' }}</time><strong>{{ refeicao.nome }}</strong><p>{{ alimentosLabel(refeicao) }}</p></div>
+            <div class="meal-metrics"><span>{{ refeicao.totais.calorias | number:'1.0-0' }} kcal</span><span>{{ refeicao.totais.hidratos | number:'1.0-1' }} g hidratos</span><span>{{ refeicao.totais.proteina | number:'1.0-1' }} g proteína</span><span>{{ refeicao.totais.gordura | number:'1.0-1' }} g gordura</span></div>
+            <details *ngIf="refeicao.alimentos.length">
+              <summary>Ver alimentos e quantidades</summary>
+              <ul><li *ngFor="let alimento of alimentosVisiveis(refeicao)">{{ alimento.nome }} · {{ alimento.quantidade }}</li></ul>
+              <button
+                *ngIf="refeicao.alimentos.length > limiteAlimentosVisiveis"
+                type="button"
+                class="secondary show-more-button compact"
+                (click)="alternarAlimentos(refeicao.id)">
+                {{ alimentosExpandidos.has(refeicao.id) ? 'Mostrar menos alimentos' : 'Mostrar mais alimentos' }}
+              </button>
+            </details>
+          </article>
+          <button
+            *ngIf="dia.refeicoes.length > limiteRefeicoesVisiveis"
+            type="button"
+            class="secondary show-more-button"
+            (click)="alternarRefeicoes(dia.data)">
+            {{ refeicoesExpandidas.has(dia.data) ? 'Mostrar menos refeições' : 'Mostrar mais refeições' }}
+          </button>
+        </div>
+      </div>
+    </article>
+    <button
+      *ngIf="diasComDados.length > limiteDiasVisiveis"
+      type="button"
+      class="secondary show-more-button days-button"
+      (click)="alternarTodosDias()">
+      {{ mostrarTodosDias ? 'Mostrar menos' : 'Mostrar mais' }}
+    </button>
+  </section>
+</ng-container>

@@ -59,33 +59,30 @@ export const calcularResumoAtividadeFisica = (
   });
   const totalMinutos = atividades.reduce((total, item) => total + Math.max(0, Number(item.duracaoMinutos || 0)), 0);
   const totalCalorias = atividades.reduce((total, item) => total + Math.max(0, Number(item.caloriasEstimadas || 0)), 0);
-  const agora = Date.now();
-  const minutosSemana = atividades
-    .filter((item) => agora - new Date(item.dataHora).getTime() <= 7 * 24 * 60 * 60 * 1000)
-    .reduce((total, item) => total + Math.max(0, Number(item.duracaoMinutos || 0)), 0);
+  const minutosSemana = totalMinutos;
   const tipos = distribuicao(atividades.map((item) => item.tipoAtividade || 'Outra atividade'));
   const intensidades = distribuicao(atividades.map((item) => item.intensidade || 'não registada'));
 
   let nivelAtividade = 'Sem atividade registada';
-  let descricaoNivel = 'Não existem minutos de atividade física registados nos últimos 7 dias.';
+  let descricaoNivel = 'Não existem minutos de atividade física registados no período selecionado.';
   let recomendacao = 'Não existem atividades físicas registadas neste período. Recomenda-se incentivar o início gradual de atividade ligeira, como caminhadas curtas, caso não existam contraindicações clínicas.';
 
-  if (minutosSemana >= 300) {
-    nivelAtividade = 'Muito ativo';
-    descricaoNivel = 'O paciente apresenta um nível elevado de atividade física registada.';
-    recomendacao = 'O paciente apresenta um nível elevado de atividade física registada. Recomenda-se manter o equilíbrio entre atividade, recuperação e segurança, especialmente se existirem sintomas ou limitações.';
-  } else if (minutosSemana >= 150) {
+  if (minutosSemana >= 150) {
     nivelAtividade = 'Ativo';
-    descricaoNivel = 'O paciente atinge o objetivo geral de atividade física semanal.';
-    recomendacao = 'O paciente atinge o objetivo geral de atividade física semanal. Recomenda-se manter a regularidade e diversificar a atividade, incluindo exercícios de força se clinicamente adequado.';
-  } else if (minutosSemana >= 90) {
-    nivelAtividade = 'Abaixo do recomendado';
-    descricaoNivel = 'Existe atividade registada, ainda abaixo do objetivo geral semanal.';
-    recomendacao = 'O paciente já apresenta alguma atividade física, mas ainda abaixo do objetivo geral de 150 minutos semanais. Pode ser adequado reforçar a regularidade e distribuir a atividade ao longo da semana.';
+    descricaoNivel = 'O paciente atinge o objetivo geral de 150 minutos no período selecionado.';
+    recomendacao = 'O paciente atinge o objetivo geral de 150 minutos no período selecionado. Recomenda-se manter a regularidade e diversificar a atividade, incluindo exercícios de força se clinicamente adequado.';
+  } else if (minutosSemana >= 100) {
+    nivelAtividade = 'Moderadamente ativo';
+    descricaoNivel = 'O paciente apresenta entre 100 e 149 minutos de atividade física no período selecionado.';
+    recomendacao = 'O paciente apresenta um nível moderado de atividade física. Pode ser adequado reforçar a regularidade para atingir os 150 minutos, de acordo com a tolerância do paciente.';
+  } else if (minutosSemana >= 50) {
+    nivelAtividade = 'Pouco ativo';
+    descricaoNivel = 'O paciente apresenta entre 50 e 99 minutos de atividade física no período selecionado.';
+    recomendacao = 'O paciente apresenta alguma atividade física, ainda abaixo do objetivo geral de 150 minutos. Pode ser adequado aumentar gradualmente a duração ou frequência.';
   } else if (minutosSemana > 0) {
     nivelAtividade = 'Muito pouco ativo';
-    descricaoNivel = 'O paciente apresenta poucos minutos de atividade física registados.';
-    recomendacao = 'O nível de atividade registado é muito reduzido. Pode ser adequado aumentar gradualmente a frequência semanal, por exemplo com caminhadas de curta duração, de acordo com a tolerância do paciente.';
+    descricaoNivel = 'O paciente apresenta entre 1 e 49 minutos de atividade física no período selecionado.';
+    recomendacao = 'O nível de atividade registado é muito reduzido. Pode ser adequado aumentar gradualmente a frequência, por exemplo com caminhadas de curta duração, de acordo com a tolerância do paciente.';
   }
 
   const recomendacoes = [recomendacao];
