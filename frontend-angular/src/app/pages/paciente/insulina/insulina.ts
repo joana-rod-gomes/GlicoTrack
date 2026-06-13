@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
 
@@ -11,6 +11,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Insulina implements OnInit {
   private readonly pacienteService = inject(PacienteService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   registos: any[] = [];
   loading = true;
@@ -21,19 +22,21 @@ export class Insulina implements OnInit {
   }
 
   carregarInsulina(): void {
-    this.loading = true;
+  this.loading = true;
 
-    this.pacienteService.getInsulina().subscribe({
-      next: (data) => {
-        this.registos = data;
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Erro ao carregar registos de insulina.';
-        this.loading = false;
-      }
-    });
-  }
+  this.pacienteService.getInsulina().subscribe({
+    next: (data) => {
+      this.registos = data;
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.error = 'Erro ao carregar registos de insulina.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   apagarInsulina(id: string): void {
     if (!confirm('Tem a certeza que deseja apagar este registo?')) return;

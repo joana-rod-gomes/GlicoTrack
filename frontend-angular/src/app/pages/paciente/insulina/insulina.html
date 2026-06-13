@@ -1,27 +1,3 @@
-<nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
-  <div class="container-fluid px-3">
-
-    <a routerLink="/paciente/dashboard" class="navbar-brand">
-      <img src="assets/images/logo.png" height="45" alt="GlycoTrack">
-    </a>
-
-    <div class="collapse navbar-collapse show" id="pacienteNav">
-      <ul class="navbar-nav mx-auto nav-center">
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/dashboard">Dashboard</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/refeicoes">Refeições</a></li>
-        <li class="nav-item"><a class="nav-link active" routerLink="/paciente/insulina">Insulina</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/atividades">Atividade Física</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/alertas">Alertas</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/paciente/perfil">Perfil</a></li>
-      </ul>
-
-      <button class="btn btn-outline-light btn-secondary-app" type="button">
-        Logout
-      </button>
-    </div>
-
-  </div>
-</nav>
 
 <main class="container admin-shell py-4">
 
@@ -30,7 +6,8 @@
       <div class="admin-eyebrow">Registos diários</div>
       <h1 class="h3 mb-1">Administração de Insulina</h1>
       <p class="text-muted mb-0">
-        Consulte o histórico das administrações de insulina registadas.
+        Esta área permite acompanhar o tipo de insulina administrada, dose, data/hora
+        e se a administração esteve associada a uma refeição.
       </p>
     </div>
 
@@ -40,10 +17,7 @@
     </a>
   </section>
 
-  <section class="admin-info mb-4">
-    Esta área permite acompanhar o tipo de insulina administrada, dose, data/hora
-    e se a administração esteve associada a uma refeição.
-  </section>
+  
 
   <div *ngIf="loading" class="alert alert-info">
     A carregar registos de insulina...

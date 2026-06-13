@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
 
@@ -11,7 +11,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class Atividades implements OnInit {
   private readonly pacienteService = inject(PacienteService);
-
+  private readonly cdr = inject(ChangeDetectorRef);
   atividades: any[] = [];
   loading = true;
   error = '';
@@ -21,19 +21,21 @@ export class Atividades implements OnInit {
   }
 
   carregarAtividades(): void {
-    this.loading = true;
+  this.loading = true;
 
-    this.pacienteService.getAtividades().subscribe({
-      next: (data) => {
-        this.atividades = data;
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Erro ao carregar atividades físicas.';
-        this.loading = false;
-      }
-    });
-  }
+  this.pacienteService.getAtividades().subscribe({
+    next: (data) => {
+      this.atividades = data;
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.error = 'Erro ao carregar atividades físicas.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   apagarAtividade(id: string): void {
     if (!confirm('Tem a certeza que deseja apagar esta atividade?')) return;
