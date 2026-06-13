@@ -63,7 +63,7 @@
           <td><span class="badge" [class.ok]="alerta.estado === 'Visto'" [class.fail]="alerta.estado === 'Pendente'">{{ alerta.estado }}</span></td>
           <td class="actions-cell">
             <div class="table-actions">
-              <a class="icon-action-btn icon-action-view" title="Ver detalhes" aria-label="Ver detalhes" [routerLink]="['/medico/pacientes', alerta.pacienteId]"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
+              <a *ngIf="!pacienteId" class="icon-action-btn icon-action-view" title="Ver detalhes" aria-label="Ver detalhes" [routerLink]="['/medico/pacientes', alerta.pacienteId]"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
               <button *ngIf="alerta.estado === 'Pendente'" type="button" (click)="marcarComoVisto(alerta)" [disabled]="updatingId === alerta.id">
                 {{ updatingId === alerta.id ? 'A atualizar...' : 'Marcar como visto' }}
               </button>

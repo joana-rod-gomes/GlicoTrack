@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<glycoTrackExport>
+  <metadata>
+    <dataGeracao>2026-06-13T12:00:00.000Z</dataGeracao>
+    <tipoDados>todos</tipoDados>
+    <dataInicio></dataInicio>
+    <dataFim></dataFim>
+  </metadata>
+  <paciente>
+    <id>demo-paciente</id>
+    <nome>Paciente Demonstração</nome>
+    <email>demo@example.com</email>
+    <dataNascimento>1990-01-01T00:00:00.000Z</dataNascimento>
+    <objetivoPrincipal>Demonstração</objetivoPrincipal>
+  </paciente>
+  <dadosClinicos>
+    <refeicoes>
+      <refeicao>
+        <id>demo-refeicao</id>
+        <dataHora>2026-06-13T08:00:00.000Z</dataHora>
+        <tipoRefeicao>pequeno_almoco</tipoRefeicao>
+        <glicemiaAntesRefeicao>105</glicemiaAntesRefeicao>
+        <totalCalorias>320</totalCalorias>
+        <totalHidratosCarbono>42</totalHidratosCarbono>
+        <totalAcucares>8</totalAcucares>
+        <observacoes>Registo de demonstração</observacoes>
+      </refeicao>
+    </refeicoes>
+    <insulinas>
+      <insulina>
+        <id>demo-insulina</id>
+        <tipoInsulina>rapida</tipoInsulina>
+        <dose>4</dose>
+        <unidade>UI</unidade>
+        <dataHora>2026-06-13T07:55:00.000Z</dataHora>
+        <associadaARefeicao>true</associadaARefeicao>
+        <observacoes>Registo de demonstração</observacoes>
+      </insulina>
+    </insulinas>
+    <atividadesFisicas>
+      <atividadeFisica>
+        <id>demo-atividade</id>
+        <tipoAtividade>Caminhada</tipoAtividade>
+        <duracaoMinutos>30</duracaoMinutos>
+        <intensidade>moderada</intensidade>
+        <caloriasEstimadas>140</caloriasEstimadas>
+        <dataHora>2026-06-13T18:00:00.000Z</dataHora>
+        <observacoes>Registo de demonstração</observacoes>
+      </atividadeFisica>
+    </atividadesFisicas>
+  </dadosClinicos>
+</glycoTrackExport>

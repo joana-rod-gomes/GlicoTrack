@@ -13,7 +13,7 @@ import { MedicoPacienteDetalhes } from '../../shared/models/medico-paciente-deta
     <div class="medico-layout">
       <aside class="sidebar medico-sidebar">
         <div class="sidebar-main">
-        <div class="brand">GlycoTrack</div>
+        <div class="brand">GlicoTrack</div>
         <ng-container *ngIf="pacienteId; else semPaciente">
           <a class="back-patients back-button back-button-inverse" routerLink="/medico/pacientes">Voltar aos pacientes</a>
           <div class="selected-patient">

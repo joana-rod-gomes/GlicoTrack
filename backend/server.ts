@@ -1,18 +1,23 @@
-const dns = require("dns");
+import dns = require('dns');
 import express = require('express');
 import mongoose = require('mongoose');
 import bodyParser = require('body-parser');
 import cors = require('cors');
+import path = require('path');
+import dotenv = require('dotenv');
 
-const { loadEnv } = require('./src/config/env');
-
-loadEnv();
+dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 // Força o Node a usar DNS públicos, necessário em algumas redes/hotspots
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 const app = express();
-const PORT = 8080;
+const PORT = Number(process.env.PORT) || 8080;
+const mongoUri = process.env.MONGO_URI;
+
+if (!mongoUri) {
+  throw new Error('MONGO_URI não está definido no ficheiro .env');
+}
 
 // Middleware
 app.use(bodyParser.json());
@@ -20,10 +25,6 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cors());
 
 // Conexão MongoDB 
-mongoose.connect("mongodb+srv://raquelrosas:mongo@cluster0.rk864tk.mongodb.net/infmed?retryWrites=true&w=majority&appName=Cluster0&family=4")
-  .then(() => console.log("MongoDB connected"))
-  .catch((err) => console.log(err));
-
 // Routes
 const authRoutes = require('./src/routes/AuthRoutes');
 app.use('/api/auth', authRoutes);
@@ -83,6 +84,14 @@ const planoRefeicoesRoutes = require('./src/routes/PlanoRefeicoesRoutes');
 app.use('/api/planos-refeicoes', planoRefeicoesRoutes);
 
 // Start server only after every route has been registered.
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+mongoose.connect(mongoUri)
+  .then(() => {
+    console.log('MongoDB connected');
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch(() => {
+    console.error('MongoDB connection error. Verifique MONGO_URI e a ligação de rede.');
+    process.exitCode = 1;
+  });

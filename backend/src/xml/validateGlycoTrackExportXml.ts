@@ -2,11 +2,31 @@ import fs = require('fs');
 
 const count = (value: string, pattern: RegExp) => (value.match(pattern) || []).length;
 
+const hasWellFormedTags = (xml: string) => {
+  const stack: string[] = [];
+  const tags = xml.match(/<[^>]+>/g) || [];
+
+  for (const rawTag of tags) {
+    if (rawTag.startsWith('<?') || rawTag.startsWith('<!') || rawTag.endsWith('/>')) continue;
+    const tagName = rawTag.match(/^<\/?\s*([^\s>]+)/)?.[1];
+    if (!tagName) return false;
+
+    if (rawTag.startsWith('</')) {
+      if (stack.pop() !== tagName) return false;
+    } else {
+      stack.push(tagName);
+    }
+  }
+
+  return stack.length === 0;
+};
+
 const validateGlycoTrackExportXml = (xml: string, xsdPath: string) => {
   const errors: string[] = [];
   if (!fs.existsSync(xsdPath)) return { valid: false, errors: ['Ficheiro XSD não encontrado.'] };
 
   const xsd = fs.readFileSync(xsdPath, 'utf8');
+  if (!hasWellFormedTags(xml)) errors.push('Estrutura XML mal formada.');
   if (!xsd.includes('name="glycoTrackExport"')) errors.push('O XSD não define o elemento glycoTrackExport.');
   if (!xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) errors.push('Declaração XML UTF-8 em falta.');
   if (!/<glycoTrackExport(\s|>)/.test(xml) || !xml.includes('</glycoTrackExport>')) {

@@ -23,7 +23,21 @@ export interface GerarXmlResponse {
   semDados: boolean;
 }
 
-export interface ValidarXmlResponse {
-  valido: boolean;
-  mensagens: string[];
+export interface ImportarFicheiroXmlResponse {
+  sucesso: boolean;
+  tipoResultado: 'sucesso' | 'parcial' | 'sem_novos_dados';
+  mensagem: string;
+  resumo: {
+    refeicoesImportadas: number;
+    administracoesInsulinaImportadas: number;
+    atividadesImportadas: number;
+    duplicadosIgnorados: number;
+  };
+}
+
+export interface ImportarFicheiroXmlError {
+  sucesso: false;
+  tipoResultado?: 'xml_invalido';
+  mensagem: string;
+  erros?: string[];
 }

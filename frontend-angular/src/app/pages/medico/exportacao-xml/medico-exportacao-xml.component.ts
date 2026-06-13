@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -7,9 +7,10 @@ import { MedicoExportacaoXmlService } from '../../../core/services/medico-export
 import {
   GerarXmlPayload,
   GerarXmlResponse,
+  ImportarFicheiroXmlError,
+  ImportarFicheiroXmlResponse,
   PacienteExportacao,
-  TipoDadosExportacao,
-  ValidarXmlResponse
+  TipoDadosExportacao
 } from '../../../shared/models/medico-exportacao-xml.model';
 import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
 
@@ -20,6 +21,8 @@ import { PacienteAutocompleteComponent } from '../../../shared/components/pacien
   styleUrl: './medico-exportacao-xml.component.css'
 })
 export class MedicoExportacaoXmlComponent implements OnInit {
+  @ViewChild('xmlFileInput') private xmlFileInput?: ElementRef<HTMLInputElement>;
+
   private readonly service = inject(MedicoExportacaoXmlService);
   private readonly route = inject(ActivatedRoute);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -27,11 +30,13 @@ export class MedicoExportacaoXmlComponent implements OnInit {
   pacientes: PacienteExportacao[] = [];
   payload: GerarXmlPayload = { pacienteId: '', dataInicio: '', dataFim: '', tipoDados: 'todos' };
   resultado: GerarXmlResponse | null = null;
-  validacao: ValidarXmlResponse | null = null;
   loadingPacientes = true;
   generating = false;
-  validating = false;
-  previewVisible = false;
+  ficheiroXml: File | null = null;
+  importacaoFicheiro: ImportarFicheiroXmlResponse | null = null;
+  importingFile = false;
+  fileError = '';
+  fileErrors: string[] = [];
   error = '';
   message = '';
   pacienteIdContexto = '';
@@ -57,7 +62,7 @@ export class MedicoExportacaoXmlComponent implements OnInit {
   selecionarPacienteId(pacienteId: string): void {
     this.payload.pacienteId = pacienteId;
     this.resultado = null;
-    this.validacao = null;
+    this.importacaoFicheiro = null;
   }
 
   get datasInvalidas(): boolean {
@@ -70,8 +75,6 @@ export class MedicoExportacaoXmlComponent implements OnInit {
     this.error = '';
     this.message = '';
     this.resultado = null;
-    this.validacao = null;
-    this.previewVisible = false;
     this.service.gerarXml(this.payload).pipe(finalize(() => {
       this.generating = false;
       this.changeDetector.markForCheck();
@@ -86,35 +89,10 @@ export class MedicoExportacaoXmlComponent implements OnInit {
     });
   }
 
-  validar(): void {
-    if (!this.resultado) return;
-    this.validating = true;
-    this.error = '';
-    this.service.validarXml(this.resultado.xml).pipe(finalize(() => {
-      this.validating = false;
-      this.changeDetector.markForCheck();
-    })).subscribe({
-      next: (validacao) => {
-        this.validacao = validacao;
-        this.message = validacao.valido
-          ? 'O XML é válido de acordo com o XSD definido.'
-          : 'O XML não é válido de acordo com o XSD.';
-      },
-      error: () => this.error = 'Não foi possível validar o XML.'
-    });
-  }
-
   descarregarXml(): void {
     if (!this.resultado) return;
     const nome = this.resultado.pacienteNome.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    this.download(this.resultado.xml, `glycotrack-export-paciente-${nome}-${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
-  }
-
-  descarregarXsd(): void {
-    this.service.downloadXsd().subscribe({
-      next: (xsd) => this.download(xsd, 'glycotrack-export.xsd', 'application/xml'),
-      error: () => this.error = 'Não foi possível descarregar o XSD.'
-    });
+    this.download(this.resultado.xml, `glicotrack-export-paciente-${nome}-${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
   }
 
   copiarXml(): void {
@@ -123,6 +101,65 @@ export class MedicoExportacaoXmlComponent implements OnInit {
       this.message = 'XML copiado.';
       this.changeDetector.markForCheck();
     }).catch(() => this.error = 'Não foi possível copiar o XML.');
+  }
+
+  selecionarFicheiroXml(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.ficheiroXml = input.files?.[0] || null;
+    this.importacaoFicheiro = null;
+    this.fileError = '';
+    this.fileErrors = [];
+
+    if (this.ficheiroXml && !this.ficheiroXml.name.toLowerCase().endsWith('.xml')) {
+      this.fileError = 'Selecione um ficheiro com extensão .xml.';
+      this.ficheiroXml = null;
+      input.value = '';
+    }
+  }
+
+  importarFicheiroXml(): void {
+    if (!this.ficheiroXml || !this.payload.pacienteId) return;
+    this.importingFile = true;
+    this.importacaoFicheiro = null;
+    this.fileError = '';
+    this.fileErrors = [];
+    this.service.importarFicheiroXml(this.ficheiroXml, this.payload.pacienteId).pipe(finalize(() => {
+      this.importingFile = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: (resultado) => this.importacaoFicheiro = resultado,
+      error: (response) => {
+        const error = response.error as ImportarFicheiroXmlError | undefined;
+        this.fileError = error?.mensagem || 'Não foi possível importar os dados.';
+        this.fileErrors = error?.erros || [];
+      }
+    });
+  }
+
+  limparImportacaoXml(): void {
+    this.ficheiroXml = null;
+    this.importacaoFicheiro = null;
+    this.importingFile = false;
+    this.fileError = '';
+    this.fileErrors = [];
+    if (this.xmlFileInput) this.xmlFileInput.nativeElement.value = '';
+  }
+
+  get totalImportados(): number {
+    const resumo = this.importacaoFicheiro?.resumo;
+    return resumo
+      ? resumo.refeicoesImportadas + resumo.administracoesInsulinaImportadas + resumo.atividadesImportadas
+      : 0;
+  }
+
+  get temDuplicadosImportacao(): boolean {
+    return Boolean(this.importacaoFicheiro?.resumo.duplicadosIgnorados);
+  }
+
+  get tipoMensagemImportacao(): 'sucesso' | 'parcial' | 'sem_novos_dados' {
+    if (!this.totalImportados) return 'sem_novos_dados';
+    if (this.totalImportados && this.temDuplicadosImportacao) return 'parcial';
+    return 'sucesso';
   }
 
   tipoLabel(tipo: TipoDadosExportacao): string {
@@ -139,10 +176,6 @@ export class MedicoExportacaoXmlComponent implements OnInit {
     const fim = this.formatarData(this.resultado.dataFim);
     if (!inicio && !fim) return 'Todo o histórico disponível';
     return `${inicio || 'Sem início'} a ${fim || 'Sem fim'}`;
-  }
-
-  alternarPreview(): void {
-    this.previewVisible = !this.previewVisible;
   }
 
   private formatarData(value: string): string {

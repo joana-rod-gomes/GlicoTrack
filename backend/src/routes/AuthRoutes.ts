@@ -265,17 +265,15 @@ router.post('/forgot-password', async (req, res) => {
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashResetToken(token);
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     await PasswordResetToken.deleteMany({ userId: user._id });
-    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
+    const resetToken = await PasswordResetToken.create({ userId: user._id, tokenHash });
 
     try {
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
       await sendPasswordResetLink(
         user.email,
-        `${frontendUrl}/reset-password/${token}`,
-        60
+        `${frontendUrl}/reset-password/${token}`
       );
     } catch (error) {
       await PasswordResetToken.findByIdAndDelete(resetToken._id);
@@ -304,13 +302,12 @@ const resetPassword = async (req: express.Request, res: express.Response) => {
     const tokenHash = hashResetToken(token);
     const resetToken = await PasswordResetToken.findOneAndDelete({
       tokenHash,
-      usedAt: { $exists: false },
-      expiresAt: { $gt: new Date() }
+      usedAt: { $exists: false }
     });
-    if (!resetToken) return res.status(400).json({ error: 'Link inválido ou expirado' });
+    if (!resetToken) return res.status(400).json({ error: 'O link de recuperação é inválido ou já foi utilizado. Solicite um novo email.' });
 
     const user = await User.findById(resetToken.userId);
-    if (!user) return res.status(400).json({ error: 'Link inválido ou expirado' });
+    if (!user) return res.status(400).json({ error: 'O link de recuperação é inválido ou já foi utilizado. Solicite um novo email.' });
 
     user.password = await bcrypt.hash(novaPassword, 10);
     await user.save();

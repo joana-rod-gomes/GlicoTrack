@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { InsulinaService } from '../../../core/services/insulina.service';
 import {
@@ -14,7 +14,7 @@ type Associacao = 'todos' | 'sim' | 'nao';
 
 @Component({
   selector: 'app-medico-insulina',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './medico-insulina.component.html',
   styleUrl: './medico-insulina.component.css'
 })
@@ -38,6 +38,8 @@ export class MedicoInsulinaComponent implements OnInit {
   associacao: Associacao = 'todos';
   dataInicio = '';
   dataFim = '';
+  readonly limiteAdministracoesVisiveis = 8;
+  mostrarTodasAdministracoes = false;
   loading = true;
   error = '';
 
@@ -86,6 +88,12 @@ export class MedicoInsulinaComponent implements OnInit {
 
       return correspondePeriodo && correspondeTipo && correspondeAssociacao;
     });
+  }
+
+  get administracoesVisiveis(): AdministracaoInsulina[] {
+    return this.mostrarTodasAdministracoes
+      ? this.filtradas
+      : this.filtradas.slice(0, this.limiteAdministracoesVisiveis);
   }
 
   get doseTotal(): number {
@@ -144,6 +152,11 @@ export class MedicoInsulinaComponent implements OnInit {
     this.associacao = 'todos';
     this.dataInicio = '';
     this.dataFim = '';
+    this.reiniciarAdministracoesVisiveis();
+  }
+
+  reiniciarAdministracoesVisiveis(): void {
+    this.mostrarTodasAdministracoes = false;
   }
 
   trackById(_: number, item: AdministracaoInsulina): string {
