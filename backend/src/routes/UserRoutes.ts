@@ -8,7 +8,7 @@ const Paciente = require('../models/paciente');
 const Medico = require('../models/medico');
 const { verifyTokenByRole } = require('../middleware/auth');
 const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
-
+const { registarLog } = require('../services/securityLogService');
 router.use(verifyTokenByRole(['admin']));
 
 
@@ -41,6 +41,7 @@ router.post('/register', async (req, res) => {
     });
 
     await user.save();
+    await user.save();
 
     // se for paciente
     if (role === 'paciente') {
@@ -50,6 +51,12 @@ router.post('/register', async (req, res) => {
       });
 
       await paciente.save();
+      await registarLog(
+      'public_register',
+      user,
+      `Paciente criou conta através do registo público (${user.email})`
+    );
+      await user.save();
     }
 
     // se for medico
@@ -62,11 +69,18 @@ router.post('/register', async (req, res) => {
       });
 
       await medico.save();
+      await user.save();
     }
 
     // remover password da resposta
     const safeUser = user.toObject();
     delete safeUser.password;
+
+    await registarLog(
+      'user_created',
+      (req as any).user,
+      `Criou o utilizador ${user.email} com função ${user.role}`
+    );
 
     res.status(201).json({
       message: 'Utilizador criado com sucesso',
@@ -136,6 +150,12 @@ router.get('/:id', async (req, res) => {
 router.put('/:id', async (req, res) => {
 
   try {
+    const oldUser = await User.findById(req.params.id);
+    if (String((req as any).user.id) === String(req.params.id) && req.body.ativo === false) {
+  return res.status(400).json({
+    error: 'Não pode desativar a sua própria conta.'
+  });
+}
     const updates = { ...req.body };
 
     if (updates.password !== undefined) {
@@ -150,7 +170,11 @@ router.put('/:id', async (req, res) => {
       updates,
       { new: true }
     );
-
+    await registarLog(
+      'user_updated',
+      (req as any).user,
+      `Atualizou o utilizador ${user.email}`
+    );
     if (!user) {
 
       return res.status(404).json({
@@ -158,7 +182,24 @@ router.put('/:id', async (req, res) => {
       });
 
     }
+    let descricao = `Atualizou o utilizador ${user.email}`;
 
+    if (oldUser && oldUser.ativo !== user.ativo) {
+
+      descricao =
+        `O utilizador ${user.email} passou de ${
+          oldUser.ativo ? 'ativo' : 'inativo'
+        } para ${
+          user.ativo ? 'ativo' : 'inativo'
+        }`;
+
+    }
+
+    await registarLog(
+      'user_updated',
+      (req as any).user,
+      descricao
+);
     res.json({
       message: 'Utilizador atualizado',
       data: user
@@ -193,7 +234,11 @@ router.delete('/:id', async (req, res) => {
     res.json({
       message: 'Utilizador apagado'
     });
-
+    await registarLog(
+      'user_deleted',
+      (req as any).user,
+      `Apagou o utilizador ${user.email}`
+    );
   } catch (error) {
 
     res.status(500).json({

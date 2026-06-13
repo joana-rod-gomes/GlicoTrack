@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
-import { AlertService } from '../../../core/services/alert.service';
 import { UserService } from '../../../core/services/user.service';
 import { User } from '../../../shared/models/user.model';
 
@@ -21,6 +20,7 @@ import { User } from '../../../shared/models/user.model';
       <article class="metric"><span>Pacientes</span><strong>{{ countRole('paciente') }}</strong></article>
       <article class="metric"><span>Médicos</span><strong>{{ countRole('medico') }}</strong></article>
       <article class="metric"><span>Administradores</span><strong>{{ countRole('admin') }}</strong></article>
+      <article class="metric"><span>Contas ativas</span><strong>{{ totalAtivos }}</strong></article>
       <article class="metric"><span>Estado</span><strong>{{ status }}</strong></article>
     </section>
 
@@ -32,29 +32,27 @@ import { User } from '../../../shared/models/user.model';
 })
 export class DashboardComponent implements OnInit {
   private readonly users = inject(UserService);
-  private readonly alerts = inject(AlertService);
   private readonly cdr = inject(ChangeDetectorRef);
   allUsers: User[] = [];
-  totalAlerts: number | string = '...';
   status = 'A carregar';
 
   get totalUsers(): number {
   return this.allUsers.length;
 }
+  get totalAtivos(): number {
+    return this.allUsers.filter((user) => user.ativo !== false).length;
+  }
+
 
   ngOnInit(): void {
-  forkJoin({
-    users: this.users.list().pipe(catchError(() => of([]))),
-    alerts: this.alerts.list().pipe(catchError(() => of([])))
-  }).subscribe(({ users, alerts }) => {
+  this.users.list().pipe(
+    catchError(() => of([]))
+  ).subscribe((users) => {
     this.allUsers = Array.isArray(users) ? [...users] : [];
-    this.totalAlerts = Array.isArray(alerts) ? alerts.length : 0;
     this.status = 'Operacional';
-
     this.cdr.detectChanges();
   });
 }
-
   countRole(role: string): number {
   return this.allUsers.filter((user) => user.role === role).length;
 }

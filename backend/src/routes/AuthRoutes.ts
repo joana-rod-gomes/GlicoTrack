@@ -11,6 +11,7 @@ const PasswordResetToken = require('../models/passwordResetToken');
 const { getJwtSecret } = require('../config/env');
 const { verifyToken } = require('../middleware/auth');
 const { sendPasswordResetLink } = require('../services/passwordResetMailer');
+const { registarLog } = require('../services/securityLogService');
 const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
 
 const router = express.Router();
@@ -135,16 +136,42 @@ router.post('/login', async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (!user) {
-      return res.status(401).json({ error: 'Credenciais invalidas' });
+  await registarLog(
+    'login_failed',
+    { email, role: '-' },
+    `Tentativa de login falhada: email não registado (${email})`
+  );
+
+  return res.status(401).json({ error: 'Credenciais invalidas' });
+
     }
+    if (user.ativo === false) {
+  await registarLog(
+    'login_blocked',
+    user,
+    `Tentativa de login bloqueada: conta desativada (${user.email})`
+  );
+
+  return res.status(403).json({
+    error: 'Conta desativada. Contacte o administrador.'
+  });
+}
 
     const passwordMatches = await bcrypt.compare(password, user.password);
 
     if (!passwordMatches) {
-      return res.status(401).json({ error: 'Credenciais invalidas' });
-    }
+  await registarLog(
+    'login_failed',
+    user,
+    `Tentativa de login falhada: password incorreta (${user.email})`
+  );
+
+  return res.status(401).json({ error: 'Credenciais invalidas' });
+}
 
     const token = createToken(user);
+
+    await registarLog('login', user, 'Utilizador iniciou sessão');
 
     res.json({
       message: 'Login efetuado com sucesso',
@@ -234,6 +261,7 @@ router.post('/forgot-password', async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: emailNotFoundMessage });
     }
+    await registarLog('forgot_password', user, 'Utilizador pediu recuperação de palavra-passe');
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashResetToken(token);
@@ -287,7 +315,7 @@ const resetPassword = async (req: express.Request, res: express.Response) => {
     user.password = await bcrypt.hash(novaPassword, 10);
     await user.save();
     await PasswordResetToken.deleteMany({ userId: user._id });
-    return res.json({ message: 'Palavra-passe alterada com sucesso.' });
+    await registarLog('reset_password', user, 'Utilizador redefiniu a palavra-passe');
   } catch (error) {
     return res.status(500).json({ error: 'Não foi possível alterar a palavra-passe.' });
   }
@@ -295,5 +323,29 @@ const resetPassword = async (req: express.Request, res: express.Response) => {
 
 router.post('/reset-password/:token', resetPassword);
 router.post('/reset-password', resetPassword);
+
+router.post('/logout', verifyToken, async (req, res) => {
+
+  try {
+
+    await registarLog(
+      'logout',
+      (req as any).user,
+      `Logout efetuado`
+    );
+
+    res.json({
+      message: 'Logout efetuado com sucesso'
+    });
+
+  } catch (error) {
+
+    res.status(500).json({
+      error: 'Erro ao efetuar logout'
+    });
+
+  }
+
+});
 
 module.exports = router;

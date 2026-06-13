@@ -31,6 +31,9 @@ app.use('/api/auth', authRoutes);
 const userRoutes = require('./src/routes/UserRoutes');
 app.use('/api/users', userRoutes);
 
+const securityLogRoutes = require('./src/routes/SecurityLogRoutes');
+app.use('/api/security-logs', securityLogRoutes);
+
 const exportRoutes = require('./src/routes/ExportRoutes');
 app.use('/api/export', exportRoutes);
 

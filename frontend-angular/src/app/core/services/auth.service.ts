@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, catchError, of } from 'rxjs';
 import { ApiService } from './api.service';
 import { LoginResponse, User } from '../../shared/models/user.model';
 
@@ -37,10 +37,26 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.userKey);
-    localStorage.removeItem(this.roleKey);
+  const token = this.getToken();
+
+  if (token) {
+    this.http.post(
+      `${this.api.baseUrl}/api/auth/logout`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    ).pipe(
+      catchError(() => of(null))
+    ).subscribe();
   }
+
+  localStorage.removeItem(this.tokenKey);
+  localStorage.removeItem(this.userKey);
+  localStorage.removeItem(this.roleKey);
+}
 
   getToken(): string | null {
     return localStorage.getItem(this.tokenKey);
