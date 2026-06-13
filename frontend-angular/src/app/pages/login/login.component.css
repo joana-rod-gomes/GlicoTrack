@@ -306,3 +306,97 @@
   height: 60px;
   object-fit: contain;
 }
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+
+  width: auto;
+  height: auto;
+  min-height: auto;
+
+  color: #7a8a84;
+  cursor: pointer;
+
+  box-shadow: none;
+}
+.password-toggle:hover {
+  background: transparent;
+}
+
+.password-toggle .bi {
+  font-size: 1.1rem;
+}
+.password-field input {
+  width: 100%;
+  padding-right: 40px;
+}
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 50px;
+}
+
+.password-field .password-toggle {
+  position: absolute !important;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: auto !important;
+  min-width: auto !important;
+  height: auto !important;
+  min-height: auto !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #2c7a63;
+  cursor: pointer;
+}
+
+.password-field .password-toggle:hover {
+  background: transparent !important;
+}
+
+.password-field .password-toggle i {
+  font-size: 1.25rem;
+}
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-textfield-decoration-container {
+  display: none !important;
+}
+input[type="password"]::-ms-reveal {
+  display: none;
+}

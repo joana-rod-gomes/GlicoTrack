@@ -9,6 +9,56 @@ const Medico = require('../models/medico');
 const { verifyTokenByRole } = require('../middleware/auth');
 const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
 const { registarLog } = require('../services/securityLogService');
+
+router.post('/public-register', async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ error: passwordPolicyMessage });
+    }
+
+    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (existingUser) {
+      return res.status(400).json({
+        error: 'Já existe uma conta com este email.'
+      });
+    }
+
+    const user = new User({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password: await bcrypt.hash(password, 10),
+      role: 'paciente',
+      ativo: true
+    });
+
+    await user.save();
+
+    const paciente = new Paciente({
+      userId: user._id
+    });
+
+    await paciente.save();
+
+    
+
+    const safeUser = user.toObject();
+    delete safeUser.password;
+
+    res.status(201).json({
+      message: 'Conta criada com sucesso',
+      data: safeUser
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      error: (error as Error).message
+    });
+  }
+});
+
 router.use(verifyTokenByRole(['admin']));
 
 
@@ -51,11 +101,7 @@ router.post('/register', async (req, res) => {
       });
 
       await paciente.save();
-      await registarLog(
-      'public_register',
-      user,
-      `Paciente criou conta através do registo público (${user.email})`
-    );
+      
       await user.save();
     }
 

@@ -30,7 +30,14 @@
         </small>
 
         <label for="register-password">Palavra-passe</label>
-        <input id="register-password" type="password" formControlName="password" autocomplete="new-password">
+        <div class="password-field">
+          <input id="register-password" [type]="showRegisterPassword ? 'text' : 'password'" formControlName="password"
+            autocomplete="new-password">
+        
+          <button type="button" class="password-toggle" (click)="showRegisterPassword = !showRegisterPassword">
+            <i class="bi" [class.bi-eye]="!showRegisterPassword" [class.bi-eye-slash]="showRegisterPassword"></i>
+          </button>
+        </div>
         <small class="field-error" *ngIf="hasRegisterError('password', 'required')">
           Introduza uma palavra-passe.
         </small>
@@ -39,7 +46,14 @@
         </small>
 
         <label for="register-confirm-password">Confirmar palavra-passe</label>
-        <input id="register-confirm-password" type="password" formControlName="confirmPassword" autocomplete="new-password">
+        <div class="password-field">
+          <input id="register-confirm-password" [type]="showConfirmPassword ? 'text' : 'password'"
+            formControlName="confirmPassword" autocomplete="new-password">
+        
+          <button type="button" class="password-toggle" (click)="showConfirmPassword = !showConfirmPassword">
+            <i class="bi" [class.bi-eye]="!showConfirmPassword" [class.bi-eye-slash]="showConfirmPassword"></i>
+          </button>
+        </div>
         <small class="field-error" *ngIf="hasRegisterError('confirmPassword', 'required')">
           Confirme a palavra-passe.
         </small>
@@ -72,7 +86,14 @@
         </small>
 
         <label for="login-password">Palavra-passe</label>
-        <input id="login-password" type="password" formControlName="password" autocomplete="current-password">
+        <div class="password-field">
+        <input id="login-password" [type]="showLoginPassword ? 'text' : 'password'" formControlName="password"
+          autocomplete="current-password">
+        
+        <button type="button" class="password-toggle" (click)="showLoginPassword = !showLoginPassword">
+          <i class="bi" [class.bi-eye]="!showLoginPassword" [class.bi-eye-slash]="showLoginPassword"></i>
+        </button>
+        </div>
         <small class="field-error" *ngIf="hasLoginError('password', 'required')">
           Introduza a sua palavra-passe.
         </small>
