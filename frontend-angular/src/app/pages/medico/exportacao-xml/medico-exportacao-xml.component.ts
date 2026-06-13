@@ -92,7 +92,7 @@ export class MedicoExportacaoXmlComponent implements OnInit {
   descarregarXml(): void {
     if (!this.resultado) return;
     const nome = this.resultado.pacienteNome.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    this.download(this.resultado.xml, `glycotrack-export-paciente-${nome}-${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
+    this.download(this.resultado.xml, `glicotrack-export-paciente-${nome}-${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
   }
 
   copiarXml(): void {

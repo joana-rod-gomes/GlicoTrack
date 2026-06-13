@@ -8,7 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
   template: `
     <div class="admin-layout">
       <aside class="sidebar">
-        <div class="brand">GlycoTrack</div>
+        <div class="brand">GlicoTrack</div>
 
         <nav>
           <a routerLink="/paciente/dashboard" routerLinkActive="active">Dashboard</a>

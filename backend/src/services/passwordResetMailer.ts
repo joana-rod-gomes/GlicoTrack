@@ -42,7 +42,7 @@ const sendPasswordResetLink = async (email: string, resetLink: string) => {
   await transporter.sendMail({
     from: config.from,
     to: email,
-    subject: 'GlycoTrack - Repor palavra-passe',
+    subject: 'GlicoTrack - Repor palavra-passe',
     text: [
       'Olá!',
       'Recebemos um pedido para redefinir a sua palavra-passe.',

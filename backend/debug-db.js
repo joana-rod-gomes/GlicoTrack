@@ -1,6 +1,16 @@
 const mongoose = require('mongoose');
+const dns = require('dns');
+const path = require('path');
+const dotenv = require('dotenv');
 
-const uri = "mongodb+srv://raquelrosas:mongo@cluster0.rk864tk.mongodb.net/infmed?retryWrites=true&w=majority&appName=Cluster0&family=4";
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+const uri = process.env.MONGO_URI;
+
+if (!uri) {
+  throw new Error('MONGO_URI não está definido no ficheiro .env');
+}
 
 (async () => {
   try {
@@ -29,8 +39,8 @@ const uri = "mongodb+srv://raquelrosas:mongo@cluster0.rk864tk.mongodb.net/infmed
     });
 
     await mongoose.disconnect();
-  } catch (err) {
-    console.error('ERROR', err);
+  } catch (_err) {
+    console.error('MongoDB connection error. Verifique MONGO_URI e a ligação de rede.');
     process.exit(1);
   }
 })();
