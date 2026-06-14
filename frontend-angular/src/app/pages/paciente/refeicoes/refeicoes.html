@@ -79,16 +79,16 @@
       <h5 class="mb-0">Histórico alimentar</h5>
 
       <div class="d-flex gap-2">
-        <select class="form-select form-select-sm">
-          <option>Todos os tipos</option>
-          <option>Pequeno-almoço</option>
-          <option>Almoço</option>
-          <option>Jantar</option>
-          <option>Lanche</option>
-          <option>Ceia</option>
-        </select>
+        <select class="form-select form-select-sm" [(ngModel)]="tipoFiltro" (ngModelChange)="paginaAtual = 1">
+        <option value="">Todos os tipos</option>
+        <option value="pequeno_almoco">Pequeno-almoço</option>
+        <option value="almoco">Almoço</option>
+        <option value="jantar">Jantar</option>
+        <option value="lanche">Lanche</option>
+        <option value="ceia">Ceia</option>
+      </select>
 
-        <input type="date" class="form-control form-control-sm">
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="dataFiltro" (ngModelChange)="paginaAtual = 1">
       </div>
     </div>
 
@@ -112,7 +112,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let refeicao of refeicoes">
+          <tr *ngFor="let refeicao of refeicoesPaginadas">
             <td>{{ refeicao.tipoRefeicao }}</td>
             <td>{{ refeicao.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
             <td>{{ refeicao.totalCalorias || 0 }} kcal</td>
@@ -135,6 +135,25 @@
         </tbody>
 
       </table>
+      <div class="pagination-container">
+  <button
+    type="button"
+    class="secondary"
+    (click)="paginaAnterior()"
+    [disabled]="paginaAtual === 1">
+    ◀ Anterior
+  </button>
+
+  <span>Página {{ paginaAtual }} de {{ totalPaginas }}</span>
+
+  <button
+    type="button"
+    class="secondary"
+    (click)="proximaPagina()"
+    [disabled]="paginaAtual === totalPaginas">
+    Seguinte ▶
+  </button>
+</div>
     </div>
   </section>
 

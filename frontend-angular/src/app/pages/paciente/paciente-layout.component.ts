@@ -15,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
           <a routerLink="/paciente/refeicoes" routerLinkActive="active">Refeições</a>
           <a routerLink="/paciente/insulina" routerLinkActive="active">Insulina</a>
           <a routerLink="/paciente/atividades" routerLinkActive="active">Atividades</a>
+          <a routerLink="/paciente/planos-refeicoes" routerLinkActive="active">Planos de refeição</a>
           <a routerLink="/paciente/alertas" routerLinkActive="active">Alertas</a>
           <a routerLink="/paciente/perfil" routerLinkActive="active">Perfil</a>
         </nav>

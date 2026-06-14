@@ -66,15 +66,23 @@
       <h5 class="mb-0">Histórico de atividades</h5>
 
       <div class="d-flex gap-2">
-        <select class="form-select form-select-sm">
-          <option>Todas as intensidades</option>
-          <option>Baixa</option>
-          <option>Moderada</option>
-          <option>Alta</option>
-        </select>
+  <select
+    class="form-select form-select-sm"
+    [(ngModel)]="intensidadeFiltro"
+    (ngModelChange)="paginaAtual = 1">
 
-        <input type="date" class="form-control form-control-sm">
-      </div>
+    <option value="">Todas as intensidades</option>
+    <option value="baixa">Baixa</option>
+    <option value="moderada">Moderada</option>
+    <option value="alta">Alta</option>
+  </select>
+
+  <input
+    type="date"
+    class="form-control form-control-sm"
+    [(ngModel)]="dataFiltro"
+    (ngModelChange)="paginaAtual = 1">
+</div>
     </div>
 
     <div *ngIf="!loading && atividades.length === 0" class="alert alert-warning">
@@ -96,7 +104,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let atividade of atividades">
+          <tr *ngFor="let atividade of atividadesPaginadas">
             <td>{{ atividade.tipoAtividade }}</td>
             <td>{{ atividade.duracaoMinutos }} min</td>
             <td>{{ atividade.intensidade }}</td>
@@ -127,6 +135,31 @@
         </tbody>
 
       </table>
+      <div class="pagination-container">
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="paginaAnterior()"
+    [disabled]="paginaAtual === 1">
+
+    ◀ Anterior
+
+  </button>
+
+  <span>
+    Página {{ paginaAtual }} de {{ totalPaginas }}
+  </span>
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="proximaPagina()"
+    [disabled]="paginaAtual === totalPaginas">
+
+    Seguinte ▶
+
+  </button>
+
+</div>
     </div>
   </section>
 

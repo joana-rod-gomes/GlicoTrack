@@ -52,7 +52,7 @@ export class LoginComponent {
   readonly demoUsers = {
     medico: { email: 'medico@glicotrack.pt', password: 'medico123' },
     admin: { email: 'maria.admin@email.com', password: '123Maria!' },
-    paciente: { email: 'ana.silva.demo@email.com', password: 'Ana123!!' }
+    paciente: { email: 'miguel.silva.demo@email.com', password: '123Paci!' }
   } as const;
 
   isRegisterMode = false;

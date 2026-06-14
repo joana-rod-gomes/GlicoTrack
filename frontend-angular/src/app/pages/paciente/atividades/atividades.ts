@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 
 @Component({
   selector: 'app-atividades',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './atividades.html',
   styleUrl: './atividades.css'
 })
@@ -15,6 +16,10 @@ export class Atividades implements OnInit {
   atividades: any[] = [];
   loading = true;
   error = '';
+  paginaAtual = 1;
+  itensPorPagina = 10;
+  intensidadeFiltro = '';
+  dataFiltro = '';
 
   ngOnInit(): void {
     this.carregarAtividades();
@@ -57,4 +62,47 @@ export class Atividades implements OnInit {
   get totalCalorias(): number {
     return this.atividades.reduce((total, a) => total + (a.caloriasEstimadas || 0), 0);
   }
+
+get atividadesFiltradas(): any[] {
+  return this.atividades.filter((atividade) => {
+    const intensidade = String(atividade.intensidade || '').toLowerCase();
+
+    const intensidadeMatch =
+      !this.intensidadeFiltro ||
+      intensidade === this.intensidadeFiltro.toLowerCase();
+
+    const data = atividade.dataHora
+      ? new Date(atividade.dataHora).toISOString().slice(0, 10)
+      : '';
+
+    const dataMatch =
+      !this.dataFiltro ||
+      data === this.dataFiltro;
+
+    return intensidadeMatch && dataMatch;
+  });
+}
+
+get atividadesPaginadas(): any[] {
+  const inicio = (this.paginaAtual - 1) * this.itensPorPagina;
+  const fim = inicio + this.itensPorPagina;
+
+  return this.atividadesFiltradas.slice(inicio, fim);
+}
+
+get totalPaginas(): number {
+  return Math.ceil(this.atividadesFiltradas.length / this.itensPorPagina) || 1;
+}
+
+paginaAnterior(): void {
+  if (this.paginaAtual > 1) {
+    this.paginaAtual--;
+  }
+}
+
+proximaPagina(): void {
+  if (this.paginaAtual < this.totalPaginas) {
+    this.paginaAtual++;
+  }
+}
 }

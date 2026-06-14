@@ -27,8 +27,8 @@ import { MedicoInsulinaComponent } from './pages/medico/insulina/medico-insulina
 import { MedicoAtividadeFisicaComponent } from './pages/medico/atividade-fisica/medico-atividade-fisica.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
-
-
+import { PlanosRefeicoes } from './pages/paciente/planos-refeicoes/planos-refeicoes';
+import { PacientePlanoRefeicoesDetalhe } from './pages/paciente/plano-refeicoes-detalhe/plano-refeicoes-detalhe';
 
 //Pacientes
 import { Alertas } from './pages/paciente/alertas/alertas';
@@ -127,10 +127,15 @@ export const routes: Routes = [
       { path: 'atividades', component: Atividades },
       { path: 'registar-atividade', component: RegistarAtividade },
       { path: 'editar-atividade', component: EditarAtividade },
+      { path: 'planos-refeicoes', component: PlanosRefeicoes },
+      { path: 'planos-refeicoes/:id', component: PacientePlanoRefeicoesDetalhe },
+
+     
 
       { path: 'alertas', component: Alertas },
 
       { path: 'perfil', component: Perfil }
+
     ]
   },
 

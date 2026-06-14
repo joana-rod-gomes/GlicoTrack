@@ -1,0 +1,132 @@
+<main class="container admin-shell py-4">
+
+  <section class="admin-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="admin-eyebrow">Plano alimentar</div>
+      <h1 class="h3 mb-1">Planos de refeições</h1>
+      <p class="text-muted mb-0">
+        Consulte os planos de refeições atribuídos pelo seu médico.
+      </p>
+    </div>
+  </section>
+
+  <div *ngIf="loading" class="alert alert-info">
+    A carregar planos de refeiçs...
+  </div>
+
+  <div *ngIf="error && !loading" class="alert alert-danger">
+    {{ error }}
+  </div>
+<section class="admin-panel mb-4" *ngIf="!loading && planoAtivo">
+  <h5 class="mb-3">Plano ativo no momento</h5>
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <strong>{{ planoAtivo.nomePlano }}</strong>
+      <p class="text-muted mb-0">
+        {{ planoAtivo.dataInicio | date:'dd/MM/yyyy' }} -
+        {{ planoAtivo.dataFim | date:'dd/MM/yyyy' }}
+      </p>
+    </div>
+
+    <div class="col-md-3">
+      <span class="badge bg-success">Ativo</span>
+    </div>
+
+    <div class="col-md-3">
+      {{ planoAtivo.totais?.calorias || planoAtivo.totalCalorias || 0 }} kcal/dia
+    </div>
+  </div>
+</section>
+  <section class="admin-panel">
+
+    <div *ngIf="!loading && planos.length === 0" class="alert alert-warning">
+      Ainda não existem planos de refeições atribuídos.
+    </div>
+
+    <div class="table-responsive" *ngIf="!loading && planos.length > 0">
+
+      <table class="table table-hover align-middle admin-table">
+
+        <thead>
+          <tr>
+            <th>Nome do plano</th>
+            <th>Data início</th>
+            <th>Data fim</th>
+            <th>Estado</th>
+            <th>Criado por</th>
+            <th>Calorias/dia</th>
+            <th class="actions-cell">Ações</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let plano of planosPaginados">
+
+            <td>{{ plano.nomePlano }}</td>
+
+            <td>
+              {{ plano.dataInicio | date:'dd/MM/yyyy' }}
+            </td>
+
+            <td>
+              {{ plano.dataFim | date:'dd/MM/yyyy' }}
+            </td>
+
+            <td>
+              {{ estadoTexto(plano.estado) }}
+            </td>
+
+            <td>
+              {{ plano.criadoPor?.name || plano.criadoPor || '—' }}
+            </td>
+
+            <td>
+              {{ plano.totais?.calorias || plano.totalCalorias || 0 }} kcal
+            </td>
+            <td class="actions-cell">
+            <a
+            [routerLink]="['/paciente/planos-refeicoes', plano._id || plano.id]"
+            class="btn btn-sm btn-success"
+            title="Ver plano">
+
+            <i class="bi bi-eye"></i>
+
+            </a>
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+      <div class="pagination-container">
+
+        <button
+          class="btn btn-outline-secondary"
+          (click)="paginaAnterior()"
+          [disabled]="paginaAtual === 1">
+
+          ◀ Anterior
+
+        </button>
+
+        <span>
+          Página {{ paginaAtual }} de {{ totalPaginas }}
+        </span>
+
+        <button
+          class="btn btn-outline-secondary"
+          (click)="proximaPagina()"
+          [disabled]="paginaAtual === totalPaginas">
+
+          Seguinte ▶
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</main>

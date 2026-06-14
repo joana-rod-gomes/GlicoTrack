@@ -18,38 +18,43 @@ export class RegistarInsulina {
   erro = '';
 
   insulina = {
-    pacienteId: 'ID_DO_PACIENTE',
-    tipoInsulina: '',
-    dose: null,
-    unidade: 'UI',
-    dataHora: '',
-    regular: false,
-    associadaARefeicao: false,
-    observacoes: ''
-  };
+  tipoInsulina: '',
+  dose: null as number | null,
+  unidade: 'UI',
+  dataHora: '',
+  regular: false,
+  associadaARefeicao: false,
+  observacoes: ''
+};
 
   guardarInsulina(): void {
-    this.erro = '';
+  this.erro = '';
 
-    if (!this.insulina.tipoInsulina) {
-      this.erro = 'Selecione o tipo de insulina.';
-      return;
-    }
-
-    if (!this.insulina.dose || this.insulina.dose <= 0) {
-      this.erro = 'Indique uma dose válida.';
-      return;
-    }
-
-    this.pacienteService.criarInsulina(this.insulina).subscribe({
-      next: () => {
-        this.sucesso = true;
-      },
-      error: () => {
-        this.erro = 'Erro ao guardar registo de insulina.';
-      }
-    });
+  if (!this.insulina.tipoInsulina) {
+    this.erro = 'Selecione o tipo de insulina.';
+    return;
   }
+
+  if (!this.insulina.dose || this.insulina.dose <= 0) {
+    this.erro = 'Indique uma dose válida.';
+    return;
+  }
+
+  const payload = {
+    ...this.insulina,
+    dataHora: this.insulina.dataHora || new Date().toISOString()
+  };
+
+  this.pacienteService.criarInsulina(payload).subscribe({
+    next: () => {
+      this.sucesso = true;
+    },
+    error: (error) => {
+      console.error('Erro ao guardar insulina:', error);
+      this.erro = error.error?.error || 'Erro ao guardar registo de insulina.';
+    }
+  });
+}
 
   verInsulina(): void {
     this.router.navigate(['/paciente/insulina']);

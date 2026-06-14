@@ -92,6 +92,12 @@ getPerfilPaciente() {
 atualizarPerfilPaciente(dados: any) {
   return this.http.put(`${this.apiUrl}/pacientes/perfil`, dados);
 }
+getPlanosRefeicoes() {
+  return this.http.get<any[]>(`${this.apiUrl}/planos-refeicoes`);
+}
 
+getPlanoRefeicoesById(id: string) {
+  return this.http.get<any>(`${this.apiUrl}/planos-refeicoes/${id}`);
+}
 
 }

@@ -105,7 +105,53 @@ router.get('/:id/historico', verifyToken, async (req, res) => {
     res.status(500).json({ error: (error as Error).message });
   }
 });
+// Buscar perfil do paciente autenticado
+router.get('/perfil', verifyTokenByRole(['paciente']), async (req, res) => {
+  try {
+    const paciente = await Paciente.findOne({ userId: (req as any).user.id })
+      .populate('userId')
+      .populate({
+        path: 'medicoId',
+        populate: { path: 'userId' }
+      });
 
+    if (!paciente) {
+      return res.status(404).json({ error: 'Perfil de paciente não encontrado' });
+    }
+
+    res.json(paciente);
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+// Atualizar perfil do paciente autenticado
+router.put('/perfil', verifyTokenByRole(['paciente']), async (req, res) => {
+  try {
+    const paciente = await Paciente.findOne({ userId: (req as any).user.id });
+
+    if (!paciente) {
+      return res.status(404).json({ error: 'Perfil de paciente não encontrado' });
+    }
+
+    delete req.body.medicoId;
+    delete req.body.userId;
+
+    Object.assign(paciente, req.body);
+    await paciente.save();
+
+    const pacienteAtualizado = await Paciente.findById(paciente._id)
+      .populate('userId')
+      .populate({
+        path: 'medicoId',
+        populate: { path: 'userId' }
+      });
+
+    res.json(pacienteAtualizado);
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+  }
+});
 // Buscar paciente por ID
 router.get('/:id', verifyToken, async (req, res) => {
   try {

@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { PacienteService } from '../../../core/services/paciente.service';
 
 @Component({
   selector: 'app-alertas',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './alertas.html',
   styleUrl: './alertas.css'
 })
@@ -16,6 +17,11 @@ export class Alertas implements OnInit {
   alertas: any[] = [];
   loading = true;
   error = '';
+  paginaAtual = 1;
+  itensPorPagina = 10;
+  tipoFiltro = '';
+  estadoFiltro = '';
+  dataFiltro = '';
 
   ngOnInit(): void {
     this.carregarAlertas();
@@ -54,4 +60,50 @@ export class Alertas implements OnInit {
   estadoTexto(visualizado: boolean): string {
     return visualizado ? 'Visualizado' : 'Pendente';
   }
+
+  get alertasFiltrados(): any[] {
+  return this.alertas.filter((alerta) => {
+    const tipoMatch =
+      !this.tipoFiltro ||
+      alerta.tipoAlerta === this.tipoFiltro;
+
+    const estadoMatch =
+      !this.estadoFiltro ||
+      (this.estadoFiltro === 'visualizado'
+        ? alerta.visualizado === true
+        : alerta.visualizado !== true);
+
+    const data = alerta.dataHora
+      ? new Date(alerta.dataHora).toISOString().slice(0, 10)
+      : '';
+
+    const dataMatch =
+      !this.dataFiltro ||
+      data === this.dataFiltro;
+
+    return tipoMatch && estadoMatch && dataMatch;
+  });
+}
+
+get alertasPaginados(): any[] {
+  const inicio = (this.paginaAtual - 1) * this.itensPorPagina;
+  const fim = inicio + this.itensPorPagina;
+
+  return this.alertasFiltrados.slice(inicio, fim);
+}
+
+get totalPaginas(): number {
+  return Math.ceil(this.alertasFiltrados.length / this.itensPorPagina) || 1;
+}
+paginaAnterior(): void {
+  if (this.paginaAtual > 1) {
+    this.paginaAtual--;
+  }
+}
+
+proximaPagina(): void {
+  if (this.paginaAtual < this.totalPaginas) {
+    this.paginaAtual++;
+  }
+}
 }

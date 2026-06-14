@@ -78,17 +78,25 @@
       <h5 class="mb-0">Histórico de insulina</h5>
 
       <div class="d-flex gap-2">
-        <select class="form-select form-select-sm">
-          <option>Todos os tipos</option>
-          <option>Rápida</option>
-          <option>Curta duração</option>
-          <option>Intermédia</option>
-          <option>Longa duração</option>
-          <option>Mistura</option>
-        </select>
+  <select
+    class="form-select form-select-sm"
+    [(ngModel)]="tipoFiltro"
+    (ngModelChange)="paginaAtual = 1">
 
-        <input type="date" class="form-control form-control-sm">
-      </div>
+    <option value="">Todos os tipos</option>
+    <option value="rapida">Rápida</option>
+    <option value="curta_duracao">Curta duração</option>
+    <option value="intermedia">Intermédia</option>
+    <option value="longa_duracao">Longa duração</option>
+    <option value="mistura">Mistura</option>
+  </select>
+
+  <input
+    type="date"
+    class="form-control form-control-sm"
+    [(ngModel)]="dataFiltro"
+    (ngModelChange)="paginaAtual = 1">
+</div>
     </div>
 
     <div *ngIf="!loading && registos.length === 0" class="alert alert-warning">
@@ -111,7 +119,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let registo of registos">
+          <tr *ngFor="let registo of registosPaginados">
             <td>{{ registo.tipoInsulina }}</td>
             <td>{{ registo.dose }}</td>
             <td>{{ registo.unidade || 'UI' }}</td>
@@ -143,6 +151,31 @@
         </tbody>
 
       </table>
+      <div class="pagination-container">
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="paginaAnterior()"
+    [disabled]="paginaAtual === 1">
+
+    ◀ Anterior
+
+  </button>
+
+  <span>
+    Página {{ paginaAtual }} de {{ totalPaginas }}
+  </span>
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="proximaPagina()"
+    [disabled]="paginaAtual === totalPaginas">
+
+    Seguinte ▶
+
+  </button>
+
+</div>
     </div>
   </section>
 

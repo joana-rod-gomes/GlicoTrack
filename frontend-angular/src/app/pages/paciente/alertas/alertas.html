@@ -23,11 +23,46 @@
   </div>
 
   <section class="admin-panel">
-    <div *ngIf="!loading && alertas.length === 0" class="alert alert-warning">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Histórico de alertas</h5>
+
+  <div class="d-flex gap-2">
+    <select
+      class="form-select form-select-sm"
+      [(ngModel)]="tipoFiltro"
+      (ngModelChange)="paginaAtual = 1">
+
+      <option value="">Todos os tipos</option>
+      <option value="excesso_acucar">Excesso de açúcar</option>
+      <option value="excesso_hidratos">Excesso de hidratos</option>
+      <option value="refeicao_inadequada">Refeição inadequada</option>
+      <option value="dose_insulina_nao_registada">Insulina não registada</option>
+      <option value="atividade_insuficiente">Atividade insuficiente</option>
+      <option value="ausencia_registos">Ausência de registos</option>
+    </select>
+
+    <select
+      class="form-select form-select-sm"
+      [(ngModel)]="estadoFiltro"
+      (ngModelChange)="paginaAtual = 1">
+
+      <option value="">Todos os estados</option>
+      <option value="pendente">Pendente</option>
+      <option value="visualizado">Visualizado</option>
+    </select>
+
+    <input
+      type="date"
+      class="form-control form-control-sm"
+      [(ngModel)]="dataFiltro"
+      (ngModelChange)="paginaAtual = 1">
+  </div>
+</div>
+    <div *ngIf="!loading && alertasFiltrados.length === 0" class="alert alert-warning">
       Ainda não existem alertas.
     </div>
 
-    <div class="table-responsive" *ngIf="!loading && alertas.length > 0">
+    <div class="table-responsive" *ngIf="!loading && alertasFiltrados.length > 0">
       <table class="table table-hover align-middle admin-table">
         <thead>
           <tr>
@@ -41,7 +76,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let alerta of alertas">
+          <tr *ngFor="let alerta of alertasPaginados">
             <td>{{ alerta.tipoAlerta }}</td>
             <td>{{ alerta.mensagem }}</td>
             <td class="actions-cell">
@@ -65,6 +100,25 @@
           </tr>
         </tbody>
       </table>
+      <div class="pagination-container">
+  <button
+    class="btn btn-outline-secondary"
+    (click)="paginaAnterior()"
+    [disabled]="paginaAtual === 1">
+    ◀ Anterior
+  </button>
+
+  <span>
+    Página {{ paginaAtual }} de {{ totalPaginas }}
+  </span>
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="proximaPagina()"
+    [disabled]="paginaAtual === totalPaginas">
+    Seguinte ▶
+  </button>
+</div>
     </div>
   </section>
 

@@ -716,3 +716,20 @@ table tbody tr:hover td,
 .table-actions button {
   width: 100px;
 }
+.form-check-input {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  margin-top: 3px;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-check-label {
+  margin: 0;
+}

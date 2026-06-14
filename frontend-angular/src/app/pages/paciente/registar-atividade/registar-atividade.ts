@@ -18,42 +18,47 @@ export class RegistarAtividade {
   erro = '';
 
   atividade = {
-    pacienteId: 'ID_DO_PACIENTE',
-    tipoAtividade: '',
-    duracaoMinutos: null as number | null,
-    intensidade: '',
-    caloriasEstimadas: null as number | null,
-    dataHora: '',
-    observacoes: ''
-  };
+  tipoAtividade: '',
+  duracaoMinutos: null as number | null,
+  intensidade: '',
+  caloriasEstimadas: null as number | null,
+  dataHora: '',
+  observacoes: ''
+};
 
   guardarAtividade(): void {
-    this.erro = '';
+  this.erro = '';
 
-    if (!this.atividade.tipoAtividade) {
-      this.erro = 'Indique o tipo de atividade.';
-      return;
-    }
-
-    if (!this.atividade.duracaoMinutos || this.atividade.duracaoMinutos <= 0) {
-      this.erro = 'Indique uma duração válida.';
-      return;
-    }
-
-    if (!this.atividade.intensidade) {
-      this.erro = 'Selecione a intensidade.';
-      return;
-    }
-
-    this.pacienteService.criarAtividade(this.atividade).subscribe({
-      next: () => {
-        this.sucesso = true;
-      },
-      error: () => {
-        this.erro = 'Erro ao guardar atividade física.';
-      }
-    });
+  if (!this.atividade.tipoAtividade) {
+    this.erro = 'Indique o tipo de atividade.';
+    return;
   }
+
+  if (!this.atividade.duracaoMinutos || this.atividade.duracaoMinutos <= 0) {
+    this.erro = 'Indique uma duração válida.';
+    return;
+  }
+
+  if (!this.atividade.intensidade) {
+    this.erro = 'Selecione a intensidade.';
+    return;
+  }
+
+  const payload = {
+    ...this.atividade,
+    dataHora: this.atividade.dataHora || new Date().toISOString()
+  };
+
+  this.pacienteService.criarAtividade(payload).subscribe({
+    next: () => {
+      this.sucesso = true;
+    },
+    error: (error) => {
+      console.error('Erro ao guardar atividade:', error);
+      this.erro = error.error?.error || 'Erro ao guardar atividade física.';
+    }
+  });
+}
 
   verAtividades(): void {
     this.router.navigate(['/paciente/atividades']);
