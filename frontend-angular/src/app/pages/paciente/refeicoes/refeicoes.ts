@@ -70,23 +70,22 @@ export class Refeicoes implements OnInit {
   }
 
 get refeicoesFiltradas(): any[] {
-  return this.refeicoes.filter((refeicao) => {
-    const tipo = String(refeicao.tipoRefeicao || '').toLowerCase();
+  return this.refeicoes
+    .filter((refeicao) => {
+      const tipoMatch =
+        !this.tipoFiltro || refeicao.tipoRefeicao === this.tipoFiltro;
 
-    const tipoMatch =
-      !this.tipoFiltro ||
-      tipo === this.tipoFiltro.toLowerCase();
+      const dataMatch =
+        !this.dataFiltro ||
+        new Date(refeicao.dataHora).toISOString().slice(0, 10) === this.dataFiltro;
 
-    const data = refeicao.dataHora
-      ? new Date(refeicao.dataHora).toISOString().slice(0, 10)
-      : '';
-
-    const dataMatch =
-      !this.dataFiltro ||
-      data === this.dataFiltro;
-
-    return tipoMatch && dataMatch;
-  });
+      return tipoMatch && dataMatch;
+    })
+    .sort(
+      (a, b) =>
+        new Date(b.dataHora).getTime() -
+        new Date(a.dataHora).getTime()
+    );
 }
 
 get refeicoesPaginadas(): any[] {
