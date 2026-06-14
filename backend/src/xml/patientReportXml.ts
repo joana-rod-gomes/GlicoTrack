@@ -189,7 +189,6 @@ const buildPatientReportXml = ({
     '  <paciente>',
     `    ${tag('id', paciente._id)}`,
     `    ${tag('dataNascimento', formatDate(paciente.dataNascimento))}`,
-    `    ${tag('tipoDiabetes', paciente.tipoDiabetes || '')}`,
     `    ${tag('medicoId', getDocumentId(medico))}`,
     `    ${tag('peso', paciente.peso || '')}`,
     `    ${tag('altura', paciente.altura || '')}`,

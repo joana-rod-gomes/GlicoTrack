@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { PacienteService } from '../../../core/services/paciente.service';
+import { formatarTipoAlerta } from '../../../shared/utils/alerta-apresentacao';
 
 @Component({
   selector: 'app-alertas',
@@ -52,5 +53,9 @@ export class Alertas implements OnInit {
 
   estadoTexto(visualizado: boolean): string {
     return visualizado ? 'Visualizado' : 'Pendente';
+  }
+
+  tipoAlertaTexto(tipo: string): string {
+    return formatarTipoAlerta(tipo);
   }
 }

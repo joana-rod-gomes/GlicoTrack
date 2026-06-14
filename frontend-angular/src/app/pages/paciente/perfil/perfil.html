@@ -76,13 +76,6 @@
                     </div>
 
                     <div class="profile-info-item">
-                        <span>Tipo de diabetes</span>
-                        <strong>
-                            {{ paciente.tipoDiabetes === 'tipo_2' ? 'Tipo 2' : paciente.tipoDiabetes === 'tipo_1' ? 'Tipo 1' : paciente.tipoDiabetes || 'Não definido' }}
-                        </strong>
-                    </div>
-
-                    <div class="profile-info-item">
                         <span>Objetivo principal</span>
                         <strong>
                             {{ paciente.objetivoPrincipal || 'Não definido' }}
@@ -167,18 +160,6 @@
                                 <label class="form-label">Altura (cm)</label>
 
                                 <input type="number" class="form-control" [(ngModel)]="paciente.altura" name="altura">
-                            </div>
-
-                            <div class="col-md-4">
-                                <label class="form-label">Tipo de diabetes</label>
-
-                                <select class="form-select" [(ngModel)]="paciente.tipoDiabetes" name="tipoDiabetes">
-                                    <option value="">Selecione...</option>
-                                    <option value="tipo_1">Diabetes tipo 1</option>
-                                    <option value="tipo_2">Diabetes tipo 2</option>
-                                    <option value="gestacional">Diabetes gestacional</option>
-                                    <option value="outro">Outro</option>
-                                </select>
                             </div>
 
                             <div class="col-md-4">

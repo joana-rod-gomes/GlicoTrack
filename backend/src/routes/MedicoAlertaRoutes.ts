@@ -4,7 +4,7 @@ const router = express.Router();
 
 const Alerta = require('../models/alerta');
 const Paciente = require('../models/paciente');
-const { mensagemAlerta, TITULOS_ALERTA, tituloAlerta } = require('../services/alertaApresentacao');
+const { mensagemAlerta, tiposEquivalentes, TITULOS_ALERTA, tituloAlerta } = require('../services/alertaApresentacao');
 const {
   verifyTokenByRole,
   canAccessPacienteId,
@@ -71,7 +71,7 @@ router.get('/', requireMedico, async (req, res) => {
     const gravidadeMap: Record<string, string> = { Baixa: 'baixa', Média: 'media', Alta: 'alta', Crítica: 'alta' };
 
     if (req.query.tipoAlerta && tipoMap[String(req.query.tipoAlerta)]) {
-      filter.tipoAlerta = tipoMap[String(req.query.tipoAlerta)];
+      filter.tipoAlerta = { $in: tiposEquivalentes(tipoMap[String(req.query.tipoAlerta)]) };
     }
 
     if (req.query.gravidade && gravidadeMap[String(req.query.gravidade)]) {

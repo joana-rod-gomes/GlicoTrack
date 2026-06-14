@@ -3,6 +3,7 @@ const PlanoRefeicoes = require('../models/planoRefeicoes');
 const Refeicao = require('../models/refeicoes');
 const { getTotaisPlanoNaData } = require('./planoRefeicoesEstruturado');
 const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
+const { tiposEquivalentes } = require('./alertaApresentacao');
 const {
   arredondarTotais,
   mapRefeicaoHistorico,
@@ -75,8 +76,16 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
   const alertas = [];
   for (const excesso of excessos) {
     const mensagem = `Limite diário de ${excesso.nome} ultrapassado: ${excesso.valorConsumido} ${excesso.unidade} consumidos de ${excesso.limiteDefinido} ${excesso.unidade} definidos no plano. Este alerta é apenas informativo e não substitui avaliação clínica.`;
+    const alertaEquivalente = await Alerta.findOne({
+      pacienteId,
+      tipoAlerta: { $in: tiposEquivalentes(excesso.tipoAlerta) },
+      $or: [
+        { dataReferencia },
+        { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lt: fim } }
+      ]
+    });
     const alerta = await Alerta.findOneAndUpdate(
-      {
+      alertaEquivalente ? { _id: alertaEquivalente._id } : {
         pacienteId,
         tipoAlerta: excesso.tipoAlerta,
         dataReferencia

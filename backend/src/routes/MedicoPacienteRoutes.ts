@@ -94,8 +94,56 @@ const getLatestRecordDate = async (pacienteId: string) => {
     .sort((a: Date, b: Date) => b.getTime() - a.getTime())[0];
 };
 
-const mapPaciente = async (paciente: any) => {
-  const alertasAtivos = await Alerta.countDocuments({ pacienteId: paciente._id, visualizado: false });
+interface MetricasAlertasAtivos {
+  alertasAtivos: number;
+  diasComAlertas: number;
+}
+
+const getMetricasAlertasAtivos = async (pacienteIds: any[]): Promise<Map<string, MetricasAlertasAtivos>> => {
+  if (!pacienteIds.length) return new Map();
+
+  const resultados = await Alerta.aggregate([
+    { $match: { pacienteId: { $in: pacienteIds }, visualizado: false } },
+    {
+      $project: {
+        pacienteId: 1,
+        dia: {
+          $cond: [
+            { $gt: [{ $strLenCP: { $ifNull: ['$dataReferencia', ''] } }, 0] },
+            '$dataReferencia',
+            {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: { $ifNull: ['$dataHora', '$createdAt'] },
+                timezone: 'Europe/Lisbon'
+              }
+            }
+          ]
+        }
+      }
+    },
+    { $group: { _id: { pacienteId: '$pacienteId', dia: '$dia' }, alertasNoDia: { $sum: 1 } } },
+    {
+      $group: {
+        _id: '$_id.pacienteId',
+        alertasAtivos: { $sum: '$alertasNoDia' },
+        diasComAlertas: { $sum: 1 }
+      }
+    }
+  ]);
+
+  return new Map(resultados.map((resultado: any) => [
+    String(resultado._id),
+    {
+      alertasAtivos: Number(resultado.alertasAtivos) || 0,
+      diasComAlertas: Number(resultado.diasComAlertas) || 0
+    }
+  ]));
+};
+
+const mapPaciente = async (paciente: any, metricas?: MetricasAlertasAtivos) => {
+  const metricasAlertas = metricas || (await getMetricasAlertasAtivos([paciente._id])).get(String(paciente._id))
+    || { alertasAtivos: 0, diasComAlertas: 0 };
   const ultimoRegisto = await getLatestRecordDate(String(paciente._id));
   const user = paciente.userId || {};
   const medicoUser = paciente.medicoId?.userId || {};
@@ -107,15 +155,15 @@ const mapPaciente = async (paciente: any) => {
     nome: user.name || 'Nome não disponível',
     email: user.email || 'Email não disponível',
     dataNascimento: paciente.dataNascimento,
-    tipoDiabetes: paciente.tipoDiabetes ? label(paciente.tipoDiabetes) : undefined,
     peso: paciente.peso,
     altura: paciente.altura,
     objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,
     tomaInsulinaRegularmente: paciente.tomaInsulinaRegularmente,
-    alertasAtivos,
+    alertasAtivos: metricasAlertas.alertasAtivos,
+    diasComAlertas: metricasAlertas.diasComAlertas,
     ultimoRegisto,
     medicoResponsavel: medicoUser.name || 'Não atribuído',
-    estado: alertasAtivos > 0 ? 'Com alertas ativos' : 'Sem alertas ativos'
+    estado: metricasAlertas.diasComAlertas > 0 ? 'Com alertas ativos' : 'Sem alertas ativos'
   };
 };
 
@@ -213,6 +261,7 @@ const tiposAlertaAlimentar = [
   'excesso_hidratos',
   'limite_diario_calorias',
   'limite_diario_hidratos',
+  'limite_diario_acucar',
   'limite_diario_proteina',
   'limite_diario_gordura',
   'refeicao_inadequada'
@@ -237,8 +286,11 @@ router.get('/', requireMedico, async (req, res) => {
         path: 'medicoId',
         populate: { path: 'userId'}
       });
+    const metricasAlertas = await getMetricasAlertasAtivos(pacientes.map((paciente: any) => paciente._id));
 
-    return res.json(await Promise.all(pacientes.map(mapPaciente)));
+    return res.json(await Promise.all(pacientes.map((paciente: any) =>
+      mapPaciente(paciente, metricasAlertas.get(String(paciente._id)) || { alertasAtivos: 0, diasComAlertas: 0 })
+    )));
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
   }
@@ -372,7 +424,6 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
         nome: user.name || 'Paciente',
         email: user.email || '',
         dataNascimento: paciente.dataNascimento,
-        tipoDiabetes: paciente.tipoDiabetes ? label(paciente.tipoDiabetes) : undefined,
         peso: paciente.peso,
         altura: paciente.altura,
         objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,

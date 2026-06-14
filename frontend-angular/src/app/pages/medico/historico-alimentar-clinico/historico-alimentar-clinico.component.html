@@ -98,9 +98,50 @@
   <section class="daily-section">
     <div class="section-title">
       <div><span class="eyebrow">Detalhe expansível</span><h2>Análise por dia</h2></div>
-      <span class="result-count">{{ diasComDados.length }} dia(s) com dados</span>
+      <span class="result-count">{{ contadorDiasFiltrados }}</span>
     </div>
+
+    <section class="panel temporal-toolbar" aria-label="Filtros da análise por dia">
+      <label>
+        <span>Período</span>
+        <select [(ngModel)]="periodoFiltro" (ngModelChange)="atualizarFiltros()">
+          <option value="todos">Todos</option>
+          <option value="ultimos7">Últimos 7 dias</option>
+          <option value="ultimos30">Últimos 30 dias</option>
+          <option value="mesAtual">Este mês</option>
+          <option value="personalizado">Período personalizado</option>
+        </select>
+      </label>
+      <label *ngIf="periodoFiltro === 'personalizado'">
+        <span>Data inicial</span>
+        <input type="date" [(ngModel)]="dataInicialFiltro" (ngModelChange)="atualizarFiltros()">
+      </label>
+      <label *ngIf="periodoFiltro === 'personalizado'">
+        <span>Data final</span>
+        <input type="date" [(ngModel)]="dataFinalFiltro" (ngModelChange)="atualizarFiltros()">
+      </label>
+      <label>
+        <span>Estado</span>
+        <select [(ngModel)]="estadoFiltro" (ngModelChange)="atualizarFiltros()">
+          <option value="todos">Todos</option>
+          <option value="dentro">Dentro do plano</option>
+          <option value="acima">Acima do plano</option>
+        </select>
+      </label>
+      <label>
+        <span>Ordenação</span>
+        <select [(ngModel)]="ordenacaoDias" (ngModelChange)="atualizarFiltros()">
+          <option value="recente">Mais recente primeiro</option>
+          <option value="antigo">Mais antigo primeiro</option>
+        </select>
+      </label>
+      <button type="button" class="secondary" (click)="limparFiltros()">Limpar filtros</button>
+    </section>
+    <div *ngIf="erroFiltroDatas" class="message error">{{ erroFiltroDatas }}</div>
+
     <div *ngIf="!diasComDados.length" class="panel empty-state">Não existem refeições nem alertas alimentares no período selecionado.</div>
+    <div *ngIf="diasComDados.length && !diasFiltrados.length" class="panel empty-state">Não existem dados alimentares para os filtros selecionados.</div>
+    <div *ngIf="diasComDados.length && !alertasPorDia.length" class="message">Não foram identificados alertas alimentares para este período.</div>
 
     <article *ngFor="let dia of diasVisiveis; trackBy: trackByDia" class="panel day-card" [ngClass]="dia.comparacaoPlano.estado">
       <button type="button" class="day-heading" (click)="alternarDia(dia.data)" [attr.aria-expanded]="diaExpandido(dia.data)">
@@ -124,7 +165,21 @@
           <small>Valores calculados com base nas refeições registadas.</small>
         </div>
         <div *ngIf="!dia.comparacaoPlano.metas" class="message">{{ estadoLabel(dia) }}</div>
-        <div *ngIf="dia.alertas.length" class="alerts-list"><div *ngFor="let alerta of dia.alertas"><strong>{{ alerta.tipo }}</strong><span>{{ alerta.mensagem }}</span></div></div>
+        <div *ngIf="dia.alertas.length" class="alerts-list">
+          <div class="daily-alert-summary">
+            <div class="daily-alert-heading">
+              <strong>{{ dia.data | date:'dd/MM/yyyy' }} — {{ totalAlertasLabel(alertasAgrupados(dia).total) }}</strong>
+              <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            </div>
+            <span>Foram identificados os seguintes alertas neste dia:</span>
+            <ul>
+              <li *ngFor="let alerta of alertasAgrupados(dia).alertas">
+                {{ alerta.tipo }}<strong *ngIf="alerta.ocorrencias > 1"> ({{ alerta.ocorrencias }} ocorrências)</strong>
+              </li>
+            </ul>
+            <small>Este alerta é apenas informativo e não substitui avaliação clínica.</small>
+          </div>
+        </div>
         <div class="meals-list">
           <article *ngFor="let refeicao of refeicoesVisiveis(dia); trackBy: trackByRefeicao" class="meal-detail">
             <div><time>{{ refeicao.dataHora | date:'HH:mm' }}</time><strong>{{ refeicao.nome }}</strong><p>{{ alimentosLabel(refeicao) }}</p></div>
@@ -152,7 +207,7 @@
       </div>
     </article>
     <button
-      *ngIf="diasComDados.length > limiteDiasVisiveis"
+      *ngIf="diasFiltrados.length > limiteDiasVisiveis"
       type="button"
       class="secondary show-more-button days-button"
       (click)="alternarTodosDias()">

@@ -6,7 +6,8 @@ const pacienteSchema = new mongoose.Schema({
   medicoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Medico' },
   tipoDiabetes: {
     type: String,
-    enum: ['tipo_1', 'tipo_2', 'gestacional', 'outro']
+    enum: ['tipo_1', 'tipo_2', 'gestacional', 'outro'],
+    select: false
   },
   peso: { type: Number, min:0 },
   altura: { type: Number, min:0 },

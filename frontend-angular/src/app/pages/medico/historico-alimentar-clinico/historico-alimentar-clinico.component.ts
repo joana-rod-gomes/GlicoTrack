@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
@@ -16,9 +17,24 @@ interface IntervaloTemporal {
   fim: Date;
 }
 
+interface AlertaAgrupado {
+  tipo: string;
+  ocorrencias: number;
+}
+
+interface AlertasPorDia {
+  data: string;
+  alertas: AlertaAgrupado[];
+  total: number;
+}
+
+type PeriodoFiltro = 'todos' | 'ultimos7' | 'ultimos30' | 'mesAtual' | 'personalizado';
+type EstadoFiltro = 'todos' | 'dentro' | 'acima';
+type OrdenacaoDias = 'recente' | 'antigo';
+
 @Component({
   selector: 'app-historico-alimentar-clinico',
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './historico-alimentar-clinico.component.html',
   styleUrl: './historico-alimentar-clinico.component.css'
 })
@@ -42,6 +58,11 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   refeicoesExpandidas = new Set<string>();
   alimentosExpandidos = new Set<string>();
   mostrarTodosDias = false;
+  periodoFiltro: PeriodoFiltro = 'todos';
+  estadoFiltro: EstadoFiltro = 'todos';
+  ordenacaoDias: OrdenacaoDias = 'recente';
+  dataInicialFiltro = '';
+  dataFinalFiltro = '';
   readonly limiteRefeicoesVisiveis = 3;
   readonly limiteAlimentosVisiveis = 5;
   loading = true;
@@ -141,15 +162,59 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   get limiteDiasVisiveis(): number {
     if (this.periodo === 'quatroSemanas') return 7;
     if (this.periodo === 'ano') return 10;
-    return this.diasComDados.length;
+    return this.diasFiltrados.length;
   }
 
   get diasVisiveis(): DiaAlimentarClinico[] {
-    return this.mostrarTodosDias ? this.diasComDados : this.diasComDados.slice(0, this.limiteDiasVisiveis);
+    return this.mostrarTodosDias ? this.diasFiltrados : this.diasFiltrados.slice(0, this.limiteDiasVisiveis);
+  }
+
+  get diasFiltrados(): DiaAlimentarClinico[] {
+    const intervalo = this.intervaloFiltro;
+    return this.diasComDados
+      .filter((dia) => !intervalo || (dia.data >= intervalo.inicio && dia.data <= intervalo.fim))
+      .filter((dia) => this.estadoFiltro === 'todos' || dia.comparacaoPlano.estado === this.estadoFiltro)
+      .sort((a, b) => this.ordenacaoDias === 'recente'
+        ? b.data.localeCompare(a.data)
+        : a.data.localeCompare(b.data));
+  }
+
+  get erroFiltroDatas(): string {
+    return this.periodoFiltro === 'personalizado'
+      && this.dataInicialFiltro
+      && this.dataFinalFiltro
+      && this.dataInicialFiltro > this.dataFinalFiltro
+      ? 'A data inicial não pode ser posterior à data final.'
+      : '';
+  }
+
+  get contadorDiasFiltrados(): string {
+    const total = this.diasFiltrados.length;
+    return total === 1 ? '1 dia com dados' : `${total} dias com dados`;
+  }
+
+  get alertasPorDia(): AlertasPorDia[] {
+    return (this.historico?.dias || [])
+      .filter((dia) => dia.alertas.length > 0)
+      .map((dia) => this.agruparAlertasDoDia(dia))
+      .sort((a, b) => b.data.localeCompare(a.data));
   }
 
   alternarTodosDias(): void {
     this.mostrarTodosDias = !this.mostrarTodosDias;
+  }
+
+  atualizarFiltros(): void {
+    this.mostrarTodosDias = false;
+  }
+
+  limparFiltros(): void {
+    this.periodoFiltro = 'todos';
+    this.estadoFiltro = 'todos';
+    this.ordenacaoDias = 'recente';
+    this.dataInicialFiltro = '';
+    this.dataFinalFiltro = '';
+    this.atualizarFiltros();
   }
 
   refeicoesVisiveis(dia: DiaAlimentarClinico): RefeicaoAlimentarClinico[] {
@@ -266,6 +331,14 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
     return `${sinal}${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(diferenca)} ${unidade}`;
   }
 
+  alertasAgrupados(dia: DiaAlimentarClinico): AlertasPorDia {
+    return this.agruparAlertasDoDia(dia);
+  }
+
+  totalAlertasLabel(total: number): string {
+    return `${total} ${total === 1 ? 'alerta alimentar' : 'alertas alimentares'}`;
+  }
+
   alimentosLabel(refeicao: RefeicaoAlimentarClinico): string {
     if (!refeicao.alimentos.length) return 'Sem alimentos detalhados';
     const visiveis = refeicao.alimentos.slice(0, 3).map((alimento) => alimento.nome).join(', ');
@@ -315,6 +388,38 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
       meses.set(chave, atual);
     });
     return [...meses.values()];
+  }
+
+  private agruparAlertasDoDia(dia: DiaAlimentarClinico): AlertasPorDia {
+    const ocorrenciasPorTipo = new Map<string, number>();
+    dia.alertas.forEach((alerta) => {
+      ocorrenciasPorTipo.set(alerta.tipo, (ocorrenciasPorTipo.get(alerta.tipo) || 0) + 1);
+    });
+
+    return {
+      data: dia.data,
+      total: dia.alertas.length,
+      alertas: [...ocorrenciasPorTipo.entries()]
+        .map(([tipo, ocorrencias]) => ({ tipo, ocorrencias }))
+        .sort((a, b) => a.tipo.localeCompare(b.tipo, 'pt-PT'))
+    };
+  }
+
+  private get intervaloFiltro(): { inicio: string; fim: string } | null {
+    if (this.periodoFiltro === 'todos' || this.erroFiltroDatas) return null;
+    if (this.periodoFiltro === 'personalizado') {
+      return {
+        inicio: this.dataInicialFiltro || '0000-01-01',
+        fim: this.dataFinalFiltro || '9999-12-31'
+      };
+    }
+
+    const hoje = this.inicioDoDia(new Date());
+    const inicio = this.inicioDoDia(hoje);
+    if (this.periodoFiltro === 'ultimos7') inicio.setDate(inicio.getDate() - 6);
+    if (this.periodoFiltro === 'ultimos30') inicio.setDate(inicio.getDate() - 29);
+    if (this.periodoFiltro === 'mesAtual') inicio.setDate(1);
+    return { inicio: this.formatarDataApi(inicio), fim: this.formatarDataApi(hoje) };
   }
 
   private inicioDoDia(data: Date): Date {

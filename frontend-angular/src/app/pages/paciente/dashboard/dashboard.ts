@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { PacienteService } from '../../../core/services/paciente.service';
+import { formatarTipoAlerta } from '../../../shared/utils/alerta-apresentacao';
 
 @Component({
   selector: 'app-dashboard',
@@ -85,5 +86,9 @@ export class Dashboard implements OnInit {
     if (gravidade === 'alta') return 'badge-alta';
     if (gravidade === 'media') return 'badge-media';
     return 'badge-baixa';
+  }
+
+  tipoAlertaTexto(tipo: string): string {
+    return formatarTipoAlerta(tipo);
   }
 }

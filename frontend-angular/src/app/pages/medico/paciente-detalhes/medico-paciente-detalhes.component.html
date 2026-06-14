@@ -27,7 +27,6 @@
       <article class="info-tile"><i class="bi bi-speedometer2"></i><span>Peso</span><strong>{{ valor(dados.paciente.peso, ' kg') }}</strong></article>
       <article class="info-tile"><i class="bi bi-rulers"></i><span>Altura</span><strong>{{ valor(dados.paciente.altura, dados.paciente.altura && dados.paciente.altura > 3 ? ' cm' : ' m') }}</strong></article>
       <article class="info-tile"><i class="bi bi-heart-pulse"></i><span>IMC</span><strong>{{ imc() }}</strong><small>{{ imcInterpretacao() }}</small></article>
-      <article class="info-tile"><i class="bi bi-activity"></i><span>Tipo de diabetes</span><strong>{{ dados.paciente.tipoDiabetes || 'Não registado' }}</strong></article>
       <article class="info-tile"><i class="bi bi-bullseye"></i><span>Objetivo principal</span><strong>{{ dados.paciente.objetivoPrincipal || 'Não registado' }}</strong></article>
       <article class="info-tile"><i class="bi bi-capsule"></i><span>Insulina regular</span><strong>{{ dados.paciente.insulinaRegular ? 'Sim' : 'Não' }}</strong></article>
       <article class="info-tile"><i class="bi bi-journal-check"></i><span>Planos ativos</span><strong>{{ dados.indicadores.planosAtivos }}</strong></article>

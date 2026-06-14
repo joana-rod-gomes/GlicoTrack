@@ -4,7 +4,6 @@ export interface ResumoClinicoPaciente {
     nome: string;
     email: string;
     dataNascimento?: string;
-    tipoDiabetes?: string;
     peso?: number;
     altura?: number;
     objetivoPrincipal?: string;

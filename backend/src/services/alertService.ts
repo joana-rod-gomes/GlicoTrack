@@ -5,7 +5,7 @@ const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { sincronizarAlertasPlanoDiario } = require('./alertasPlanoDiario');
-const { MENSAGENS_ALERTA } = require('./alertaApresentacao');
+const { MENSAGENS_ALERTA, normalizarTipoAlerta, tiposEquivalentes } = require('./alertaApresentacao');
 const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 
 const startOfDay = (value?: Date | string) => {
@@ -27,12 +27,13 @@ const createAlertIfNotExists = async ({
   gravidade,
   dataHora
 }: any) => {
+  const tipoNormalizado = normalizarTipoAlerta(tipoAlerta);
   const dataReferencia = lisbonDateKey(dataHora);
   const { inicio, fim } = lisbonDayInterval(dataReferencia);
 
   const existingAlert = await Alerta.findOne({
     pacienteId,
-    tipoAlerta,
+    tipoAlerta: { $in: tiposEquivalentes(tipoNormalizado) },
     $or: [
       { dataReferencia },
       { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lt: fim } }
@@ -44,11 +45,11 @@ const createAlertIfNotExists = async ({
   }
 
   return Alerta.findOneAndUpdate(
-    { pacienteId, tipoAlerta, dataReferencia },
+    { pacienteId, tipoAlerta: tipoNormalizado, dataReferencia },
     {
       $setOnInsert: {
         pacienteId,
-        tipoAlerta,
+        tipoAlerta: tipoNormalizado,
         mensagem,
         gravidade,
         dataReferencia,
@@ -68,8 +69,8 @@ const generateMealAlerts = async (refeicao: any) => {
   if (refeicao.totalAcucares !== undefined && refeicao.totalAcucares > 25) {
     const alerta = await createAlertIfNotExists({
       pacienteId,
-      tipoAlerta: 'excesso_acucar',
-      mensagem: MENSAGENS_ALERTA.excesso_acucar,
+      tipoAlerta: 'limite_diario_acucar',
+      mensagem: MENSAGENS_ALERTA.limite_diario_acucar,
       gravidade: 'media',
       dataHora
     });
@@ -82,8 +83,8 @@ const generateMealAlerts = async (refeicao: any) => {
   if (refeicao.totalHidratosCarbono !== undefined && refeicao.totalHidratosCarbono > 80) {
     const alerta = await createAlertIfNotExists({
       pacienteId,
-      tipoAlerta: 'excesso_hidratos',
-      mensagem: MENSAGENS_ALERTA.excesso_hidratos,
+      tipoAlerta: 'limite_diario_hidratos',
+      mensagem: MENSAGENS_ALERTA.limite_diario_hidratos,
       gravidade: 'media',
       dataHora
     });

@@ -39,7 +39,7 @@ const validateGlycoTrackExportXml = (xml: string, xsdPath: string) => {
 
   const knownTags = [
     'glycoTrackExport', 'metadata', 'dataGeracao', 'tipoDados', 'dataInicio', 'dataFim',
-    'paciente', 'id', 'nome', 'email', 'dataNascimento', 'tipoDiabetes', 'objetivoPrincipal', 'dadosClinicos',
+    'paciente', 'id', 'nome', 'email', 'dataNascimento', 'objetivoPrincipal', 'dadosClinicos',
     'refeicoes', 'refeicao', 'dataHora', 'tipoRefeicao', 'glicemiaAntesRefeicao', 'totalCalorias',
     'totalHidratosCarbono', 'totalAcucares', 'observacoes', 'insulinas', 'insulina', 'tipoInsulina',
     'dose', 'unidade', 'associadaARefeicao', 'atividadesFisicas', 'atividadeFisica', 'tipoAtividade',
