@@ -30,7 +30,7 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 import { PlanosRefeicoes } from './pages/paciente/planos-refeicoes/planos-refeicoes';
 import { PacientePlanoRefeicoesDetalhe } from './pages/paciente/plano-refeicoes-detalhe/plano-refeicoes-detalhe';
-import { Logs } from './pages/admin/logs/logs';
+import { LogsComponent } from './pages/admin/logs/logs.component';
 
 
 
@@ -69,7 +69,7 @@ export const routes: Routes = [
       { path: 'users', component: UsersComponent },
       { path: 'permissoes', component: PermissionsComponent },
       { path: 'permissions', component: PermissionsComponent },
-      { path: 'logs', component: Logs }
+      { path: 'logs', component: LogsComponent }
       
       
     ]
@@ -131,7 +131,7 @@ export const routes: Routes = [
 
       { path: 'atividades', component: Atividades },
       { path: 'registar-atividade', component: RegistarAtividade },
-      { path: 'editar-atividade', component: EditarAtividade },
+      { path: 'editar-atividade/:id', component: EditarAtividade },
       { path: 'planos-refeicoes', component: PlanosRefeicoes },
       { path: 'planos-refeicoes/:id', component: PacientePlanoRefeicoesDetalhe },
 

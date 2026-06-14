@@ -27,24 +27,18 @@ export class PlanosRefeicoes implements OnInit {
   }
 
   carregarPlanos(): void {
-  console.log('A pedir planos...');
-
   this.loading = true;
   this.error = '';
 
   this.pacienteService.getPlanosRefeicoes().subscribe({
     next: (data) => {
-      console.log('PLANOS RECEBIDOS:', data);
-
       this.planos = Array.isArray(data) ? data : [];
       this.loading = false;
 
       this.cdr.detectChanges();
     },
 
-    error: (error) => {
-      console.error('ERRO PLANOS:', error);
-
+    error: () => {
       this.error = 'Erro ao carregar planos de refeições.';
       this.loading = false;
 

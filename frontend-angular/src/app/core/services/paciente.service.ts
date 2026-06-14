@@ -3,13 +3,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ApiService } from './api.service';
 
 @Injectable({
     providedIn: 'root'
 })
 export class PacienteService {
     private readonly http = inject(HttpClient);
-    private readonly apiUrl = 'http://localhost:8080/api';
+    private readonly api = inject(ApiService);
+    private readonly apiUrl = `${this.api.baseUrl}/api`;
 
     getRefeicoes(): Observable<any[]> {
         return this.http.get<any[]>(`${this.apiUrl}/refeicoes`);

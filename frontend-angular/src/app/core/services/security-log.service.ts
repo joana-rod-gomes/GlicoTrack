@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
+import { SecurityLog } from '../../shared/models/security-log.model';
 
 @Injectable({ providedIn: 'root' })
 export class SecurityLogService {
@@ -16,8 +17,8 @@ export class SecurityLogService {
     });
   }
 
-  list(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.api.baseUrl}/api/security-logs`, {
+  list(): Observable<SecurityLog[]> {
+    return this.http.get<SecurityLog[]>(`${this.api.baseUrl}/api/security-logs`, {
       headers: this.getHeaders()
     });
   }

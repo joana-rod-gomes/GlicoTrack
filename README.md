@@ -62,17 +62,19 @@ Os botões da página de login preenchem contas demo existentes na base usada na
 
 | Perfil | Email | Password |
 |---|---|---|
-| Paciente | `ana.silva.demo@email.com` | `Ana123!!` |
+| Paciente | `miguel.silva.demo@email.com` | `123Paci!` |
 | Médico | `medico@glicotrack.pt` | `medico123` |
 | Admin | `maria.admin@email.com` | `123Maria!` |
 
 Estas credenciais são apenas para a base de demonstração. Devem ser removidas ou alteradas fora desse contexto.
 
+Existem também os pacientes clínicos de demonstração **Rodrigo Gomes** e **Carla Mendes**, associados ao médico demo e preenchidos com refeições, planos alimentares, atividade física, insulina, alertas e avaliações nutricionais.
+
 ## Funcionalidades Por Perfil
 
 - Paciente: gerir refeições, atividade física e insulina; consultar alertas, dashboard e perfil.
 - Médico: consultar apenas pacientes associados, históricos e alertas; criar/gerir planos; comparar alimentação real com plano em vigor; exportar/importar XML.
-- Administrador: gerir utilizadores, alimentos, médicos, pacientes e logs de segurança.
+- Administrador: gerir utilizadores e consultar permissões e logs de segurança.
 
 ## Endpoints Principais
 
@@ -97,7 +99,7 @@ As rotas clínicas exigem token JWT. O backend valida também a associação mé
 - Relatório completo do paciente: `backend/src/xsd/patient-report.xsd`
 - Exemplos: `backend/examples/xml/exemplo-valido.xml` e `exemplo-invalido.xml`
 
-Na interface do médico, abrir um paciente e escolher **Exportar XML**. O backend gera o XML e valida-o com o motor libxml2 contra o ficheiro XSD real antes de o devolver. A página mostra claramente se a validação XSD teve sucesso ou falhou. Ao importar um ficheiro XML externo, o backend aplica a mesma validação XSD e as regras clínicas antes de persistir dados.
+Na interface do médico, abrir um paciente e escolher **Exportar XML**. O backend gera o XML e confirma a sua conformidade com o XSD antes de o disponibilizar. Ao importar um ficheiro XML externo, o backend valida-o com o motor libxml2 contra o ficheiro XSD real e aplica as regras clínicas antes de persistir dados.
 
 Para testar diretamente a validação XSD usada na exportação e importação:
 
@@ -120,10 +122,12 @@ O comando deve apresentar `exemplo-valido.xml: true` e `exemplo-invalido.xml: fa
 
 ```bash
 cd backend
+npm install
 npm run test:xml
 npm run build
 
 cd ../frontend-angular
+npm install
 npm run build
 ```
 

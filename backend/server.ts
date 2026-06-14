@@ -1,4 +1,3 @@
-import dns = require('dns');
 import express = require('express');
 import mongoose = require('mongoose');
 import bodyParser = require('body-parser');
@@ -7,9 +6,6 @@ import path = require('path');
 import dotenv = require('dotenv');
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
-
-// Força o Node a usar DNS públicos, necessário em algumas redes/hotspots
-dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;

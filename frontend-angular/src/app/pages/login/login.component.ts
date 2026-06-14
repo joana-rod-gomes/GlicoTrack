@@ -34,9 +34,9 @@ export class LoginComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly changeDetector = inject(ChangeDetectorRef);
   
-  showLoginPassword = true;
-  showRegisterPassword = true;
-  showConfirmPassword = true;
+  showLoginPassword = false;
+  showRegisterPassword = false;
+  showConfirmPassword = false;
   readonly loginForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]

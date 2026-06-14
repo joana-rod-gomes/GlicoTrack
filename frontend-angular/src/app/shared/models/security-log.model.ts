@@ -1,16 +1,10 @@
 export interface SecurityLog {
   _id?: string;
-  userId?: string;
+  tipo: string;
+  utilizadorId?: string;
+  nome?: string;
   email?: string;
   role?: string;
-  action: string;
-  resource?: string;
-  method?: string;
-  route?: string;
-  statusCode?: number;
-  success: boolean;
-  message?: string;
-  ip?: string;
-  userAgent?: string;
-  createdAt?: string;
+  descricao: string;
+  dataHora?: string;
 }
