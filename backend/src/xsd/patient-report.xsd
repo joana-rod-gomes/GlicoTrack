@@ -8,6 +8,7 @@
             <xs:sequence>
               <xs:element name="id" type="xs:string"/>
               <xs:element name="dataNascimento" type="xs:string"/>
+              <xs:element name="tipoDiabetes" type="xs:string"/>
               <xs:element name="medicoId" type="xs:string"/>
               <xs:element name="peso" type="xs:string"/>
               <xs:element name="altura" type="xs:string"/>
@@ -136,6 +137,52 @@
                     <xs:element name="dataFim" type="xs:string"/>
                     <xs:element name="estado" type="xs:string"/>
                     <xs:element name="observacoes" type="xs:string"/>
+                    <xs:element name="dias">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="dia" minOccurs="0" maxOccurs="unbounded">
+                            <xs:complexType>
+                              <xs:sequence>
+                                <xs:element name="diaSemana" type="xs:string"/>
+                                <xs:element name="refeicoes">
+                                  <xs:complexType>
+                                    <xs:sequence>
+                                      <xs:element name="refeicao" minOccurs="0" maxOccurs="unbounded">
+                                        <xs:complexType>
+                                          <xs:sequence>
+                                            <xs:element name="tipo" type="xs:string"/>
+                                            <xs:element name="nome" type="xs:string"/>
+                                            <xs:element name="horaSugerida" type="xs:string"/>
+                                            <xs:element name="avaliacao" type="xs:string"/>
+                                            <xs:element name="alimentos">
+                                              <xs:complexType><xs:sequence>
+                                                <xs:element name="alimento" minOccurs="0" maxOccurs="unbounded">
+                                                  <xs:complexType><xs:sequence>
+                                                    <xs:element name="nome" type="xs:string"/>
+                                                    <xs:element name="quantidadeGramas" type="xs:string"/>
+                                                  </xs:sequence></xs:complexType>
+                                                </xs:element>
+                                              </xs:sequence></xs:complexType>
+                                            </xs:element>
+                                            <xs:element name="calorias" type="xs:string"/>
+                                            <xs:element name="hidratos" type="xs:string"/>
+                                            <xs:element name="proteina" type="xs:string"/>
+                                            <xs:element name="gordura" type="xs:string"/>
+                                            <xs:element name="acucares" type="xs:string"/>
+                                            <xs:element name="fibra" type="xs:string"/>
+                                          </xs:sequence>
+                                        </xs:complexType>
+                                      </xs:element>
+                                    </xs:sequence>
+                                  </xs:complexType>
+                                </xs:element>
+                                <xs:element name="calorias" type="xs:string"/>
+                              </xs:sequence>
+                            </xs:complexType>
+                          </xs:element>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
                   </xs:sequence>
                 </xs:complexType>
               </xs:element>

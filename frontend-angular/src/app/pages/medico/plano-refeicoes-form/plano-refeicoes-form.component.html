@@ -1,70 +1,42 @@
 <section class="page-header form-page-header">
-  <div>
-    <span>Plano alimentar</span>
-    <h1>{{ planoId ? 'Editar plano de refeições' : 'Criar plano de refeições' }}</h1>
-    <p *ngIf="pacienteContexto"><strong>Paciente: {{ pacienteContexto.nome }}</strong> — {{ pacienteContexto.email }}</p>
-    <p *ngIf="!pacienteContexto">Estruture as refeições, opções alimentares e respetivos valores nutricionais.</p>
-  </div>
-  <button *ngIf="!planoId" type="button" class="secondary example-button" title="Preenche o formulário com valores exemplo para demonstração." (click)="preencherPlanoExemplo()">Preencher exemplo</button>
+  <div><span>Plano alimentar semanal</span><h1>{{ planoId ? 'Editar plano semanal' : 'Criar plano semanal' }}</h1><p *ngIf="pacienteContexto"><strong>{{ pacienteContexto.nome }}</strong> · {{ pacienteContexto.email }}</p></div>
+  <button type="button" class="secondary" [disabled]="demoLoading" (click)="preencherDemonstracao()">{{ demoLoading ? 'A preencher...' : 'Preencher plano de demonstração' }}</button>
 </section>
-
-<div *ngIf="loading" class="message">A carregar formulário...</div>
-<div *ngIf="error" class="message error">{{ error }}</div>
+<div *ngIf="loading" class="message">A carregar formulário...</div><div *ngIf="error" class="message error">{{ error }}</div>
 
 <form *ngIf="!loading" class="plan-form" [formGroup]="planoForm" (ngSubmit)="guardar()">
   <section class="form-card plan-header">
-    <app-paciente-autocomplete *ngIf="!pacienteId && !planoId" [pacientes]="pacientes" [selectedPacienteId]="planoForm.controls.pacienteId.value || ''"
-      (selectedPacienteIdChange)="selecionarPacienteId($event)" [disabled]="!!pacienteId || !!planoId"
-      [required]="true" [invalid]="submitted && planoForm.controls.pacienteId.invalid">
-    </app-paciente-autocomplete>
-    <label>Título do plano
-      <input formControlName="nomePlano" placeholder="Ex.: Plano nutricional semanal" [class.invalid]="submitted && planoForm.controls.nomePlano.invalid">
-      <small *ngIf="submitted && planoForm.controls.nomePlano.invalid">O título do plano é obrigatório.</small>
-    </label>
-    <div class="form-grid">
-      <label>Data de início<input type="date" formControlName="dataInicio"></label>
-      <label>Data de fim<input type="date" formControlName="dataFim"></label>
-    </div>
-    <small *ngIf="submitted && planoForm.hasError('periodoInvalido')">A data de fim não pode ser anterior à data de início.</small>
+    <app-paciente-autocomplete *ngIf="!pacienteId && !planoId" [pacientes]="pacientes" [selectedPacienteId]="planoForm.controls.pacienteId.value || ''" (selectedPacienteIdChange)="selecionarPacienteId($event)" [required]="true"></app-paciente-autocomplete>
+    <label>Título do plano<input formControlName="nomePlano" placeholder="Ex.: Plano semanal de junho"></label>
+    <div class="form-grid"><label>Data de início<input type="date" formControlName="dataInicio"></label><label>Data de fim<input type="date" formControlName="dataFim"></label></div>
   </section>
 
-  <div formArrayName="refeicoes" class="meal-list">
-    <section *ngFor="let refeicao of refeicoes.controls; let refeicaoIndex = index" [formGroupName]="refeicaoIndex" class="form-card meal-card">
-      <div class="section-title">
-        <div><span class="eyebrow">Refeição</span><h2>{{ refeicao.get('nome')?.value }}</h2></div>
-        <button type="button" class="secondary" (click)="adicionarItem(refeicaoIndex)">Adicionar linha</button>
+  <div class="days-toolbar"><div><span class="eyebrow">Semana alimentar</span><h2>Dias e refeições concretas</h2></div><button type="button" class="secondary" [disabled]="dias.length >= 7" (click)="adicionarDia()">Adicionar dia</button></div>
+  <div formArrayName="dias" class="days-list">
+    <section *ngFor="let dia of dias.controls; let diaIndex = index" [formGroupName]="diaIndex" class="form-card day-card">
+      <header class="day-header"><div><span>Dia {{ diaIndex + 1 }}</span><select formControlName="diaSemana"><option *ngFor="let opcao of diasSemana" [value]="opcao[0]">{{ opcao[1] }}</option></select></div><div class="day-totals"><strong>{{ totaisDia(diaIndex).calorias }} kcal</strong><span>{{ totaisDia(diaIndex).hidratos }} g HC · {{ totaisDia(diaIndex).proteina }} g proteína</span></div><button type="button" class="remove" [disabled]="dias.length === 1" (click)="removerDia(diaIndex)">Remover dia</button></header>
+      <div formArrayName="refeicoes" class="meals-grid">
+        <article *ngFor="let refeicao of refeicoes(diaIndex).controls; let refeicaoIndex = index" [formGroupName]="refeicaoIndex" class="meal-editor">
+          <div class="meal-heading"><div class="meal-fields"><select formControlName="tipo"><option *ngFor="let r of [['pequeno_almoco','Pequeno-almoço'],['lanche_manha','Lanche da manhã'],['almoco','Almoço'],['lanche_tarde','Lanche da tarde'],['jantar','Jantar'],['ceia','Ceia']]" [value]="r[0]">{{ r[1] }}</option></select><input formControlName="nome" placeholder="Nome da refeição"><input type="time" formControlName="horaSugerida"></div><button type="button" class="remove" [disabled]="refeicoes(diaIndex).length === 1" (click)="removerRefeicao(diaIndex, refeicaoIndex)">Remover</button></div>
+          <div formArrayName="itens" class="food-list">
+            <div *ngFor="let item of itens(diaIndex, refeicaoIndex).controls; let itemIndex = index" [formGroupName]="itemIndex" class="food-row">
+              <input formControlName="nomeAlimento" list="alimentos-semana" placeholder="Pesquisar alimento real" (input)="pesquisarAlimentos(item.get('nomeAlimento')?.value || '')" (change)="selecionarAlimento(diaIndex, refeicaoIndex, itemIndex)">
+              <input type="number" min="0.1" max="5000" formControlName="quantidadeGramas" (input)="atualizarNutrientes(diaIndex, refeicaoIndex, itemIndex)"><span>g</span>
+              <small>{{ item.get('calorias')?.value }} kcal · {{ item.get('hidratos')?.value }} g HC</small>
+              <button type="button" class="remove compact" [disabled]="itens(diaIndex, refeicaoIndex).length === 1" (click)="removerAlimento(diaIndex, refeicaoIndex, itemIndex)">×</button>
+            </div>
+          </div>
+          <datalist id="alimentos-semana"><option *ngFor="let alimento of alimentosDisponiveis" [value]="alimento.nome">{{ alimento.categoria }}</option></datalist>
+          <button type="button" class="secondary add-food" (click)="adicionarAlimento(diaIndex, refeicaoIndex)">Adicionar alimento</button>
+          <div class="meal-summary"><span>{{ totaisRefeicao(diaIndex, refeicaoIndex).calorias }} kcal</span><span>{{ totaisRefeicao(diaIndex, refeicaoIndex).hidratos }} g HC</span><span>{{ totaisRefeicao(diaIndex, refeicaoIndex).proteina }} g proteína</span><span>{{ totaisRefeicao(diaIndex, refeicaoIndex).fibra }} g fibra</span></div>
+          <textarea formControlName="observacoes" placeholder="Observações opcionais da refeição"></textarea>
+        </article>
       </div>
-      <div class="table-wrap" formArrayName="itens">
-        <table class="nutrition-table">
-          <thead><tr><th>Categoria</th><th>Descrição / Opções alimentares</th><th>Quantidade</th><th>Proteína (g)</th><th>Hidratos (g)</th><th>Gordura (g)</th><th>Calorias</th><th class="actions-cell">Ações</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let item of itens(refeicaoIndex).controls; let itemIndex = index" [formGroupName]="itemIndex">
-              <td><input formControlName="categoria" aria-label="Categoria"></td>
-              <td><input formControlName="descricao" placeholder="Ex.: ovos, iogurte grego" aria-label="Descrição"></td>
-              <td><input formControlName="quantidade" placeholder="Ex.: 1 porção" aria-label="Quantidade" [class.invalid]="submitted && item.hasError('quantidadeObrigatoria')"></td>
-              <td><input type="number" min="0" formControlName="proteina" aria-label="Proteína"></td>
-              <td><input type="number" min="0" formControlName="hidratos" aria-label="Hidratos"></td>
-              <td><input type="number" min="0" formControlName="gordura" aria-label="Gordura"></td>
-              <td><input type="number" min="0" formControlName="calorias" aria-label="Calorias"></td>
-              <td class="actions-cell"><button type="button" class="remove" (click)="removerItem(refeicaoIndex, itemIndex)" [disabled]="itens(refeicaoIndex).length === 1">Remover</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <small *ngIf="submitted && refeicao.hasError('semItensValidos')">Cada refeição deve ter pelo menos um item válido com quantidade.</small>
-      <small *ngIf="submitted && refeicao.invalid && !refeicao.hasError('semItensValidos')">A quantidade é obrigatória nas linhas preenchidas e os valores nutricionais não podem ser negativos.</small>
+      <button type="button" class="secondary add-meal" (click)="adicionarRefeicao(diaIndex)">Adicionar refeição</button>
     </section>
   </div>
 
-  <section class="form-card totals-card">
-    <div><span>Proteína</span><strong>{{ totais.proteina }} g</strong></div>
-    <div><span>Hidratos de carbono</span><strong>{{ totais.hidratos }} g</strong></div>
-    <div><span>Gordura</span><strong>{{ totais.gordura }} g</strong></div>
-    <div><span>Calorias</span><strong>{{ totais.calorias }} kcal</strong></div>
-  </section>
-
-  <section class="form-card">
-    <label>Observações<textarea formControlName="observacoes" placeholder="Notas adicionais sobre o plano"></textarea></label>
-  </section>
-  <div class="actions form-actions"><button type="button" class="secondary" [routerLink]="cancelarLink()">Cancelar</button><button type="submit" [disabled]="saving">{{ saving ? 'A guardar...' : 'Guardar plano' }}</button></div>
+  <section class="form-card totals-card"><div><span>Calorias semanais</span><strong>{{ totais.calorias }}</strong></div><div><span>Hidratos</span><strong>{{ totais.hidratos }} g</strong></div><div><span>Proteína</span><strong>{{ totais.proteina }} g</strong></div><div><span>Fibra</span><strong>{{ totais.fibra }} g</strong></div></section>
+  <section class="form-card"><label>Observações gerais<textarea formControlName="observacoes"></textarea></label></section>
+  <div class="actions form-actions"><button type="button" class="secondary" [routerLink]="cancelarLink()">Cancelar</button><button type="submit" [disabled]="saving">{{ saving ? 'A guardar...' : 'Guardar plano semanal' }}</button></div>
 </form>

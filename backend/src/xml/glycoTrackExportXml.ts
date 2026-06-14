@@ -114,6 +114,7 @@ const buildGlycoTrackExportXml = ({
     `    ${tag('nome', user.name)}`,
     `    ${tag('email', user.email)}`,
     `    ${tag('dataNascimento', formatDate(paciente.dataNascimento))}`,
+    `    ${tag('tipoDiabetes', paciente.tipoDiabetes)}`,
     `    ${tag('objetivoPrincipal', paciente.objetivoPrincipal)}`,
     '  </paciente>',
     '  <dadosClinicos>',

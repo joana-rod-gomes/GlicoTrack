@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
-import { PlanoRefeicoesDetalhe } from '../../../shared/models/medico-planos-refeicoes.model';
+import { PlanoRefeicoesDetalhe, RefeicaoPlanoRefeicoes } from '../../../shared/models/medico-planos-refeicoes.model';
 import { classeEstadoPlano } from '../../../shared/utils/plano-estado.util';
 
 @Component({
@@ -25,6 +25,56 @@ export class PlanoRefeicoesDetalheComponent implements OnInit {
 
   classeEstado(estado: string): string {
     return classeEstadoPlano(estado);
+  }
+
+  diaLabel(dia: string): string {
+    return ({ segunda: 'Segunda-feira', terca: 'Terça-feira', quarta: 'Quarta-feira', quinta: 'Quinta-feira', sexta: 'Sexta-feira', sabado: 'Sábado', domingo: 'Domingo' } as Record<string, string>)[dia] || dia;
+  }
+
+  get mediaCaloriasDiaria(): number | null {
+    return this.getMediaCaloriasPlano(this.plano);
+  }
+
+  getMediaCaloriasPlano(plano: PlanoRefeicoesDetalhe | null): number | null {
+    if (!plano) return null;
+
+    const caloriasRefeicao = (refeicao: RefeicaoPlanoRefeicoes): number => {
+      const totalRefeicao = Number(refeicao.totais?.calorias);
+      if (Number.isFinite(totalRefeicao) && totalRefeicao > 0) return totalRefeicao;
+
+      return (refeicao.itens || []).reduce((total, item) => {
+        const calorias = Number(item.calorias);
+        return total + (Number.isFinite(calorias) && calorias > 0 ? calorias : 0);
+      }, 0);
+    };
+
+    const totaisDias = (plano.dias || [])
+      .map((dia) => {
+        const totalDia = Number(dia.totaisDia?.calorias);
+        if (Number.isFinite(totalDia) && totalDia > 0) return totalDia;
+
+        const totalRefeicoes = (dia.refeicoes || []).reduce(
+          (total, refeicao) => total + caloriasRefeicao(refeicao),
+          0
+        );
+        return totalRefeicoes > 0 ? totalRefeicoes : null;
+      })
+      .filter((total): total is number => total !== null);
+
+    if (totaisDias.length > 0) {
+      return Math.round(totaisDias.reduce((total, calorias) => total + calorias, 0) / totaisDias.length);
+    }
+
+    const totalPlanoAntigo = (plano.refeicoes || []).reduce(
+      (total, refeicao) => total + caloriasRefeicao(refeicao),
+      0
+    );
+    if (totalPlanoAntigo > 0) return Math.round(totalPlanoAntigo);
+
+    const fallback = [plano.mediaCaloriasDiaria, plano.totais?.calorias, plano.totalCalorias]
+      .map((valor) => Number(valor))
+      .find((valor) => Number.isFinite(valor) && valor > 0);
+    return fallback === undefined ? null : Math.round(fallback);
   }
 
   ngOnInit(): void {

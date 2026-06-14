@@ -52,8 +52,14 @@
         <div><span class="eyebrow">Organização alimentar</span><h2>Plano semanal</h2></div>
       </div>
 
-      <div *ngIf="plano.refeicoes.length === 0" class="message">Ainda não existem refeições planeadas.</div>
-      <div *ngIf="plano.refeicoes.length > 0" class="table-wrap">
+      <div *ngIf="plano.dias?.length" class="weekly-plan">
+        <article *ngFor="let dia of plano.dias" class="day-preview">
+          <header><div><span class="eyebrow">Dia</span><h3>{{ diaLabel(dia.diaSemana) }}</h3></div><strong>{{ dia.totaisDia?.calorias || 0 }} kcal</strong></header>
+          <div class="preview-meals"><section *ngFor="let refeicao of dia.refeicoes"><div><strong>{{ refeicao.nome }}</strong><span>{{ refeicao.horaSugerida || 'Sem hora' }}</span></div><p>{{ refeicao.itens.length }} alimento(s) · {{ refeicao.totais?.calorias || 0 }} kcal</p></section></div>
+        </article>
+      </div>
+      <div *ngIf="!plano.dias?.length && plano.refeicoes.length === 0" class="message">Ainda não existem refeições planeadas.</div>
+      <div *ngIf="!plano.dias?.length && plano.refeicoes.length > 0" class="table-wrap">
         <table>
           <thead><tr><th>Dia</th><th>Tipo de refeição</th><th>Alimentos</th><th>Calorias</th><th>Hidratos de carbono</th><th>Açúcares</th><th>Avaliação</th></tr></thead>
           <tbody>

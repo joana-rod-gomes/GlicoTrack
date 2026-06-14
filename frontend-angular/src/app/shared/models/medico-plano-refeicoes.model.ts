@@ -6,6 +6,20 @@ export interface PlanoRefeicoesPaciente {
   objetivoPrincipal: string;
   estadoPlano: EstadoPlano;
   refeicoes: RefeicaoPlaneada[];
+  dias?: DiaPlanoPaciente[];
+}
+
+export interface DiaPlanoPaciente {
+  diaSemana: string;
+  refeicoes: {
+    tipo: string;
+    nome: string;
+    horaSugerida?: string;
+    avaliacao?: 'adequado' | 'moderado' | 'nao_adequado';
+    itens: { nomeAlimento?: string; descricao?: string; quantidadeGramas?: number; quantidade?: string }[];
+    totais?: { calorias: number; hidratos: number; proteina: number; gordura: number; acucares: number; fibra: number };
+  }[];
+  totaisDia?: { calorias: number; hidratos: number; proteina: number; gordura: number; acucares: number; fibra: number };
 }
 
 export interface RefeicaoPlaneada {

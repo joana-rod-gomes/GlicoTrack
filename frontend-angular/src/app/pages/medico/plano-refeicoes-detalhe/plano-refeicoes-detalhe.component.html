@@ -1,28 +1,24 @@
 <section class="page-header header-actions">
-  <div><span>Plano alimentar</span><h1>{{ plano?.nomePlano || 'Detalhe do plano' }}</h1><p>{{ plano?.pacienteNome || 'A carregar informação...' }}</p></div>
+  <div><span>Plano alimentar semanal</span><h1>{{ plano?.nomePlano || 'Detalhe do plano' }}</h1><p>{{ plano?.pacienteNome || 'A carregar informação...' }}</p></div>
   <div class="actions"><button type="button" class="back-button" [routerLink]="['/medico/pacientes', pacienteIdContexto, 'planos']">Voltar</button><button *ngIf="plano" type="button" class="secondary" [routerLink]="['/medico/pacientes', pacienteIdContexto, 'planos', plano.id, 'editar']">Editar</button><button *ngIf="plano" type="button" class="suspend-action" [disabled]="actionLoading" (click)="alterarSuspensao()">{{ plano.estado === 'suspenso' ? 'Reativar plano' : 'Suspender plano' }}</button><button *ngIf="plano" type="button" (click)="exportar()">Exportar XML</button></div>
 </section>
 <div *ngIf="loading" class="message">A carregar plano...</div><div *ngIf="error" class="message error">{{ error }}</div><div *ngIf="message" class="message">{{ message }}</div>
 <ng-container *ngIf="plano && !loading">
-  <section class="metrics">
-    <article class="metric"><span>Criado por</span><strong>{{ plano.criadoPor }}</strong></article>
-    <article class="metric"><span>Paciente</span><strong>{{ plano.pacienteNome }}</strong></article>
-    <article class="metric"><span>Estado</span><strong><span [class]="classeEstado(plano.estado)">{{ plano.estadoLabel }}</span></strong></article>
-    <article class="metric"><span>Total de calorias</span><strong>{{ plano.totais.calorias }} kcal</strong></article>
-  </section>
+  <section class="metrics"><article class="metric"><span>Criado por</span><strong>{{ plano.criadoPor }}</strong></article><article class="metric"><span>Estado</span><strong><span [class]="classeEstado(plano.estado)">{{ plano.estadoLabel }}</span></strong></article><article class="metric"><span>Dias planeados</span><strong>{{ plano.dias.length }}</strong></article><article class="metric"><span>Média diária</span><strong>{{ mediaCaloriasDiaria === null ? '—' : (mediaCaloriasDiaria + ' kcal/dia') }}</strong></article></section>
   <section class="panel plan-info"><div><span class="eyebrow">Período</span><p>{{ plano.dataInicio | date:'dd/MM/yyyy' }} a {{ plano.dataFim | date:'dd/MM/yyyy' }}</p></div><div><span class="eyebrow">Observações</span><p>{{ plano.observacoes || 'Sem observações.' }}</p></div></section>
 
-  <ng-container *ngIf="plano.refeicoes.length; else planoSemRefeicoes">
-    <section *ngFor="let refeicao of plano.refeicoes" class="panel meal-panel">
-      <div class="section-title"><div><span class="eyebrow">Refeição</span><h2>{{ refeicao.nome }}</h2></div></div>
-      <div class="table-wrap"><table class="nutrition-table"><thead><tr><th>Categoria</th><th>Descrição / Opções alimentares</th><th>Quantidade</th><th>Proteína (g)</th><th>Hidratos (g)</th><th>Gordura (g)</th><th>Calorias</th></tr></thead><tbody><tr *ngFor="let item of refeicao.itens"><td><strong>{{ item.categoria }}</strong></td><td>{{ item.descricao || 'Sem descrição' }}</td><td>{{ item.quantidade }}</td><td>{{ item.proteina }}</td><td>{{ item.hidratos }}</td><td>{{ item.gordura }}</td><td>{{ item.calorias }} kcal</td></tr></tbody></table></div>
+  <div *ngIf="plano.dias.length; else planoSemRefeicoes" class="week-grid">
+    <section *ngFor="let dia of plano.dias" class="panel day-card">
+      <header class="day-header"><div><span class="eyebrow">Plano diário</span><h2>{{ diaLabel(dia.diaSemana) }}</h2></div><div class="day-total"><strong>{{ dia.totaisDia?.calorias || 0 }} kcal</strong><span>{{ dia.totaisDia?.hidratos || 0 }} g HC · {{ dia.totaisDia?.proteina || 0 }} g proteína</span></div></header>
+      <div class="meal-cards">
+        <article *ngFor="let refeicao of dia.refeicoes" class="meal-card">
+          <div class="meal-title"><div><span>{{ refeicao.horaSugerida || 'Sem hora' }}</span><h3>{{ refeicao.nome }}</h3></div></div>
+          <ul><li *ngFor="let item of refeicao.itens"><strong>{{ item.nomeAlimento || item.descricao }}</strong><span>{{ item.quantidadeGramas || item.quantidade }}{{ item.quantidadeGramas ? ' g' : '' }}</span></li></ul>
+          <div class="meal-totals"><span>{{ refeicao.totais?.calorias || 0 }} kcal</span><span>{{ refeicao.totais?.hidratos || 0 }} g HC</span><span>{{ refeicao.totais?.proteina || 0 }} g proteína</span><span>{{ refeicao.totais?.fibra || 0 }} g fibra</span></div>
+          <p *ngIf="refeicao.observacoes">{{ refeicao.observacoes }}</p>
+        </article>
+      </div>
     </section>
-    <section class="panel totals-card"><div><span>Proteína</span><strong>{{ plano.totais.proteina }} g</strong></div><div><span>Hidratos de carbono</span><strong>{{ plano.totais.hidratos }} g</strong></div><div><span>Gordura</span><strong>{{ plano.totais.gordura }} g</strong></div><div><span>Calorias</span><strong>{{ plano.totais.calorias }} kcal</strong></div></section>
-  </ng-container>
-
-  <ng-template #planoSemRefeicoes>
-    <section class="panel">
-      <div class="message">Este plano ainda não tem refeições registadas.</div>
-    </section>
-  </ng-template>
+  </div>
+  <ng-template #planoSemRefeicoes><section class="panel"><div class="message">Este plano ainda não tem dias e refeições registados.</div></section></ng-template>
 </ng-container>

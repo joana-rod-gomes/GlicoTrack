@@ -1,52 +1,127 @@
-const numeroNaoNegativo = (value: unknown, campo: string) => {
-  const numero = Number(value ?? 0);
-  if (!Number.isFinite(numero) || numero < 0) {
-    throw new Error(`${campo} deve ser um número não negativo.`);
-  }
-  return numero;
+const { calcularRefeicao } = require('./mealNutrition.service');
+
+const DIAS = ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo'];
+const totaisVazios = () => ({ proteina: 0, hidratos: 0, acucares: 0, fibra: 0, gordura: 0, calorias: 0 });
+const arredondar = (valor: number) => Math.round(valor * 100) / 100;
+
+const somarTotais = (valores: any[]) => Object.fromEntries(Object.keys(totaisVazios()).map((campo) => [
+  campo,
+  arredondar(valores.reduce((soma, valor) => soma + (Number(valor?.[campo]) || 0), 0))
+]));
+
+const avaliacaoRefeicao = (itens: any[]) => {
+  const vermelhos = itens.filter((item) => item.classificacaoDiabetes === 'vermelho').length;
+  const amarelos = itens.filter((item) => item.classificacaoDiabetes === 'amarelo').length;
+  if (vermelhos >= 2 || vermelhos >= Math.ceil(itens.length / 2)) return 'nao_adequado';
+  if (vermelhos || amarelos) return 'moderado';
+  return 'adequado';
 };
 
-const normalizarRefeicoesPlano = (value: unknown) => {
-  if (!Array.isArray(value) || value.length === 0) {
-    throw new Error('O plano deve ter pelo menos uma refeição.');
+const normalizarItemAlimento = async (item: any) => {
+  const alimentoId = String(item?.alimentoId || '');
+  const quantidadeGramas = Number(item?.quantidadeGramas);
+  if (!alimentoId || !Number.isFinite(quantidadeGramas) || quantidadeGramas <= 0 || quantidadeGramas > 5000) {
+    throw new Error('Cada alimento deve existir na base de dados e ter quantidade entre 0,1 g e 5000 g.');
   }
-
-  return value.map((refeicao: any) => {
-    const tipo = String(refeicao?.tipo || '').trim();
-    const nome = String(refeicao?.nome || '').trim();
-    if (!tipo || !nome || !Array.isArray(refeicao?.itens) || refeicao.itens.length === 0) {
-      throw new Error('Cada refeição deve ter um nome, tipo e pelo menos um item válido.');
-    }
-
-    const itens = refeicao.itens.map((item: any) => {
-      const categoria = String(item?.categoria || '').trim();
-      const quantidade = String(item?.quantidade || '').trim();
-      if (!categoria || !quantidade) {
-        throw new Error('A categoria e a quantidade são obrigatórias em todos os itens.');
-      }
-      return {
-        categoria,
-        descricao: String(item?.descricao || '').trim(),
-        quantidade,
-        proteina: numeroNaoNegativo(item?.proteina, 'A proteína'),
-        hidratos: numeroNaoNegativo(item?.hidratos, 'Os hidratos'),
-        gordura: numeroNaoNegativo(item?.gordura, 'A gordura'),
-        calorias: numeroNaoNegativo(item?.calorias, 'As calorias')
-      };
-    });
-
-    return { tipo, nome, itens };
-  });
+  const calculada = await calcularRefeicao([{ alimentoId, quantidadeGramas }]);
+  const alimento = calculada.alimentos[0];
+  return {
+    alimentoId: alimento.alimentoId,
+    nomeAlimento: alimento.nome,
+    quantidadeGramas,
+    categoria: String(item?.categoria || alimento.nome).trim(),
+    descricao: alimento.nome,
+    quantidade: `${quantidadeGramas} g`,
+    proteina: alimento.proteina,
+    hidratos: alimento.hidratosCarbono,
+    acucares: alimento.acucares,
+    fibra: alimento.fibra,
+    gordura: alimento.lipidios,
+    calorias: alimento.energiaKcal,
+    classificacaoDiabetes: alimento.classificacaoDiabetes
+  };
 };
 
-const calcularTotaisPlano = (refeicoes: any[]) => refeicoes.reduce(
-  (totais, refeicao) => refeicao.itens.reduce((subtotal: any, item: any) => ({
-    proteina: subtotal.proteina + item.proteina,
-    hidratos: subtotal.hidratos + item.hidratos,
-    gordura: subtotal.gordura + item.gordura,
-    calorias: subtotal.calorias + item.calorias
-  }), totais),
-  { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 }
-);
+const normalizarRefeicao = async (refeicao: any) => {
+  const tipo = String(refeicao?.tipo || '').trim();
+  const nome = String(refeicao?.nome || '').trim();
+  if (!tipo || !nome || !Array.isArray(refeicao?.itens) || !refeicao.itens.length) {
+    throw new Error('Cada refeição deve ter nome, tipo e pelo menos um alimento.');
+  }
+  const itens = await Promise.all(refeicao.itens.map(normalizarItemAlimento));
+  return {
+    tipo,
+    nome,
+    horaSugerida: String(refeicao?.horaSugerida || '').trim(),
+    observacoes: String(refeicao?.observacoes || '').trim(),
+    itens,
+    totais: somarTotais(itens),
+    avaliacao: avaliacaoRefeicao(itens)
+  };
+};
 
-module.exports = { normalizarRefeicoesPlano, calcularTotaisPlano };
+const normalizarRefeicoesPlano = async (value: unknown) => {
+  if (!Array.isArray(value) || !value.length) throw new Error('O plano deve ter pelo menos uma refeição.');
+  return Promise.all(value.map(normalizarRefeicao));
+};
+
+const normalizarDiasPlano = async (value: unknown) => {
+  if (!Array.isArray(value) || !value.length) throw new Error('O plano semanal deve ter pelo menos um dia.');
+  const usados = new Set<string>();
+  return Promise.all(value.map(async (dia: any) => {
+    const diaSemana = String(dia?.diaSemana || '').trim();
+    if (!DIAS.includes(diaSemana) || usados.has(diaSemana)) throw new Error('Os dias do plano devem ser válidos e não repetidos.');
+    usados.add(diaSemana);
+    const refeicoes = await normalizarRefeicoesPlano(dia?.refeicoes);
+    return {
+      diaSemana,
+      ...(dia?.data ? { data: dia.data } : {}),
+      refeicoes,
+      totaisDia: somarTotais(refeicoes.map((refeicao) => refeicao.totais))
+    };
+  }));
+};
+
+const calcularTotaisPlano = (refeicoes: any[]) => somarTotais((refeicoes || []).map((refeicao) =>
+  refeicao.totais && Number(refeicao.totais.calorias) > 0 ? refeicao.totais : somarTotais(refeicao.itens || [])
+));
+const calcularTotaisDias = (dias: any[]) => somarTotais((dias || []).map((dia) => dia.totaisDia));
+
+const caloriasRefeicao = (refeicao: any) => {
+  const total = Number(refeicao?.totais?.calorias ?? refeicao?.totalCalorias);
+  if (Number.isFinite(total) && total > 0) return total;
+  return (refeicao?.itens || refeicao?.alimentos || []).reduce(
+    (soma: number, item: any) => soma + (Number(item?.calorias ?? item?.energiaKcal) || 0),
+    0
+  );
+};
+
+const calcularMediaCaloriasPlano = (plano: any): number | null => {
+  const diasValidos = (plano?.dias || []).map((dia: any) => {
+    const totalDia = Number(dia?.totaisDia?.calorias ?? dia?.totalCalorias ?? dia?.caloriasTotais);
+    if (Number.isFinite(totalDia) && totalDia > 0) return totalDia;
+    const soma = (dia?.refeicoes || []).reduce((total: number, refeicao: any) => total + caloriasRefeicao(refeicao), 0);
+    return soma > 0 ? soma : null;
+  }).filter((valor: number | null): valor is number => valor !== null);
+
+  if (diasValidos.length) return Math.round(diasValidos.reduce((soma: number, valor: number) => soma + valor, 0) / diasValidos.length);
+
+  const totalLegado = (plano?.refeicoes || []).reduce(
+    (total: number, refeicao: any) => total + caloriasRefeicao(refeicao),
+    0
+  );
+  if (totalLegado > 0) return Math.round(totalLegado);
+
+  const totalPlano = Number(plano?.totais?.calorias ?? plano?.totalCalorias);
+  return Number.isFinite(totalPlano) && totalPlano > 0 ? Math.round(totalPlano) : null;
+};
+
+module.exports = {
+  DIAS,
+  normalizarRefeicoesPlano,
+  normalizarDiasPlano,
+  calcularTotaisPlano,
+  calcularTotaisDias,
+  calcularMediaCaloriasPlano,
+  somarTotais
+};

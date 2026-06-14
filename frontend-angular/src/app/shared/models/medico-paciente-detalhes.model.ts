@@ -5,6 +5,7 @@ export interface MedicoPacienteDetalhes extends MedicoPaciente {
   estado: 'Com alertas ativos' | 'Sem alertas ativos';
   peso?: number;
   altura?: number;
+  tipoDiabetes?: string;
   objetivoPrincipal?: string;
   tomaInsulinaRegularmente?: boolean;
 }

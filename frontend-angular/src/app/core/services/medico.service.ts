@@ -162,6 +162,10 @@ export class MedicoService {
     return this.http.put<PlanoRefeicoesDetalhe>(`${this.planosUrl}/${id}`, payload);
   }
 
+  eliminarPlanoRefeicoes(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.planosUrl}/${id}`);
+  }
+
   suspenderPlanoRefeicoes(id: string): Observable<PlanoRefeicoesDetalhe> {
     return this.http.patch<Partial<PlanoRefeicoesDetalhe>>(`${this.planosUrl}/${id}/suspender`, {}).pipe(
       map((plano) => this.normalizarPlanoDetalhe(plano))
@@ -180,15 +184,19 @@ export class MedicoService {
 
   private normalizarPlanoDetalhe(plano: Partial<PlanoRefeicoesDetalhe>): PlanoRefeicoesDetalhe {
     const refeicoes = Array.isArray(plano.refeicoes) ? plano.refeicoes : [];
-    const totais = refeicoes.reduce((soma, refeicao) => {
+    const dias = Array.isArray(plano.dias) ? plano.dias : [];
+    const refeicoesParaTotais = dias.length ? dias.flatMap((dia) => dia.refeicoes || []) : refeicoes;
+    const totais = refeicoesParaTotais.reduce((soma, refeicao) => {
       (refeicao.itens || []).forEach((item) => {
         soma.proteina += Number(item.proteina) || 0;
         soma.hidratos += Number(item.hidratos) || 0;
+        soma.acucares += Number(item.acucares) || 0;
+        soma.fibra += Number(item.fibra) || 0;
         soma.gordura += Number(item.gordura) || 0;
         soma.calorias += Number(item.calorias) || 0;
       });
       return soma;
-    }, { proteina: 0, hidratos: 0, gordura: 0, calorias: 0 });
+    }, { proteina: 0, hidratos: 0, acucares: 0, fibra: 0, gordura: 0, calorias: 0 });
 
     return {
       id: String(plano.id || ''),
@@ -205,6 +213,7 @@ export class MedicoService {
       observacoes: plano.observacoes || '',
       refeicoesPlaneadas: Array.isArray(plano.refeicoesPlaneadas) ? plano.refeicoesPlaneadas : [],
       refeicoes,
+      dias,
       totais
     };
   }

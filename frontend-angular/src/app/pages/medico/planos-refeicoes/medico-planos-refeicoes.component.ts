@@ -74,4 +74,11 @@ export class MedicoPlanosRefeicoesComponent implements OnInit {
     return classeEstadoPlano(estado);
   }
 
+  getMediaCaloriasPlano(plano: PlanoRefeicoesResumo): number | null {
+    const media = Number(plano.mediaCaloriasDiaria);
+    if (Number.isFinite(media) && media > 0) return Math.round(media);
+    const legado = Number(plano.totalCalorias);
+    return Number.isFinite(legado) && legado > 0 ? Math.round(legado) : null;
+  }
+
 }

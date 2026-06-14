@@ -101,24 +101,17 @@
         <div class="col-md-5">
           <label class="form-label">Alimento</label>
 
-          <select
-            class="form-select"
-            [(ngModel)]="item.alimentoId"
-            name="alimento{{ i }}"
-            (change)="calcularResumo()">
-
-            <option value="">Selecione um alimento...</option>
-
-            <option
-              *ngFor="let alimento of alimentosDisponiveis"
-              [value]="alimento._id">
-              {{ alimento.nome }}
+          <input class="form-control" list="alimentos-editar" [(ngModel)]="item.alimentoNome"
+            name="alimento{{ i }}" placeholder="Pesquise pelo nome"
+            (input)="pesquisarAlimentos(item.alimentoNome)" (change)="selecionarAlimento(item)">
+          <datalist id="alimentos-editar">
+            <option *ngFor="let alimento of alimentosDisponiveis" [value]="alimento.nome">
+              {{ alimento.categoria }} · {{ alimento.classificacaoDiabetes }}
             </option>
-
-          </select>
+          </datalist>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label class="form-label">Quantidade (g)</label>
           <input
             type="number"
@@ -147,20 +140,23 @@
 
       <div class="row g-3">
 
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label class="form-label">Calorias</label>
           <input type="number" class="form-control" [value]="refeicao.totalCalorias" readonly>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label class="form-label">Hidratos carbono</label>
           <input type="number" class="form-control" [value]="refeicao.totalHidratosCarbono" readonly>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label class="form-label">Açúcares</label>
           <input type="number" class="form-control" [value]="refeicao.totalAcucares" readonly>
         </div>
+
+        <div class="col-md-2"><label class="form-label">Proteína</label><input type="number" class="form-control" [value]="refeicao.totalProteina" readonly></div>
+        <div class="col-md-2"><label class="form-label">Lípidos</label><input type="number" class="form-control" [value]="refeicao.totalLipidios" readonly></div>
 
         <div class="col-md-3">
           <label class="form-label">Fibra</label>

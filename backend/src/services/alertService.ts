@@ -68,7 +68,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'excesso_acucar',
-      mensagem: 'Consumo elevado de acucares registado numa refeicao.',
+      mensagem: 'Foi registada uma refeição com teor elevado de açúcares. Este alerta é apenas informativo e não substitui avaliação clínica.',
       gravidade: 'media',
       dataHora
     });
@@ -82,7 +82,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'excesso_hidratos',
-      mensagem: 'Consumo elevado de hidratos de carbono registado numa refeicao.',
+      mensagem: 'Foi registada uma refeição com teor elevado de hidratos de carbono. Este alerta é apenas informativo e não substitui avaliação clínica.',
       gravidade: 'media',
       dataHora
     });
@@ -96,7 +96,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'refeicao_inadequada',
-      mensagem: 'Foi registada uma refeicao classificada como inadequada.',
+      mensagem: 'A refeição inclui vários alimentos com classificação nutricional vermelha. Este alerta é apenas informativo e não substitui avaliação clínica.',
       gravidade: 'alta',
       dataHora
     });

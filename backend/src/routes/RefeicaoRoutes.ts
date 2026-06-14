@@ -12,7 +12,16 @@ const {
 } = require('../middleware/auth');
 const { generateMealAlerts } = require('../services/alertService');
 const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
+const { calcularRefeicao } = require('../services/mealNutrition.service');
 
+const dadosEditaveis = (body: any) => ({
+  tipoRefeicao: body.tipoRefeicao,
+  ...(body.dataHora ? { dataHora: body.dataHora } : {}),
+  ...(body.glicemiaAntesRefeicao !== undefined && body.glicemiaAntesRefeicao !== null && body.glicemiaAntesRefeicao !== ''
+    ? { glicemiaAntesRefeicao: body.glicemiaAntesRefeicao }
+    : {}),
+  observacoes: String(body.observacoes || '').trim()
+});
 
 // Criar refeição
 router.post('/', verifyTokenByRole(['admin', 'paciente']), async (req, res) => {
@@ -28,7 +37,12 @@ router.post('/', verifyTokenByRole(['admin', 'paciente']), async (req, res) => {
       req.body.pacienteId = pacienteId;
     }
 
-    const refeicao = new Refeicao(req.body);
+    const calculada = await calcularRefeicao(req.body.alimentos);
+    const refeicao = new Refeicao({
+      ...dadosEditaveis(req.body),
+      pacienteId: req.body.pacienteId,
+      ...calculada
+    });
 
     await refeicao.save();
     const alertasGerados = await generateMealAlerts(refeicao);
@@ -139,11 +153,9 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
     }
 
     const dataHoraAnterior = existingRefeicao.dataHora;
-    const refeicao = await Refeicao.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
+    const calculada = await calcularRefeicao(req.body.alimentos);
+    Object.assign(existingRefeicao, dadosEditaveis(req.body), calculada);
+    const refeicao = await existingRefeicao.save();
 
     if (!refeicao) {
 
@@ -157,6 +169,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
     if (new Date(refeicao.dataHora).toISOString().slice(0, 10) !== new Date(dataHoraAnterior).toISOString().slice(0, 10)) {
       await sincronizarAlertasPlanoDiario(String(refeicao.pacienteId), refeicao.dataHora);
     }
+    await generateMealAlerts(refeicao);
 
     res.json({
       message: 'Refeição atualizada',

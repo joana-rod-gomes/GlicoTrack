@@ -3,6 +3,7 @@ import express = require('express');
 const router = express.Router();
 
 const PlanoRefeicoes = require('../models/planoRefeicoes');
+const { normalizarRefeicoesPlano, normalizarDiasPlano, calcularTotaisPlano, calcularTotaisDias } = require('../services/planoRefeicoesEstruturado');
 const { calcularEstadoPlano, validarDatasPlano } = require('../services/planoRefeicoesEstado');
 const {
   verifyToken,
@@ -24,14 +25,17 @@ router.post('/', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
     }
 
     validarDatasPlano(req.body.dataInicio, req.body.dataFim);
+    const dias = req.body.dias ? await normalizarDiasPlano(req.body.dias) : [];
+    const refeicoes = dias.length ? [] : await normalizarRefeicoesPlano(req.body.refeicoes);
     const dados = {
       pacienteId: req.body.pacienteId,
       nomePlano: req.body.nomePlano,
       dataInicio: req.body.dataInicio,
       dataFim: req.body.dataFim,
       observacoes: req.body.observacoes,
-      refeicoes: req.body.refeicoes,
-      totais: req.body.totais
+      refeicoes,
+      dias,
+      totais: dias.length ? calcularTotaisDias(dias) : calcularTotaisPlano(refeicoes)
     };
     const plano = new PlanoRefeicoes({
       ...dados,
@@ -117,13 +121,18 @@ router.put('/:id', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
     const dataInicio = req.body.dataInicio || existingPlano.dataInicio;
     const dataFim = req.body.dataFim || existingPlano.dataFim;
     validarDatasPlano(dataInicio, dataFim);
+    const dias = req.body.dias === undefined ? undefined : await normalizarDiasPlano(req.body.dias);
+    const refeicoes = req.body.refeicoes === undefined
+      ? undefined
+      : await normalizarRefeicoesPlano(req.body.refeicoes);
     const dados = {
       nomePlano: req.body.nomePlano,
       dataInicio: req.body.dataInicio,
       dataFim: req.body.dataFim,
       observacoes: req.body.observacoes,
-      refeicoes: req.body.refeicoes,
-      totais: req.body.totais
+      refeicoes,
+      dias,
+      totais: dias ? calcularTotaisDias(dias) : refeicoes ? calcularTotaisPlano(refeicoes) : undefined
     };
     Object.keys(dados).forEach((campo) => dados[campo as keyof typeof dados] === undefined && delete dados[campo as keyof typeof dados]);
     Object.assign(existingPlano, dados, {

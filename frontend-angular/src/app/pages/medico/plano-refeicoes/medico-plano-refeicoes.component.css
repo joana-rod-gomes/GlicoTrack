@@ -59,6 +59,8 @@
   min-width: 250px;
 }
 
+.weekly-plan,.preview-meals{display:grid;gap:14px}.day-preview{border:1px solid var(--border);border-radius:10px;overflow:hidden}.day-preview header{align-items:center;background:var(--primary-soft);display:flex;justify-content:space-between;padding:14px 16px}.day-preview h3{margin:4px 0}.preview-meals{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));padding:14px}.preview-meals section{border:1px solid var(--border);border-radius:8px;padding:12px}.preview-meals section div{display:flex;gap:10px;justify-content:space-between}.preview-meals span,.preview-meals p{color:var(--muted);font-size:.82rem}.preview-meals p{margin:8px 0 0}
+
 .observation-form {
   align-items: flex-end;
   display: grid;

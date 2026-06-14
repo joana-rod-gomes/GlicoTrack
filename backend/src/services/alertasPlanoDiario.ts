@@ -52,7 +52,9 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
   const totaisDia = arredondarTotais(refeicoes
     .map((refeicao: any) => mapRefeicaoHistorico(refeicao, refeicao.tipoRefeicao))
     .reduce((total: any, refeicao: any) => somarTotais(total, refeicao.totais), totaisVazios()));
-  const metas = arredondarTotais(calcularTotaisPlano(plano.refeicoes || []));
+  const diasSemana = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+  const diaPlano = (plano.dias || []).find((dia: any) => dia.diaSemana === diasSemana[inicio.getDay()]);
+  const metas = arredondarTotais(diaPlano?.totaisDia || calcularTotaisPlano(plano.refeicoes || []));
   const excessos = limites
     .map((limite) => ({
       ...limite,
@@ -69,7 +71,7 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
 
   const alertas = [];
   for (const excesso of excessos) {
-    const mensagem = `Limite diário de ${excesso.nome} ultrapassado: ${excesso.valorConsumido} ${excesso.unidade} consumidos de ${excesso.limiteDefinido} ${excesso.unidade} definidos no plano.`;
+    const mensagem = `Limite diário de ${excesso.nome} ultrapassado: ${excesso.valorConsumido} ${excesso.unidade} consumidos de ${excesso.limiteDefinido} ${excesso.unidade} definidos no plano. Este alerta é apenas informativo e não substitui avaliação clínica.`;
     const alerta = await Alerta.findOneAndUpdate(
       {
         pacienteId,

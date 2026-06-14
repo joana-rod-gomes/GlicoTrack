@@ -23,14 +23,15 @@ const mapAlimentoConsumido = (item: any) => {
   const alimento = item?.alimentoId || {};
   const quantidadeGramas = Number(item?.quantidadeGramas) || 0;
   const fator = quantidadeGramas / 100;
+  const snapshot = item?.nome ? item : null;
   return {
-    nome: alimento.nome || 'Alimento não disponível',
+    nome: snapshot?.nome || alimento.nome || 'Alimento não disponível',
     quantidade: `${arredondar(quantidadeGramas)} g`,
     quantidadeGramas: arredondar(quantidadeGramas),
-    gordura: arredondar((Number(alimento.gordura) || 0) * fator),
-    hidratos: arredondar((Number(alimento.hidratosCarbono) || 0) * fator),
-    proteina: arredondar((Number(alimento.proteina) || 0) * fator),
-    calorias: arredondar((Number(alimento.calorias) || 0) * fator)
+    gordura: snapshot ? arredondar(snapshot.lipidios) : arredondar((Number(alimento.lipidios ?? alimento.gordura) || 0) * fator),
+    hidratos: snapshot ? arredondar(snapshot.hidratosCarbono) : arredondar((Number(alimento.hidratosCarbono) || 0) * fator),
+    proteina: snapshot ? arredondar(snapshot.proteina) : arredondar((Number(alimento.proteina) || 0) * fator),
+    calorias: snapshot ? arredondar(snapshot.energiaKcal) : arredondar((Number(alimento.energiaKcal ?? alimento.calorias) || 0) * fator)
   };
 };
 

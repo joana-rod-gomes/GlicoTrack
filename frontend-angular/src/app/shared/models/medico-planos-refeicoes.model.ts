@@ -9,15 +9,21 @@ export interface PlanoRefeicoesResumo {
   estadoLabel: string;
   suspenso: boolean;
   criadoPor: string;
+  mediaCaloriasDiaria?: number | null;
   totalCalorias: number;
 }
 
 export interface ItemPlanoRefeicoes {
+  alimentoId?: string;
+  nomeAlimento?: string;
+  quantidadeGramas?: number;
   categoria: string;
   descricao: string;
   quantidade: string;
   proteina: number;
   hidratos: number;
+  acucares: number;
+  fibra: number;
   gordura: number;
   calorias: number;
 }
@@ -25,12 +31,18 @@ export interface ItemPlanoRefeicoes {
 export interface RefeicaoPlanoRefeicoes {
   tipo: string;
   nome: string;
+  horaSugerida?: string;
+  observacoes?: string;
   itens: ItemPlanoRefeicoes[];
+  totais?: TotaisPlanoRefeicoes;
+  avaliacao?: 'adequado' | 'moderado' | 'nao_adequado';
 }
 
 export interface TotaisPlanoRefeicoes {
   proteina: number;
   hidratos: number;
+  acucares: number;
+  fibra: number;
   gordura: number;
   calorias: number;
 }
@@ -50,7 +62,15 @@ export interface PlanoRefeicoesDetalhe extends PlanoRefeicoesResumo {
   observacoes: string;
   refeicoesPlaneadas: RefeicaoPlaneadaDetalhe[];
   refeicoes: RefeicaoPlanoRefeicoes[];
+  dias: DiaPlanoRefeicoes[];
   totais: TotaisPlanoRefeicoes;
+}
+
+export interface DiaPlanoRefeicoes {
+  diaSemana: string;
+  data?: string;
+  refeicoes: RefeicaoPlanoRefeicoes[];
+  totaisDia?: TotaisPlanoRefeicoes;
 }
 
 export interface PlanoRefeicoesFiltros {
@@ -64,6 +84,7 @@ export interface GuardarPlanoRefeicoesPayload {
   dataInicio: string;
   dataFim: string;
   observacoes?: string;
-  refeicoes: RefeicaoPlanoRefeicoes[];
+  dias: DiaPlanoRefeicoes[];
+  refeicoes?: RefeicaoPlanoRefeicoes[];
   totais?: TotaisPlanoRefeicoes;
 }

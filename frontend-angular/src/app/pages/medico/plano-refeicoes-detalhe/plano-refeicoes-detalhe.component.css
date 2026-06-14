@@ -1,12 +1,1 @@
-.header-actions { align-items: center; display: flex; justify-content: space-between; }
-.plan-info { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 22px; }
-.plan-info p { color: var(--muted); white-space: pre-line; }
-.meal-panel { border-top: 4px solid var(--primary); margin-bottom: 18px; }
-.meal-panel h2 { color: var(--text); margin: 6px 0 0; }
-.nutrition-table { min-width: 1050px; }
-.totals-card { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(150px, 1fr)); margin-bottom: 22px; }
-.totals-card div { background: var(--primary-soft); border-radius: 8px; padding: 16px; }
-.totals-card span { color: var(--muted); display: block; font-size: .8rem; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; }
-.totals-card strong { color: var(--text); font-size: 1.25rem; }
-@media (max-width: 760px) { .header-actions { align-items: flex-start; flex-direction: column; gap: 16px; } }
-@media (max-width: 760px) { .totals-card { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.header-actions,.day-header{align-items:center;display:flex;gap:16px;justify-content:space-between}.plan-info{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:22px}.plan-info p{color:var(--muted);white-space:pre-line}.week-grid{display:grid;gap:20px}.day-card{border-top:5px solid var(--primary);padding:0;overflow:hidden}.day-header{background:var(--primary-soft);padding:18px 20px}.day-header h2{margin:5px 0}.day-total{display:grid;text-align:right}.day-total span{color:var(--muted);font-size:.82rem}.meal-cards{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));padding:20px}.meal-card{border:1px solid var(--border);border-radius:12px;padding:16px}.meal-title h3{margin:4px 0}.meal-title span{color:var(--muted);font-size:.82rem}.meal-card ul{display:grid;gap:8px;list-style:none;margin:16px 0;padding:0}.meal-card li{border-bottom:1px solid var(--border);display:flex;gap:12px;justify-content:space-between;padding-bottom:8px}.meal-card li span,.meal-card p{color:var(--muted)}.meal-totals{background:var(--primary-soft);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;padding:10px;font-size:.8rem;font-weight:800}@media(max-width:760px){.header-actions,.day-header{align-items:flex-start;flex-direction:column}.day-total{text-align:left}}

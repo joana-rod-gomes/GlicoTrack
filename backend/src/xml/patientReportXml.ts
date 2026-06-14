@@ -63,7 +63,7 @@ const buildPatientReportXml = ({
       return [
         '        <alimento>',
         `          ${tag('id', getDocumentId(alimento))}`,
-        `          ${tag('nome', alimento.nome || '')}`,
+        `          ${tag('nome', item.nome || alimento.nome || '')}`,
         `          ${tag('quantidadeGramas', item.quantidadeGramas || 0)}`,
         '        </alimento>'
       ].join('\n');
@@ -121,16 +121,57 @@ const buildPatientReportXml = ({
     '    </alerta>'
   ].join('\n')).join('\n');
 
-  const planosXml = planosRefeicoes.map((plano: any) => [
-    '    <planoRefeicoes>',
-    `      ${tag('id', plano._id)}`,
-    `      ${tag('nomePlano', plano.nomePlano)}`,
-    `      ${tag('dataInicio', formatDate(plano.dataInicio))}`,
-    `      ${tag('dataFim', formatDate(plano.dataFim))}`,
-    `      ${tag('estado', calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso)))}`,
-    `      ${tag('observacoes', plano.observacoes || '')}`,
-    '    </planoRefeicoes>'
-  ].join('\n')).join('\n');
+  const planosXml = planosRefeicoes.map((plano: any) => {
+    const dias = (plano.dias || []).map((dia: any) => {
+      const refeicoesDia = (dia.refeicoes || []).map((refeicao: any) => {
+        const alimentos = (refeicao.itens || []).map((item: any) => [
+          '              <alimento>',
+          `                ${tag('nome', item.nomeAlimento || item.descricao || '')}`,
+          `                ${tag('quantidadeGramas', item.quantidadeGramas || 0)}`,
+          '              </alimento>'
+        ].join('\n')).join('\n');
+        return [
+          '          <refeicao>',
+          `            ${tag('tipo', refeicao.tipo)}`,
+          `            ${tag('nome', refeicao.nome)}`,
+          `            ${tag('horaSugerida', refeicao.horaSugerida || '')}`,
+          `            ${tag('avaliacao', refeicao.avaliacao || '')}`,
+          '            <alimentos>',
+          alimentos,
+          '            </alimentos>',
+          `            ${tag('calorias', refeicao.totais?.calorias || 0)}`,
+          `            ${tag('hidratos', refeicao.totais?.hidratos || 0)}`,
+          `            ${tag('proteina', refeicao.totais?.proteina || 0)}`,
+          `            ${tag('gordura', refeicao.totais?.gordura || 0)}`,
+          `            ${tag('acucares', refeicao.totais?.acucares || 0)}`,
+          `            ${tag('fibra', refeicao.totais?.fibra || 0)}`,
+          '          </refeicao>'
+        ].join('\n');
+      }).join('\n');
+      return [
+        '        <dia>',
+        `          ${tag('diaSemana', dia.diaSemana)}`,
+        '          <refeicoes>',
+        refeicoesDia,
+        '          </refeicoes>',
+        `          ${tag('calorias', dia.totaisDia?.calorias || 0)}`,
+        '        </dia>'
+      ].join('\n');
+    }).join('\n');
+    return [
+      '    <planoRefeicoes>',
+      `      ${tag('id', plano._id)}`,
+      `      ${tag('nomePlano', plano.nomePlano)}`,
+      `      ${tag('dataInicio', formatDate(plano.dataInicio))}`,
+      `      ${tag('dataFim', formatDate(plano.dataFim))}`,
+      `      ${tag('estado', calcularEstadoPlano(plano.dataInicio, plano.dataFim, Boolean(plano.suspenso)))}`,
+      `      ${tag('observacoes', plano.observacoes || '')}`,
+      '      <dias>',
+      dias,
+      '      </dias>',
+      '    </planoRefeicoes>'
+    ].join('\n');
+  }).join('\n');
 
   const avaliacoesXml = avaliacoesNutricionais.map((avaliacao: any) => [
     '    <avaliacaoNutricional>',
@@ -148,6 +189,7 @@ const buildPatientReportXml = ({
     '  <paciente>',
     `    ${tag('id', paciente._id)}`,
     `    ${tag('dataNascimento', formatDate(paciente.dataNascimento))}`,
+    `    ${tag('tipoDiabetes', paciente.tipoDiabetes || '')}`,
     `    ${tag('medicoId', getDocumentId(medico))}`,
     `    ${tag('peso', paciente.peso || '')}`,
     `    ${tag('altura', paciente.altura || '')}`,

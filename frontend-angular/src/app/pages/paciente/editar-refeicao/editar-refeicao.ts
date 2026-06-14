@@ -3,6 +3,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
+import { AlimentoService } from '../../../core/services/alimento.service';
+import { Alimento } from '../../../shared/models/alimento.model';
 
 @Component({
   selector: 'app-editar-refeicao',
@@ -12,11 +14,12 @@ import { PacienteService } from '../../../core/services/paciente.service';
 })
 export class EditarRefeicao implements OnInit {
   private readonly pacienteService = inject(PacienteService);
+  private readonly alimentoService = inject(AlimentoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   refeicaoId = '';
-  alimentosDisponiveis: any[] = [];
+  alimentosDisponiveis: Alimento[] = [];
   sucesso = false;
   erro = '';
   loading = true;
@@ -30,6 +33,7 @@ export class EditarRefeicao implements OnInit {
     alimentos: [
       {
         alimentoId: '',
+        alimentoNome: '',
         quantidadeGramas: 0,
         notas: ''
       }
@@ -37,7 +41,9 @@ export class EditarRefeicao implements OnInit {
     totalCalorias: 0,
     totalHidratosCarbono: 0,
     totalAcucares: 0,
-    totalFibra: 0
+    totalFibra: 0,
+    totalProteina: 0,
+    totalLipidios: 0
   };
 
   ngOnInit(): void {
@@ -55,7 +61,7 @@ export class EditarRefeicao implements OnInit {
   carregarDados(): void {
     this.loading = true;
 
-    this.pacienteService.getAlimentos().subscribe({
+    this.alimentoService.pesquisar().subscribe({
       next: (alimentos) => {
         this.alimentosDisponiveis = alimentos;
         this.carregarRefeicao();
@@ -78,15 +84,18 @@ export class EditarRefeicao implements OnInit {
           observacoes: data.observacoes || '',
           alimentos: data.alimentos?.length
             ? data.alimentos.map((item: any) => ({
-                alimentoId: item._id || item.alimentoId?._id || item.alimentoId || '',
+                alimentoId: item.alimentoId?._id || item.alimentoId || '',
+                alimentoNome: item.nome || item.alimentoId?.nome || '',
                 quantidadeGramas: item.quantidadeGramas || 0,
                 notas: item.notas || ''
               }))
-            : [{ alimentoId: '', quantidadeGramas: 0, notas: '' }],
+            : [{ alimentoId: '', alimentoNome: '', quantidadeGramas: 0, notas: '' }],
           totalCalorias: data.totalCalorias || 0,
           totalHidratosCarbono: data.totalHidratosCarbono || 0,
           totalAcucares: data.totalAcucares || 0,
-          totalFibra: data.totalFibra || 0
+          totalFibra: data.totalFibra || 0,
+          totalProteina: data.totalProteina || 0,
+          totalLipidios: data.totalLipidios || 0
         };
 
         this.calcularResumo();
@@ -102,9 +111,20 @@ export class EditarRefeicao implements OnInit {
   adicionarAlimento(): void {
     this.refeicao.alimentos.push({
       alimentoId: '',
+      alimentoNome: '',
       quantidadeGramas: 0,
       notas: ''
     });
+  }
+
+  pesquisarAlimentos(query: string): void {
+    this.alimentoService.pesquisar(query).subscribe({ next: (data) => this.alimentosDisponiveis = data });
+  }
+
+  selecionarAlimento(item: any): void {
+    const alimento = this.alimentosDisponiveis.find((value) => value.nome === item.alimentoNome);
+    item.alimentoId = alimento?._id || '';
+    this.calcularResumo();
   }
 
   removerAlimento(index: number): void {
@@ -117,6 +137,8 @@ export class EditarRefeicao implements OnInit {
     let hidratos = 0;
     let acucares = 0;
     let fibra = 0;
+    let proteina = 0;
+    let lipidios = 0;
 
     this.refeicao.alimentos.forEach((item) => {
       const alimento = this.alimentosDisponiveis.find(a => a._id === item.alimentoId);
@@ -124,10 +146,12 @@ export class EditarRefeicao implements OnInit {
       if (alimento && item.quantidadeGramas > 0) {
         const fator = item.quantidadeGramas / 100;
 
-        calorias += (alimento.calorias || 0) * fator;
+        calorias += (alimento.energiaKcal ?? alimento.calorias ?? 0) * fator;
         hidratos += (alimento.hidratosCarbono || 0) * fator;
         acucares += (alimento.acucares || 0) * fator;
         fibra += (alimento.fibra || 0) * fator;
+        proteina += (alimento.proteina || 0) * fator;
+        lipidios += (alimento.lipidios ?? alimento.gordura ?? 0) * fator;
       }
     });
 
@@ -135,6 +159,8 @@ export class EditarRefeicao implements OnInit {
     this.refeicao.totalHidratosCarbono = Number(hidratos.toFixed(1));
     this.refeicao.totalAcucares = Number(acucares.toFixed(1));
     this.refeicao.totalFibra = Number(fibra.toFixed(1));
+    this.refeicao.totalProteina = Number(proteina.toFixed(1));
+    this.refeicao.totalLipidios = Number(lipidios.toFixed(1));
   }
 
   guardarAlteracoes(): void {
