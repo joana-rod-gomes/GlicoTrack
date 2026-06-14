@@ -1,8 +1,10 @@
 const { calcularRefeicao } = require('./mealNutrition.service');
 
 const DIAS = ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo'];
+const DIAS_POR_INDICE_UTC = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
 const totaisVazios = () => ({ proteina: 0, hidratos: 0, acucares: 0, fibra: 0, gordura: 0, calorias: 0 });
 const arredondar = (valor: number) => Math.round(valor * 100) / 100;
+const dateKey = (value: Date | string) => new Date(value).toISOString().slice(0, 10);
 
 const somarTotais = (valores: any[]) => Object.fromEntries(Object.keys(totaisVazios()).map((campo) => [
   campo,
@@ -83,9 +85,50 @@ const normalizarDiasPlano = async (value: unknown) => {
 };
 
 const calcularTotaisPlano = (refeicoes: any[]) => somarTotais((refeicoes || []).map((refeicao) =>
-  refeicao.totais && Number(refeicao.totais.calorias) > 0 ? refeicao.totais : somarTotais(refeicao.itens || [])
+  refeicao.totais && Object.values(refeicao.totais).some((valor) => Number(valor) > 0)
+    ? refeicao.totais
+    : somarTotais(refeicao.itens || [])
 ));
 const calcularTotaisDias = (dias: any[]) => somarTotais((dias || []).map((dia) => dia.totaisDia));
+const temTotais = (totais: any) => Object.values(totais || {}).some((valor) => Number(valor) > 0);
+
+const getPlanoEmVigorNaData = (planos: any[], data: Date | string) => {
+  const chave = dateKey(data);
+  return (planos || []).find((plano: any) =>
+    !plano?.suspenso
+    && chave >= dateKey(plano.dataInicio)
+    && chave <= dateKey(plano.dataFim)
+  ) || null;
+};
+
+const getDiaPlanoNaData = (plano: any, data: Date | string) => {
+  const dias = plano?.dias || [];
+  if (!dias.length) return null;
+
+  const chave = dateKey(data);
+  const diaComData = dias.find((dia: any) => dia?.data && dateKey(dia.data) === chave);
+  if (diaComData) return diaComData;
+
+  const diaSemana = DIAS_POR_INDICE_UTC[new Date(`${chave}T12:00:00.000Z`).getUTCDay()];
+  return dias.find((dia: any) => dia?.diaSemana === diaSemana) || null;
+};
+
+const getTotaisPlanoNaData = (plano: any, data: Date | string) => {
+  const dia = getDiaPlanoNaData(plano, data);
+  if (dia) {
+    const totaisCalculados = calcularTotaisPlano(dia.refeicoes || []);
+    const totaisGuardados = dia.totaisDia || {};
+    const totais = somarTotais([temTotais(totaisCalculados) ? totaisCalculados : totaisGuardados]);
+    return temTotais(totais) ? totais : null;
+  }
+
+  if ((plano?.dias || []).length) return null;
+  if ((plano?.refeicoes || []).length) {
+    const totais = calcularTotaisPlano(plano.refeicoes);
+    return temTotais(totais) ? totais : null;
+  }
+  return null;
+};
 
 const caloriasRefeicao = (refeicao: any) => {
   const total = Number(refeicao?.totais?.calorias ?? refeicao?.totalCalorias);
@@ -122,6 +165,9 @@ module.exports = {
   normalizarDiasPlano,
   calcularTotaisPlano,
   calcularTotaisDias,
+  getPlanoEmVigorNaData,
+  getDiaPlanoNaData,
+  getTotaisPlanoNaData,
   calcularMediaCaloriasPlano,
   somarTotais
 };

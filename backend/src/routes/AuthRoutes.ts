@@ -15,9 +15,7 @@ const { registarLog } = require('../services/securityLogService');
 const { isStrongPassword, passwordPolicyMessage } = require('../utils/passwordPolicy');
 
 const router = express.Router();
-const allowedRoles = ['paciente', 'medico', 'admin'];
 const forgotPasswordSuccessMessage = 'Foi enviado um link de recuperação para o email indicado.';
-const emailNotFoundMessage = 'Não existe nenhuma conta registada com este email.';
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
@@ -64,8 +62,8 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: passwordPolicyMessage });
     }
 
-    if (!role || !allowedRoles.includes(role)) {
-      return res.status(400).json({ error: 'Role invalido' });
+    if (role !== 'paciente') {
+      return res.status(403).json({ error: 'O registo publico apenas permite criar pacientes' });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -133,7 +131,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Password obrigatoria' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
 
     if (!user) {
   await registarLog(
@@ -220,7 +218,7 @@ router.patch('/change-password', verifyToken, async (req, res) => {
       return res.status(400).json({ error: 'A nova palavra-passe deve ser diferente da palavra-passe atual.' });
     }
 
-    const user = await User.findById((req as any).user.id);
+    const user = await User.findById((req as any).user.id).select('+password');
 
     if (!user) {
       return res.status(404).json({ error: 'Utilizador não encontrado.' });
@@ -258,9 +256,7 @@ router.post('/forgot-password', async (req, res) => {
   try {
     const user = await User.findOne({ email });
 
-    if (!user) {
-      return res.status(404).json({ message: emailNotFoundMessage });
-    }
+    if (!user) return res.json({ message: forgotPasswordSuccessMessage });
     await registarLog('forgot_password', user, 'Utilizador pediu recuperação de palavra-passe');
 
     const token = crypto.randomBytes(32).toString('hex');
@@ -302,17 +298,19 @@ const resetPassword = async (req: express.Request, res: express.Response) => {
     const tokenHash = hashResetToken(token);
     const resetToken = await PasswordResetToken.findOneAndDelete({
       tokenHash,
-      usedAt: { $exists: false }
+      usedAt: { $exists: false },
+      expiresAt: { $gt: new Date() }
     });
     if (!resetToken) return res.status(400).json({ error: 'O link de recuperação é inválido ou já foi utilizado. Solicite um novo email.' });
 
-    const user = await User.findById(resetToken.userId);
+    const user = await User.findById(resetToken.userId).select('+password');
     if (!user) return res.status(400).json({ error: 'O link de recuperação é inválido ou já foi utilizado. Solicite um novo email.' });
 
     user.password = await bcrypt.hash(novaPassword, 10);
     await user.save();
     await PasswordResetToken.deleteMany({ userId: user._id });
     await registarLog('reset_password', user, 'Utilizador redefiniu a palavra-passe');
+    return res.json({ message: 'Palavra-passe alterada com sucesso.' });
   } catch (error) {
     return res.status(500).json({ error: 'Não foi possível alterar a palavra-passe.' });
   }

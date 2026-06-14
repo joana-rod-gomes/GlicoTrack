@@ -70,7 +70,7 @@ textarea {
 
 .login-page {
   align-items: center;
-  background: linear-gradient(135deg, #1e3c72, #9eb589);
+  background: #1e3c72;
   display: flex;
   min-height: 100vh;
   justify-content: center;
@@ -89,7 +89,7 @@ textarea {
 }
 
 .login-media {
-  background: linear-gradient(rgba(31, 41, 55, 0.45), rgba(31, 41, 55, 0.45)), #9eb589;
+  background: #566b61;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -985,9 +985,7 @@ body:has(.custom-navbar) {
   min-height: 100vh;
   padding-top: 0;
 
-  background:
-    radial-gradient(circle at center, rgba(106,158,218,0.25), transparent 60%),
-    linear-gradient(135deg, #1e3c72, #9EB589);
+  background: #1e3c72;
 
   display: flex;
   align-items: center;
@@ -1090,9 +1088,7 @@ body:has(.custom-navbar) {
 /* --------------------------------------------------------------------------- */
 
 .admin-page {
-  background:
-    linear-gradient(180deg, #f5faf7 0%, #f8f9fa 42%),
-    var(--light-gray);
+  background: var(--light-gray);
   min-height: 100vh;
 }
 

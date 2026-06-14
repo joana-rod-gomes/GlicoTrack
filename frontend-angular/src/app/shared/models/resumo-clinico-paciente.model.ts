@@ -4,7 +4,6 @@ export interface ResumoClinicoPaciente {
     nome: string;
     email: string;
     dataNascimento?: string;
-    tipoDiabetes?: string;
     peso?: number;
     altura?: number;
     objetivoPrincipal?: string;
@@ -20,8 +19,10 @@ export interface ResumoClinicoPaciente {
     totalInsulina: number;
     totalAtividades: number;
     minutosAtividade: number;
+    minutosAtividadeEquivalentes: number;
     caloriasMediasAtividade: number;
     alertasAtivos: number;
+    diasComAlertas: number;
     diasComRegistos: number;
     planosAtivos: number;
     ultimaRefeicao?: string;

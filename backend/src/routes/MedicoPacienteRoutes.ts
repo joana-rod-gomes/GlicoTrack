@@ -11,7 +11,14 @@ const AtividadeFisica = require('../models/atividadeFisica');
 const Alerta = require('../models/alerta');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
-const { normalizarDiasPlano, calcularTotaisPlano, calcularTotaisDias, calcularMediaCaloriasPlano } = require('../services/planoRefeicoesEstruturado');
+const {
+  normalizarDiasPlano,
+  calcularTotaisPlano,
+  calcularTotaisDias,
+  getPlanoEmVigorNaData,
+  getTotaisPlanoNaData,
+  calcularMediaCaloriasPlano
+} = require('../services/planoRefeicoesEstruturado');
 const { calcularEstadoPlano, estadoPlanoLabel, validarDatasPlano } = require('../services/planoRefeicoesEstado');
 const {
   arredondarTotais,
@@ -21,7 +28,8 @@ const {
   totaisVazios
 } = require('../services/historicoAlimentar');
 const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
-const { lisbonDayInterval } = require('../utils/lisbonDate');
+const { mensagemAlerta, tituloAlerta } = require('../services/alertaApresentacao');
+const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 
 const {
   verifyTokenByRole,
@@ -56,13 +64,8 @@ const gravidadeLabel = (gravidade?: string) => {
 };
 
 const alertaLabel = (tipo?: string) => {
-  const labels: Record<string, string> = {
-    limite_diario_calorias: 'Limite diário de calorias ultrapassado',
-    limite_diario_hidratos: 'Limite diário de hidratos ultrapassado',
-    limite_diario_proteina: 'Limite diário de proteína ultrapassado',
-    limite_diario_gordura: 'Limite diário de gordura ultrapassado'
-  };
-  return labels[String(tipo)] || label(tipo);
+  const titulo = tituloAlerta(tipo);
+  return titulo || label(tipo);
 };
 
 const getPaciente = async (pacienteId: string, user: any) => {
@@ -91,8 +94,56 @@ const getLatestRecordDate = async (pacienteId: string) => {
     .sort((a: Date, b: Date) => b.getTime() - a.getTime())[0];
 };
 
-const mapPaciente = async (paciente: any) => {
-  const alertasAtivos = await Alerta.countDocuments({ pacienteId: paciente._id, visualizado: false });
+interface MetricasAlertasAtivos {
+  alertasAtivos: number;
+  diasComAlertas: number;
+}
+
+const getMetricasAlertasAtivos = async (pacienteIds: any[]): Promise<Map<string, MetricasAlertasAtivos>> => {
+  if (!pacienteIds.length) return new Map();
+
+  const resultados = await Alerta.aggregate([
+    { $match: { pacienteId: { $in: pacienteIds }, visualizado: false } },
+    {
+      $project: {
+        pacienteId: 1,
+        dia: {
+          $cond: [
+            { $gt: [{ $strLenCP: { $ifNull: ['$dataReferencia', ''] } }, 0] },
+            '$dataReferencia',
+            {
+              $dateToString: {
+                format: '%Y-%m-%d',
+                date: { $ifNull: ['$dataHora', '$createdAt'] },
+                timezone: 'Europe/Lisbon'
+              }
+            }
+          ]
+        }
+      }
+    },
+    { $group: { _id: { pacienteId: '$pacienteId', dia: '$dia' }, alertasNoDia: { $sum: 1 } } },
+    {
+      $group: {
+        _id: '$_id.pacienteId',
+        alertasAtivos: { $sum: '$alertasNoDia' },
+        diasComAlertas: { $sum: 1 }
+      }
+    }
+  ]);
+
+  return new Map(resultados.map((resultado: any) => [
+    String(resultado._id),
+    {
+      alertasAtivos: Number(resultado.alertasAtivos) || 0,
+      diasComAlertas: Number(resultado.diasComAlertas) || 0
+    }
+  ]));
+};
+
+const mapPaciente = async (paciente: any, metricas?: MetricasAlertasAtivos) => {
+  const metricasAlertas = metricas || (await getMetricasAlertasAtivos([paciente._id])).get(String(paciente._id))
+    || { alertasAtivos: 0, diasComAlertas: 0 };
   const ultimoRegisto = await getLatestRecordDate(String(paciente._id));
   const user = paciente.userId || {};
   const medicoUser = paciente.medicoId?.userId || {};
@@ -104,15 +155,15 @@ const mapPaciente = async (paciente: any) => {
     nome: user.name || 'Nome não disponível',
     email: user.email || 'Email não disponível',
     dataNascimento: paciente.dataNascimento,
-    tipoDiabetes: paciente.tipoDiabetes ? label(paciente.tipoDiabetes) : undefined,
     peso: paciente.peso,
     altura: paciente.altura,
     objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,
     tomaInsulinaRegularmente: paciente.tomaInsulinaRegularmente,
-    alertasAtivos,
+    alertasAtivos: metricasAlertas.alertasAtivos,
+    diasComAlertas: metricasAlertas.diasComAlertas,
     ultimoRegisto,
     medicoResponsavel: medicoUser.name || 'Não atribuído',
-    estado: alertasAtivos > 0 ? 'Com alertas ativos' : 'Sem alertas ativos'
+    estado: metricasAlertas.diasComAlertas > 0 ? 'Com alertas ativos' : 'Sem alertas ativos'
   };
 };
 
@@ -182,6 +233,18 @@ const chartSeries = (values: Map<string, number>) => [...values.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([data, valor]) => ({ data, valor: Math.round(valor * 10) / 10 }));
 
+const minutosEquivalentesAtividade = (atividade: any) => {
+  const minutos = Math.max(0, Number(atividade?.duracaoMinutos || 0));
+  if (atividade?.intensidade === 'alta') return minutos * 2;
+  if (atividade?.intensidade === 'moderada') return minutos;
+  return 0;
+};
+const OBJETIVO_MODERADA_MIN_DIARIO = 21;
+const OBJETIVO_MODERADA_MIN_SEMANAL = 150;
+const objetivoMinimoAtividadePeriodo = (dias: number) => (
+  dias === 7 ? OBJETIVO_MODERADA_MIN_SEMANAL : OBJETIVO_MODERADA_MIN_DIARIO * dias
+);
+
 const parseIntervaloAlimentar = (query: any) => {
   const inicioTexto = String(query.inicio || '');
   const fimTexto = String(query.fim || '');
@@ -210,6 +273,7 @@ const tiposAlertaAlimentar = [
   'excesso_hidratos',
   'limite_diario_calorias',
   'limite_diario_hidratos',
+  'limite_diario_acucar',
   'limite_diario_proteina',
   'limite_diario_gordura',
   'refeicao_inadequada'
@@ -234,8 +298,11 @@ router.get('/', requireMedico, async (req, res) => {
         path: 'medicoId',
         populate: { path: 'userId'}
       });
+    const metricasAlertas = await getMetricasAlertasAtivos(pacientes.map((paciente: any) => paciente._id));
 
-    return res.json(await Promise.all(pacientes.map(mapPaciente)));
+    return res.json(await Promise.all(pacientes.map((paciente: any) =>
+      mapPaciente(paciente, metricasAlertas.get(String(paciente._id)) || { alertasAtivos: 0, diasComAlertas: 0 })
+    )));
   } catch (error) {
     return res.status(500).json({ error: (error as Error).message });
   }
@@ -276,6 +343,8 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
     const { inicio, fim } = parseResumoClinicoPeriodo(req.query);
+    const inicioTexto = dateKey(inicio);
+    const fimTexto = dateKey(fim);
     const filtroPeriodo = { pacienteId: req.params.id, dataHora: { $gte: inicio, $lte: fim } };
     const [refeicoes, insulinas, atividades, alertasAtivos, planosAtivos] = await Promise.all([
       Refeicao.find(filtroPeriodo).sort({ dataHora: -1 }),
@@ -296,12 +365,21 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     const hidratosTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalHidratosCarbono || 0), 0);
     const acucaresTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalAcucares || 0), 0);
     const minutosAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.duracaoMinutos || 0), 0);
+    const minutosAtividadeEquivalentes = atividades.reduce(
+      (sum: number, item: any) => sum + minutosEquivalentesAtividade(item),
+      0
+    );
     const caloriasAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.caloriasEstimadas || 0), 0);
     const diasComRegistos = new Set([
       ...refeicoes.map((item: any) => dateKey(item.dataHora)),
       ...insulinas.map((item: any) => dateKey(item.dataHora)),
       ...atividades.map((item: any) => dateKey(item.dataHora))
     ]).size;
+    const diasComAlertas = new Set(
+      alertasAtivos
+        .map((item: any) => item.dataReferencia || lisbonDateKey(item.dataHora || item.createdAt))
+        .filter((data: string) => data >= inicioTexto && data <= fimTexto)
+    ).size;
 
     const hidratosPorDia = new Map<string, number>();
     refeicoes.forEach((item: any) => {
@@ -311,7 +389,7 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     const atividadePorDia = new Map<string, number>();
     atividades.forEach((item: any) => {
       const key = dateKey(item.dataHora);
-      atividadePorDia.set(key, (atividadePorDia.get(key) || 0) + Number(item.duracaoMinutos || 0));
+      atividadePorDia.set(key, (atividadePorDia.get(key) || 0) + minutosEquivalentesAtividade(item));
     });
     const alertasPorTipo = new Map<string, number>();
     alertasAtivos.forEach((item: any) => {
@@ -357,7 +435,9 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
 
     const sugestoes: string[] = [];
     if (alertasAtivos.length) sugestoes.push('Rever alertas recentes e avaliar necessidade de ajuste no acompanhamento.');
-    if (minutosAtividade < 150) sugestoes.push('Pode ser útil incentivar aumento gradual da atividade física, conforme tolerância e orientação clínica.');
+    if (minutosAtividadeEquivalentes < objetivoMinimoAtividadePeriodo(diasPeriodo)) {
+      sugestoes.push('Pode ser útil incentivar aumento gradual da atividade física para atingir o mínimo recomendado, conforme tolerância e orientação clínica.');
+    }
     if (hidratosTotal / diasPeriodo > 150) sugestoes.push('Pode ser adequado rever o padrão alimentar e a distribuição de hidratos ao longo do dia.');
     if (totalRegistos < 3) sugestoes.push('A interpretação pode ser limitada pela ausência de dados recentes.');
     if (!sugestoes.length) sugestoes.push('Manter o acompanhamento e a regularidade dos registos.');
@@ -369,7 +449,6 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
         nome: user.name || 'Paciente',
         email: user.email || '',
         dataNascimento: paciente.dataNascimento,
-        tipoDiabetes: paciente.tipoDiabetes ? label(paciente.tipoDiabetes) : undefined,
         peso: paciente.peso,
         altura: paciente.altura,
         objetivoPrincipal: paciente.objetivoPrincipal ? label(paciente.objetivoPrincipal) : undefined,
@@ -385,8 +464,10 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
         totalInsulina: insulinas.length,
         totalAtividades: atividades.length,
         minutosAtividade,
+        minutosAtividadeEquivalentes,
         caloriasMediasAtividade: atividades.length ? Math.round(caloriasAtividade / atividades.length) : 0,
         alertasAtivos: alertasAtivos.length,
+        diasComAlertas,
         diasComRegistos,
         planosAtivos,
         ultimaRefeicao: refeicoes[0]?.dataHora,
@@ -449,8 +530,8 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
       (total: any, refeicao: any) => somarTotais(total, refeicao.totais),
       totaisVazios()
     ));
-    const plano = planosAtivos[0];
-    const metas = plano ? calcularTotaisPlano(plano.refeicoes || []) : null;
+    const plano = getPlanoEmVigorNaData(planosAtivos, data);
+    const metas = plano ? getTotaisPlanoNaData(plano, data) : null;
     const avisosPlano = await sincronizarAlertasPlanoDiario(req.params.id, inicio);
 
     return res.json({
@@ -465,7 +546,7 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
         titulo: plano.nomePlano,
         dataInicio: plano.dataInicio,
         dataFim: plano.dataFim,
-        ...arredondarTotais(metas)
+        ...(metas ? arredondarTotais(metas) : {})
       } : null,
       multiplosPlanosAtivos: planosAtivos.length > 1,
       refeicoes,
@@ -473,7 +554,7 @@ router.get('/:id/historico-alimentar', requireMedico, async (req, res) => {
       avisosPlano: avisosPlano.map((alerta: any) => ({
         id: String(alerta._id),
         tipo: alertaLabel(alerta.tipoAlerta),
-        mensagem: alerta.mensagem,
+        mensagem: mensagemAlerta(alerta.tipoAlerta, alerta.mensagem),
         gravidade: gravidadeLabel(alerta.gravidade),
         valorConsumido: alerta.valorConsumido,
         limiteDefinido: alerta.limiteDefinido,
@@ -514,7 +595,8 @@ router.get('/:id/historico-alimentar-clinico', requireMedico, async (req, res) =
 
     const refeicoes = refeicoesRegistadas.map((documento: any) => ({
       ...mapRefeicaoHistorico(documento, nomesRefeicao[documento.tipoRefeicao] || label(documento.tipoRefeicao)),
-      acucares: arredondar(Number(documento.totalAcucares || 0), 2)
+      acucares: arredondar(Number(documento.totalAcucares || 0), 2),
+      fibra: arredondar(Number(documento.totalFibra || 0), 2)
     }));
     const refeicoesPorDia = new Map<string, any[]>();
     refeicoes.forEach((refeicao: any) => {
@@ -538,12 +620,9 @@ router.get('/:id/historico-alimentar-clinico', requireMedico, async (req, res) =
         totaisVazios()
       ));
       const acucares = arredondar(refeicoesDia.reduce((total: number, refeicao: any) => total + refeicao.acucares, 0), 2);
-      const plano = planos.find((item: any) => {
-        const dataPlanoInicio = dateKey(item.dataInicio);
-        const dataPlanoFim = dateKey(item.dataFim);
-        return data >= dataPlanoInicio && data <= dataPlanoFim;
-      });
-      const metas = plano ? arredondarTotais(calcularTotaisPlano(plano.refeicoes || [])) : null;
+      const fibra = arredondar(refeicoesDia.reduce((total: number, refeicao: any) => total + refeicao.fibra, 0), 2);
+      const plano = getPlanoEmVigorNaData(planos, data);
+      const metas = plano ? getTotaisPlanoNaData(plano, data) : null;
       const percentagem = (valor: number, limite?: number) => limite && limite > 0
         ? arredondar((valor / limite) * 100)
         : null;
@@ -551,25 +630,43 @@ router.get('/:id/historico-alimentar-clinico', requireMedico, async (req, res) =
         calorias: percentagem(totais.calorias, metas.calorias),
         hidratos: percentagem(totais.hidratos, metas.hidratos),
         proteina: percentagem(totais.proteina, metas.proteina),
-        gordura: percentagem(totais.gordura, metas.gordura)
+        gordura: percentagem(totais.gordura, metas.gordura),
+        acucares: percentagem(acucares, metas.acucares),
+        fibra: percentagem(fibra, metas.fibra)
       } : null;
-      const estado = metas ? calcularEstatisticas(totais, metas).estadoMeta : 'sem_plano';
+      const percentagensDefinidas = Object.values(percentagens || {}).filter((valor): valor is number => valor !== null);
+      const diferenca = (campo: string, consumido: any) => arredondar((Number(consumido[campo]) || 0) - (Number(metas?.[campo]) || 0));
+      const totaisCompletos = { ...totais, acucares, fibra };
+      const diferencas = metas ? Object.fromEntries(
+        ['calorias', 'hidratos', 'proteina', 'gordura', 'acucares', 'fibra']
+          .map((campo) => [campo, diferenca(campo, totaisCompletos)])
+      ) : null;
+      const estado = !plano
+        ? 'sem_plano'
+        : !metas || !percentagensDefinidas.length
+          ? 'plano_sem_refeicoes'
+          : percentagensDefinidas.some((valor) => valor > 110)
+            ? 'acima'
+            : percentagensDefinidas.every((valor) => valor < 90)
+              ? 'abaixo'
+              : 'dentro';
 
       dias.push({
         data,
         totalRefeicoes: refeicoesDia.length,
-        totais: { ...totais, acucares },
+        totais: totaisCompletos,
         comparacaoPlano: {
           estado,
           planoId: plano ? String(plano._id) : null,
           planoTitulo: plano?.nomePlano || null,
           metas,
-          percentagens
+          percentagens,
+          diferencas
         },
         alertas: alertasDia.map((alerta: any) => ({
           id: String(alerta._id),
           tipo: alertaLabel(alerta.tipoAlerta),
-          mensagem: alerta.mensagem,
+          mensagem: mensagemAlerta(alerta.tipoAlerta, alerta.mensagem),
           gravidade: gravidadeLabel(alerta.gravidade)
         })),
         refeicoes: refeicoesDia
@@ -582,8 +679,9 @@ router.get('/:id/historico-alimentar-clinico', requireMedico, async (req, res) =
       hidratos: total.hidratos + dia.totais.hidratos,
       proteina: total.proteina + dia.totais.proteina,
       gordura: total.gordura + dia.totais.gordura,
-      acucares: total.acucares + dia.totais.acucares
-    }), { calorias: 0, hidratos: 0, proteina: 0, gordura: 0, acucares: 0 });
+      acucares: total.acucares + dia.totais.acucares,
+      fibra: total.fibra + dia.totais.fibra
+    }), { calorias: 0, hidratos: 0, proteina: 0, gordura: 0, acucares: 0, fibra: 0 });
     const refeicaoMaiorHidratos = [...refeicoes].sort((a: any, b: any) => b.totais.hidratos - a.totais.hidratos)[0];
     const hidratosPorTipo = new Map<string, { total: number; quantidade: number }>();
     refeicoes.forEach((refeicao: any) => {
@@ -647,7 +745,7 @@ router.get('/:id/alertas', requireMedico, async (req, res) => {
     return res.json(alertas.map((alerta: any) => ({
       id: String(alerta._id),
       tipo: alertaLabel(alerta.tipoAlerta),
-      descricao: alerta.mensagem,
+      descricao: mensagemAlerta(alerta.tipoAlerta, alerta.mensagem),
       data: alerta.dataHora,
       gravidade: gravidadeLabel(alerta.gravidade),
       estado: alerta.visualizado ? 'Visto' : 'Pendente'
@@ -1010,23 +1108,11 @@ router.get('/:id/export/xml', requireMedico, async (req, res) => {
 
 router.get('/:id', requireMedico, async (req, res) => {
   try {
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.params.id:', req.params.id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.user:', (req as any).user);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] ObjectId válido:', mongoose.Types.ObjectId.isValid(req.params.id));
-
     const paciente = await getPaciente(req.params.id, (req as any).user);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente encontrado:', paciente);
 
     if (!paciente) {
-      console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente não encontrado ou acesso negado para id=', req.params.id);
       return res.status(404).json({ error: 'Paciente nao encontrado' });
     }
-
-    const medico = await getMedicoForUser((req as any).user.id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] medico encontrado:', medico);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente.medicoId:', paciente.medicoId);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] medico._id:', medico?._id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.user.id:', (req as any).user?.id);
 
     return res.json(await mapPaciente(paciente));
   } catch (error) {

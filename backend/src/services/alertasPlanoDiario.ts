@@ -1,8 +1,9 @@
 const Alerta = require('../models/alerta');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const Refeicao = require('../models/refeicoes');
-const { calcularTotaisPlano } = require('./planoRefeicoesEstruturado');
+const { getTotaisPlanoNaData } = require('./planoRefeicoesEstruturado');
 const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
+const { tiposEquivalentes } = require('./alertaApresentacao');
 const {
   arredondarTotais,
   mapRefeicaoHistorico,
@@ -52,9 +53,12 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
   const totaisDia = arredondarTotais(refeicoes
     .map((refeicao: any) => mapRefeicaoHistorico(refeicao, refeicao.tipoRefeicao))
     .reduce((total: any, refeicao: any) => somarTotais(total, refeicao.totais), totaisVazios()));
-  const diasSemana = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-  const diaPlano = (plano.dias || []).find((dia: any) => dia.diaSemana === diasSemana[inicio.getDay()]);
-  const metas = arredondarTotais(diaPlano?.totaisDia || calcularTotaisPlano(plano.refeicoes || []));
+  const metasPlano = getTotaisPlanoNaData(plano, dataReferencia);
+  if (!metasPlano) {
+    await Alerta.deleteMany(filtroDia);
+    return [];
+  }
+  const metas = arredondarTotais(metasPlano);
   const excessos = limites
     .map((limite) => ({
       ...limite,
@@ -72,8 +76,16 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
   const alertas = [];
   for (const excesso of excessos) {
     const mensagem = `Limite diário de ${excesso.nome} ultrapassado: ${excesso.valorConsumido} ${excesso.unidade} consumidos de ${excesso.limiteDefinido} ${excesso.unidade} definidos no plano. Este alerta é apenas informativo e não substitui avaliação clínica.`;
+    const alertaEquivalente = await Alerta.findOne({
+      pacienteId,
+      tipoAlerta: { $in: tiposEquivalentes(excesso.tipoAlerta) },
+      $or: [
+        { dataReferencia },
+        { dataReferencia: { $exists: false }, dataHora: { $gte: inicio, $lt: fim } }
+      ]
+    });
     const alerta = await Alerta.findOneAndUpdate(
-      {
+      alertaEquivalente ? { _id: alertaEquivalente._id } : {
         pacienteId,
         tipoAlerta: excesso.tipoAlerta,
         dataReferencia

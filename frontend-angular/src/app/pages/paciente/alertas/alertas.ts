@@ -1,8 +1,9 @@
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
+import { RouterLink } from '@angular/router';
+import { formatarTipoAlerta } from '../../../shared/utils/alerta-apresentacao';
 
 @Component({
   selector: 'app-alertas',

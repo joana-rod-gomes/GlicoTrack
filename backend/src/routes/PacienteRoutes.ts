@@ -21,7 +21,8 @@ const {
 // Criar paciente
 router.post('/', verifyTokenByRole(['admin']), async (req, res) => {
   try {
-    const paciente = new Paciente(req.body);
+    const { tipoDiabetes: _tipoDiabetes, ...dadosPaciente } = req.body;
+    const paciente = new Paciente(dadosPaciente);
     await paciente.save();
 
     res.status(201).json(paciente);
@@ -203,6 +204,8 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
     if (!canAccess) {
       return res.status(403).json({ error: 'Sem permissao para atualizar este paciente' });
     }
+
+    delete req.body.tipoDiabetes;
 
     if ((req as any).user.role === 'paciente') {
       delete req.body.medicoId;

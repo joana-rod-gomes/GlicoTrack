@@ -106,7 +106,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
     const avaliacao = await AvaliacaoNutricional.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     res.json({

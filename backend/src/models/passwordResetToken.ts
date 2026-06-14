@@ -14,6 +14,12 @@ const passwordResetTokenSchema = new mongoose.Schema({
   },
   usedAt: { 
     type: Date 
+  },
+  expiresAt: {
+    type: Date,
+    required: true,
+    default: () => new Date(Date.now() + 60 * 60 * 1000),
+    expires: 0
   }
 }, { timestamps: true });
 

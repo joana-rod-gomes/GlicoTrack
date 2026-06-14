@@ -185,7 +185,7 @@
 }
 
 .toggle {
-  background: linear-gradient(145deg, #2f806a, var(--dark-green));
+  background: var(--dark-green);
   color: #fff;
   height: 100%;
   left: -100%;

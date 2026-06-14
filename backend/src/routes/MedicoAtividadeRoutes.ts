@@ -119,7 +119,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
     const atividade = await MedicoAtividade.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     res.json({

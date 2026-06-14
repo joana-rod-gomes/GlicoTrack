@@ -7,10 +7,11 @@
 .date-fields { grid-template-columns: repeat(2, minmax(220px, 1fr)); margin-bottom: 16px; max-width: 760px; }
 .patient-field small { color: var(--muted); font-size: .84rem; font-weight: 500; overflow-wrap: anywhere; }
 .patient-field a { color: var(--primary); }
+.export-result { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 24px; }
 .result-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 18px; }
 .result-grid div { background: #f8fbf9; border: 1px solid var(--border); border-radius: 8px; min-height: 94px; padding: 16px; }
 .result-grid span { color: var(--muted); display: block; font-size: .78rem; font-weight: 800; margin-bottom: 7px; text-transform: uppercase; }
-.result-actions { margin-top: 20px; }
+.result-actions { margin-top: 0; }
 .section-description, .validation-initial, .selected-file { color: var(--muted); }
 .section-description { margin-top: 0; }
 .file-validation-form { align-items: end; display: flex; flex-wrap: wrap; gap: 16px; }

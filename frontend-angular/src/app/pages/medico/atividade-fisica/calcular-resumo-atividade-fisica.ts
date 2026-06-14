@@ -3,8 +3,10 @@ import {
   DistribuicaoAtividade,
   ResumoAtividadeFisica
 } from '../../../shared/models/atividade-fisica.model';
-
-const OBJETIVO_SEMANAL = 150;
+import {
+  OBJETIVO_MODERADA_MIN_SEMANAL,
+  minutosEquivalentesModerados
+} from '../../../shared/utils/atividade-fisica-recomendacoes';
 
 const distribuicao = (valores: string[]): DistribuicaoAtividade[] => {
   const totais = new Map<string, number>();
@@ -58,8 +60,12 @@ export const calcularResumoAtividadeFisica = (
     return !Number.isNaN(data.getTime());
   });
   const totalMinutos = atividades.reduce((total, item) => total + Math.max(0, Number(item.duracaoMinutos || 0)), 0);
+  const minutosEquivalentes = atividades.reduce(
+    (total, item) => total + minutosEquivalentesModerados(item.duracaoMinutos, item.intensidade),
+    0
+  );
   const totalCalorias = atividades.reduce((total, item) => total + Math.max(0, Number(item.caloriasEstimadas || 0)), 0);
-  const minutosSemana = totalMinutos;
+  const minutosSemana = minutosEquivalentes;
   const tipos = distribuicao(atividades.map((item) => item.tipoAtividade || 'Outra atividade'));
   const intensidades = distribuicao(atividades.map((item) => item.intensidade || 'não registada'));
 
@@ -67,18 +73,18 @@ export const calcularResumoAtividadeFisica = (
   let descricaoNivel = 'Não existem minutos de atividade física registados no período selecionado.';
   let recomendacao = 'Não existem atividades físicas registadas neste período. Recomenda-se incentivar o início gradual de atividade ligeira, como caminhadas curtas, caso não existam contraindicações clínicas.';
 
-  if (minutosSemana >= 150) {
+  if (minutosSemana >= OBJETIVO_MODERADA_MIN_SEMANAL) {
     nivelAtividade = 'Ativo';
-    descricaoNivel = 'O paciente atinge o objetivo geral de 150 minutos no período selecionado.';
-    recomendacao = 'O paciente atinge o objetivo geral de 150 minutos no período selecionado. Recomenda-se manter a regularidade e diversificar a atividade, incluindo exercícios de força se clinicamente adequado.';
+    descricaoNivel = `O paciente atinge o mínimo semanal recomendado de ${OBJETIVO_MODERADA_MIN_SEMANAL} minutos de atividade.`;
+    recomendacao = 'O paciente atinge o mínimo geral recomendado. Recomenda-se manter a regularidade e diversificar a atividade, incluindo exercícios de força se clinicamente adequado.';
   } else if (minutosSemana >= 100) {
     nivelAtividade = 'Moderadamente ativo';
     descricaoNivel = 'O paciente apresenta entre 100 e 149 minutos de atividade física no período selecionado.';
-    recomendacao = 'O paciente apresenta um nível moderado de atividade física. Pode ser adequado reforçar a regularidade para atingir os 150 minutos, de acordo com a tolerância do paciente.';
+    recomendacao = `O paciente apresenta um nível moderado de atividade física. Pode ser adequado reforçar a regularidade para atingir o mínimo de ${OBJETIVO_MODERADA_MIN_SEMANAL} minutos de atividade, de acordo com a tolerância do paciente.`;
   } else if (minutosSemana >= 50) {
     nivelAtividade = 'Pouco ativo';
     descricaoNivel = 'O paciente apresenta entre 50 e 99 minutos de atividade física no período selecionado.';
-    recomendacao = 'O paciente apresenta alguma atividade física, ainda abaixo do objetivo geral de 150 minutos. Pode ser adequado aumentar gradualmente a duração ou frequência.';
+    recomendacao = `O paciente apresenta alguma atividade física, ainda abaixo do mínimo de ${OBJETIVO_MODERADA_MIN_SEMANAL} minutos de atividade. Pode ser adequado aumentar gradualmente a duração ou frequência.`;
   } else if (minutosSemana > 0) {
     nivelAtividade = 'Muito pouco ativo';
     descricaoNivel = 'O paciente apresenta entre 1 e 49 minutos de atividade física no período selecionado.';
@@ -100,12 +106,13 @@ export const calcularResumoAtividadeFisica = (
   return {
     totalAtividades: atividades.length,
     totalMinutos,
+    minutosEquivalentes,
     totalCalorias,
     mediaDuracao: atividades.length ? totalMinutos / atividades.length : 0,
     atividadeMaisFrequente: tipos[0]?.label || 'Sem registos',
     intensidadePredominante: intensidades[0]?.label || 'Sem registos',
     minutosSemana,
-    percentagemObjetivoSemanal: Math.min(100, (minutosSemana / OBJETIVO_SEMANAL) * 100),
+    percentagemObjetivoSemanal: Math.min(100, (minutosSemana / OBJETIVO_MODERADA_MIN_SEMANAL) * 100),
     nivelAtividade,
     descricaoNivel,
     recomendacoes,

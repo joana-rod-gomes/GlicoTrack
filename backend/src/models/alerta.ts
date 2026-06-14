@@ -15,6 +15,7 @@ const alertaSchema = new mongoose.Schema({
       'excesso_hidratos',
       'limite_diario_calorias',
       'limite_diario_hidratos',
+      'limite_diario_acucar',
       'limite_diario_proteina',
       'limite_diario_gordura',
       'refeicao_inadequada',

@@ -94,7 +94,7 @@ router.put('/:id', verifyTokenByRole(['admin']), async (req, res) => {
     const alimento = await Alimento.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!alimento) {

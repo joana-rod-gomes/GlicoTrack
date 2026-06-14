@@ -27,6 +27,7 @@ export interface DistribuicaoAtividade {
 export interface ResumoAtividadeFisica {
   totalAtividades: number;
   totalMinutos: number;
+  minutosEquivalentes: number;
   totalCalorias: number;
   mediaDuracao: number;
   atividadeMaisFrequente: string;

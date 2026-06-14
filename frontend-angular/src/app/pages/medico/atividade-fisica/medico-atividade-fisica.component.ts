@@ -11,6 +11,14 @@ import {
   ResumoAtividadeFisica
 } from '../../../shared/models/atividade-fisica.model';
 import { calcularResumoAtividadeFisica } from './calcular-resumo-atividade-fisica';
+import {
+  ClassificacaoAtividade,
+  IntervaloRecomendacaoAtividade,
+  classificarAtividade,
+  minutosEquivalentesModerados,
+  recomendacaoModeradaPorPeriodo,
+  recomendacaoVigorosaPorPeriodo
+} from '../../../shared/utils/atividade-fisica-recomendacoes';
 
 type PeriodoVisual = 'dia' | 'semana' | 'quatroSemanas' | 'ano';
 
@@ -28,6 +36,7 @@ interface PontoGrafico {
   atividades: number;
   intensidade: string;
   percentagem: number;
+  minutosEquivalentes: number;
 }
 
 interface ResumoPeriodoLongo {
@@ -173,29 +182,58 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
   }
 
   get tituloGrafico(): string {
-    return this.periodo === 'ano' ? 'Minutos por mês' : this.periodo === 'dia' ? 'Atividade ao longo do dia' : 'Minutos por dia';
+    return this.periodo === 'ano'
+      ? 'Minutos de atividade por mês'
+      : this.periodo === 'dia'
+        ? 'Atividade ao longo do dia'
+        : 'Minutos de atividade por dia';
+  }
+
+  get recomendacaoPeriodo(): IntervaloRecomendacaoAtividade {
+    return recomendacaoModeradaPorPeriodo(this.periodo);
   }
 
   get objetivoPeriodo(): number {
-    return ({ dia: Math.round(150 / 7), semana: 150, quatroSemanas: 600, ano: 7800 })[this.periodo];
+    return this.recomendacaoPeriodo.minimo;
+  }
+
+  get objetivoMaximoPeriodo(): number {
+    return this.recomendacaoPeriodo.maximo;
+  }
+
+  get recomendacaoVigorosaPeriodo(): IntervaloRecomendacaoAtividade {
+    return recomendacaoVigorosaPorPeriodo(this.periodo);
   }
 
   get percentagemObjetivo(): number {
-    return Math.min(100, (this.resumo.totalMinutos / this.objetivoPeriodo) * 100);
+    return Math.min(100, (this.resumo.minutosEquivalentes / this.objetivoPeriodo) * 100);
+  }
+
+  get classificacaoAtividade(): ClassificacaoAtividade {
+    return classificarAtividade(
+      this.resumo.minutosEquivalentes,
+      this.objetivoPeriodo,
+      this.atividadesFiltradas.length > 0
+    );
   }
 
   get mensagemObjetivo(): string {
-    const falta = Math.max(0, this.objetivoPeriodo - this.resumo.totalMinutos);
-    return falta === 0 ? 'Objetivo do período atingido.' : `Faltam ${falta} min para atingir o objetivo do período.`;
+    const falta = Math.max(0, this.objetivoPeriodo - this.resumo.minutosEquivalentes);
+    if (this.classificacaoAtividade === 'sem_dados') return 'Sem dados de atividade física no período.';
+    if (this.classificacaoAtividade === 'dentro_recomendado') return 'Dentro do recomendado para o período.';
+    return `Faltam ${falta} min de atividade para atingir o mínimo recomendado.`;
   }
 
-  get nivelAtividade(): string {
-    const minutos = this.resumo.totalMinutos;
-    if (!minutos) return 'Sem atividade registada';
-    if (minutos < 50) return 'Muito pouco ativo';
-    if (minutos < 100) return 'Pouco ativo';
-    if (minutos < 150) return 'Moderadamente ativo';
-    return 'Ativo';
+  get textoClassificacaoAtividade(): string {
+    if (this.classificacaoAtividade === 'sem_dados') return 'Sem dados';
+    if (this.classificacaoAtividade === 'abaixo_recomendado') return 'Abaixo do recomendado';
+    return 'Dentro do recomendado';
+  }
+
+  get classeClassificacaoAtividade(): string {
+    if (this.classificacaoAtividade === 'sem_dados') return 'muted';
+    if (this.classificacaoAtividade === 'abaixo_recomendado') return 'warning';
+    return 'success';
   }
 
   get diasPeriodo(): number {
@@ -263,9 +301,15 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
 
   get alturaObjetivoGrafico(): number {
     const pontos = this.pontosGrafico;
-    const objetivoPorPonto = this.objetivoPeriodo / Math.max(1, pontos.length);
-    const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutos), 1);
+    const objetivoPorPonto = this.objetivoGraficoPorPonto;
+    const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutosEquivalentes), 1);
     return (objetivoPorPonto / maximo) * 100;
+  }
+
+  get objetivoGraficoPorPonto(): number {
+    return this.periodo === 'dia'
+      ? this.objetivoPeriodo
+      : this.objetivoPeriodo / Math.max(1, this.pontosGrafico.length);
   }
 
   intensidadeLabel(intensidade: string): string {
@@ -294,7 +338,8 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
       calorias: Number(atividade.caloriasEstimadas || 0),
       atividades: 1,
       intensidade: atividade.intensidade,
-      percentagem: 0
+      percentagem: 0,
+      minutosEquivalentes: minutosEquivalentesModerados(atividade.duracaoMinutos, atividade.intensidade)
     })));
   }
 
@@ -369,7 +414,7 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
       );
       semanas.push({
         ...ponto,
-        percentagemObjetivo: this.calcularPercentagemObjetivoSemanal(ponto.minutos)
+        percentagemObjetivo: this.calcularPercentagemObjetivoSemanal(ponto.minutosEquivalentes)
       });
       cursor.setTime(inicioSemana.getTime());
       cursor.setMilliseconds(cursor.getMilliseconds() - 1);
@@ -392,14 +437,20 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
       calorias: atividades.reduce((soma, atividade) => soma + Number(atividade.caloriasEstimadas || 0), 0),
       atividades: atividades.length,
       intensidade: this.intensidadePredominante(atividades),
-      percentagem: 0
+      percentagem: 0,
+      minutosEquivalentes: atividades.reduce(
+        (total, atividade) => total + minutosEquivalentesModerados(atividade.duracaoMinutos, atividade.intensidade),
+        0
+      )
     };
   }
 
   private comPercentagens(pontos: PontoGrafico[]): PontoGrafico[] {
-    const objetivoPorPonto = this.objetivoPeriodo / Math.max(1, pontos.length);
-    const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutos), 1);
-    return pontos.map((ponto) => ({ ...ponto, percentagem: (ponto.minutos / maximo) * 100 }));
+    const objetivoPorPonto = this.periodo === 'dia'
+      ? this.objetivoPeriodo
+      : this.objetivoPeriodo / Math.max(1, pontos.length);
+    const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutosEquivalentes), 1);
+    return pontos.map((ponto) => ({ ...ponto, percentagem: (ponto.minutosEquivalentes / maximo) * 100 }));
   }
 
   private intensidadePredominante(atividades: AtividadeFisicaPaciente[]): string {
@@ -427,7 +478,7 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
   }
 
   private calcularPercentagemObjetivoSemanal(totalMinutos: number): number {
-    return Math.round((totalMinutos / 150) * 100);
+    return Math.round((totalMinutos / recomendacaoModeradaPorPeriodo('semana').minimo) * 100);
   }
 
   private obterLabelSemana(inicio: Date, fim: Date): string {

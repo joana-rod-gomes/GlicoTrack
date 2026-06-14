@@ -21,12 +21,7 @@ const sendPasswordResetLink = async (email: string, resetLink: string) => {
   const config = getEmailConfig();
 
   if (!config) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('Configuracao de email incompleta');
-    }
-
-    console.log(`[password-reset:development] ${resetLink}`);
-    return;
+    throw new Error('Configuracao de email incompleta');
   }
 
   const transporter = nodemailer.createTransport({

@@ -14,6 +14,11 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
 const mongoUri = process.env.MONGO_URI;
+const allowedOrigins = new Set([
+  process.env.FRONTEND_URL || 'http://localhost:4300',
+  'http://localhost:4200',
+  'http://localhost:4300'
+]);
 
 if (!mongoUri) {
   throw new Error('MONGO_URI não está definido no ficheiro .env');
@@ -22,7 +27,16 @@ if (!mongoUri) {
 // Middleware
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(cors());
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.has(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error('Origem nao permitida'));
+  }
+}));
 
 // Conexão MongoDB 
 // Routes
@@ -82,6 +96,19 @@ app.use('/api/avaliacoes', avaliacaoNutricionalRoutes);
 
 const planoRefeicoesRoutes = require('./src/routes/PlanoRefeicoesRoutes');
 app.use('/api/planos-refeicoes', planoRefeicoesRoutes);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Rota nao encontrada' });
+});
+
+app.use((
+  _error: unknown,
+  _req: express.Request,
+  res: express.Response,
+  _next: express.NextFunction
+) => {
+  res.status(500).json({ error: 'Erro interno do servidor' });
+});
 
 // Start server only after every route has been registered.
 mongoose.connect(mongoUri)

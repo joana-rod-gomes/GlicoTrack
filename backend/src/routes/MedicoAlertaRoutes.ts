@@ -4,6 +4,7 @@ const router = express.Router();
 
 const Alerta = require('../models/alerta');
 const Paciente = require('../models/paciente');
+const { mensagemAlerta, tiposEquivalentes, TITULOS_ALERTA, tituloAlerta } = require('../services/alertaApresentacao');
 const {
   verifyTokenByRole,
   canAccessPacienteId,
@@ -13,22 +14,6 @@ const {
 require('../models/user');
 
 const requireMedico = verifyTokenByRole(['medico']);
-
-const tipoLabel = (tipo: string) => {
-  const labels: Record<string, string> = {
-    excesso_acucar: 'Excesso de açúcar',
-    excesso_hidratos: 'Excesso de hidratos de carbono',
-    limite_diario_calorias: 'Limite diário de calorias ultrapassado',
-    limite_diario_hidratos: 'Limite diário de hidratos ultrapassado',
-    limite_diario_proteina: 'Limite diário de proteína ultrapassado',
-    limite_diario_gordura: 'Limite diário de gordura ultrapassado',
-    refeicao_inadequada: 'Refeição inadequada',
-    dose_insulina_nao_registada: 'Falta de registo de insulina',
-    atividade_insuficiente: 'Atividade física insuficiente'
-  };
-
-  return labels[tipo] || tipo;
-};
 
 const gravidadeLabel = (gravidade: string) => {
   if (gravidade === 'alta') return 'Alta';
@@ -44,8 +29,8 @@ const mapAlerta = (alerta: any) => {
     id: String(alerta._id),
     pacienteId: String(paciente._id || alerta.pacienteId),
     pacienteNome: user.name || 'Nome não disponível',
-    tipoAlerta: tipoLabel(alerta.tipoAlerta),
-    descricao: alerta.mensagem,
+    tipoAlerta: tituloAlerta(alerta.tipoAlerta),
+    descricao: mensagemAlerta(alerta.tipoAlerta, alerta.mensagem),
     gravidade: gravidadeLabel(alerta.gravidade),
     data: alerta.dataHora,
     estado: alerta.visualizado ? 'Visto' : 'Pendente'
@@ -80,21 +65,13 @@ router.get('/', requireMedico, async (req, res) => {
       filter.pacienteId = pacienteId;
     }
 
-    const tipoMap: Record<string, string> = {
-      'Excesso de açúcar': 'excesso_acucar',
-      'Excesso de hidratos de carbono': 'excesso_hidratos',
-      'Limite diário de calorias ultrapassado': 'limite_diario_calorias',
-      'Limite diário de hidratos ultrapassado': 'limite_diario_hidratos',
-      'Limite diário de proteína ultrapassado': 'limite_diario_proteina',
-      'Limite diário de gordura ultrapassado': 'limite_diario_gordura',
-      'Refeição inadequada': 'refeicao_inadequada',
-      'Falta de registo de insulina': 'dose_insulina_nao_registada',
-      'Atividade física insuficiente': 'atividade_insuficiente'
-    };
+    const tipoMap = Object.fromEntries(
+      Object.entries(TITULOS_ALERTA).map(([tipo, titulo]) => [titulo, tipo])
+    );
     const gravidadeMap: Record<string, string> = { Baixa: 'baixa', Média: 'media', Alta: 'alta', Crítica: 'alta' };
 
     if (req.query.tipoAlerta && tipoMap[String(req.query.tipoAlerta)]) {
-      filter.tipoAlerta = tipoMap[String(req.query.tipoAlerta)];
+      filter.tipoAlerta = { $in: tiposEquivalentes(tipoMap[String(req.query.tipoAlerta)]) };
     }
 
     if (req.query.gravidade && gravidadeMap[String(req.query.gravidade)]) {

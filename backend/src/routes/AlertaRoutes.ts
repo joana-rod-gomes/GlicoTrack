@@ -139,7 +139,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'medico']), async (req, res) => {
     const alerta = await Alerta.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     res.json({

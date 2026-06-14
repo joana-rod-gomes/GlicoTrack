@@ -14,6 +14,14 @@ router.post('/public-register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'Nome obrigatorio' });
+    }
+
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Email invalido' });
+    }
+
     if (!isStrongPassword(password)) {
       return res.status(400).json({ error: passwordPolicyMessage });
     }
@@ -91,7 +99,6 @@ router.post('/register', async (req, res) => {
     });
 
     await user.save();
-    await user.save();
 
     // se for paciente
     if (role === 'paciente') {
@@ -101,8 +108,6 @@ router.post('/register', async (req, res) => {
       });
 
       await paciente.save();
-      
-      await user.save();
     }
 
     // se for medico
@@ -115,7 +120,6 @@ router.post('/register', async (req, res) => {
       });
 
       await medico.save();
-      await user.save();
     }
 
     // remover password da resposta
@@ -202,7 +206,10 @@ router.put('/:id', async (req, res) => {
     error: 'Não pode desativar a sua própria conta.'
   });
 }
-    const updates = { ...req.body };
+    const allowedFields = ['name', 'email', 'password', 'ativo'];
+    const updates = Object.fromEntries(
+      Object.entries(req.body).filter(([field]) => allowedFields.includes(field))
+    ) as Record<string, any>;
 
     if (updates.password !== undefined) {
       if (!isStrongPassword(updates.password)) {
@@ -214,12 +221,7 @@ router.put('/:id', async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       updates,
-      { new: true }
-    );
-    await registarLog(
-      'user_updated',
-      (req as any).user,
-      `Atualizou o utilizador ${user.email}`
+      { new: true, runValidators: true }
     );
     if (!user) {
 
@@ -294,25 +296,5 @@ router.delete('/:id', async (req, res) => {
   }
 
 });
-
-router.get('/', async (req, res) => {
-
-  try {
-
-    const users = await User.find();
-
-    res.json(users);
-
-  } catch (error) {
-
-    res.status(500).json({
-      error: (error as Error).message
-    });
-
-  }
-
-});
-
-
 
 module.exports = router;

@@ -193,7 +193,7 @@
 
           <tbody>
             <tr *ngFor="let alerta of alertasRecentes">
-              <td>{{ alerta.tipoAlerta }}</td>
+              <td>{{ tipoAlertaTexto(alerta.tipoAlerta) }}</td>
               <td>{{ alerta.mensagem }}</td>
               <td>
                 <span class="badge" [ngClass]="gravidadeClass(alerta.gravidade)">

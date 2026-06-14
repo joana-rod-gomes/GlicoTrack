@@ -5,5 +5,6 @@ export interface MedicoPaciente {
   email: string;
   dataNascimento?: string;
   alertasAtivos: number;
+  diasComAlertas: number;
   ultimoRegisto?: string;
 }

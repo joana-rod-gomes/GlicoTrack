@@ -153,7 +153,7 @@ router.put('/:id', verifyTokenByRole(['admin', 'paciente']), async (req, res) =>
     const insulina = await InsulinaAdministracao.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!insulina) {

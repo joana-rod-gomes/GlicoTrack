@@ -20,7 +20,8 @@ const REFEICOES = [
   ['lanche_manha', 'Lanche da manhã', '10:30'],
   ['almoco', 'Almoço', '13:00'],
   ['lanche_tarde', 'Lanche da tarde', '16:30'],
-  ['jantar', 'Jantar', '20:00']
+  ['jantar', 'Jantar', '20:00'],
+  ['ceia', 'Ceia', '22:00']
 ];
 const vazio = (): TotaisPlanoRefeicoes => ({ proteina: 0, hidratos: 0, acucares: 0, fibra: 0, gordura: 0, calorias: 0 });
 const periodoValido = (control: AbstractControl): ValidationErrors | null => {
@@ -43,7 +44,7 @@ export class PlanoRefeicoesFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  readonly diasSemana = DIAS;
+  readonly tiposRefeicao = REFEICOES.map(([tipo, nome]) => [tipo, nome]);
   planoId = '';
   pacienteId = '';
   pacientes: MedicoPaciente[] = [];
@@ -66,7 +67,7 @@ export class PlanoRefeicoesFormComponent implements OnInit {
   ngOnInit(): void {
     this.planoId = this.route.snapshot.paramMap.get('planoId') || '';
     this.pacienteId = this.route.snapshot.paramMap.get('id') || '';
-    this.adicionarDia('segunda');
+    this.inicializarSemana();
     this.pesquisarAlimentos('');
     this.service.getPacientesDoMedico().subscribe({
       next: (pacientes) => {
@@ -84,13 +85,12 @@ export class PlanoRefeicoesFormComponent implements OnInit {
   itens(dia: number, refeicao: number): FormArray<FormGroup> { return this.refeicoes(dia).at(refeicao).get('itens') as FormArray<FormGroup>; }
   diaLabel(valor: string): string { return DIAS.find(([id]) => id === valor)?.[1] || valor; }
 
-  adicionarDia(diaSemana = this.proximoDiaDisponivel()): void {
-    if (!diaSemana || this.dias.length >= 7) return;
-    this.dias.push(this.criarDia({ diaSemana, refeicoes: [this.refeicaoVazia()] }));
-  }
-  removerDia(index: number): void { if (this.dias.length > 1) this.dias.removeAt(index); }
   adicionarRefeicao(dia: number): void { this.refeicoes(dia).push(this.criarRefeicao(this.refeicaoVazia())); }
   removerRefeicao(dia: number, refeicao: number): void { if (this.refeicoes(dia).length > 1) this.refeicoes(dia).removeAt(refeicao); }
+  atualizarNomeRefeicao(dia: number, refeicao: number): void {
+    const grupo = this.refeicoes(dia).at(refeicao);
+    grupo.get('nome')?.setValue(this.refeicaoLabel(grupo.get('tipo')?.value));
+  }
   adicionarAlimento(dia: number, refeicao: number): void { this.itens(dia, refeicao).push(this.criarItem()); }
   removerAlimento(dia: number, refeicao: number, item: number): void { if (this.itens(dia, refeicao).length > 1) this.itens(dia, refeicao).removeAt(item); }
   selecionarPacienteId(id: string): void { this.planoForm.controls.pacienteId.setValue(id); }
@@ -156,8 +156,10 @@ export class PlanoRefeicoesFormComponent implements OnInit {
       next: (plano) => {
         this.pacienteId ||= plano.pacienteId;
         this.planoForm.patchValue({ pacienteId: plano.pacienteId, nomePlano: plano.nomePlano, dataInicio: plano.dataInicio.slice(0, 10), dataFim: plano.dataFim.slice(0, 10), observacoes: plano.observacoes });
-        this.dias.clear();
-        (plano.dias.length ? plano.dias : [{ diaSemana: 'segunda', refeicoes: plano.refeicoes }]).forEach((dia) => this.dias.push(this.criarDia(dia)));
+        const diasExistentes = plano.dias.length
+          ? plano.dias
+          : [{ diaSemana: 'segunda', refeicoes: plano.refeicoes }];
+        this.inicializarSemana(diasExistentes);
       },
       error: () => this.error = 'Não foi possível carregar o plano.'
     });
@@ -166,6 +168,11 @@ export class PlanoRefeicoesFormComponent implements OnInit {
   guardar(): void {
     this.submitted = true;
     this.error = '';
+    this.sincronizarNomesRefeicoes();
+    if (!this.semanaCompletaValida()) {
+      this.error = 'O plano semanal deve incluir os sete dias da semana.';
+      return;
+    }
     if (this.planoForm.invalid) { this.planoForm.markAllAsTouched(); this.error = 'Corrija os campos assinalados antes de guardar.'; return; }
     const raw = this.planoForm.getRawValue();
     const payload: GuardarPlanoRefeicoesPayload = {
@@ -183,12 +190,43 @@ export class PlanoRefeicoesFormComponent implements OnInit {
 
   cancelarLink(): unknown[] { return this.pacienteId ? ['/medico/pacientes', this.pacienteId, 'planos'] : ['/medico/pacientes']; }
   private criarDia(dia: any): FormGroup { return this.fb.group({ diaSemana: [dia.diaSemana, Validators.required], refeicoes: this.fb.array((dia.refeicoes || []).map((r: any) => this.criarRefeicao(r))) }); }
-  private criarRefeicao(refeicao: any): FormGroup { return this.fb.group({ tipo: [refeicao.tipo, Validators.required], nome: [refeicao.nome, Validators.required], horaSugerida: [refeicao.horaSugerida || ''], observacoes: [refeicao.observacoes || ''], itens: this.fb.array((refeicao.itens || []).map((i: any) => this.criarItem(i))) }); }
+  private criarRefeicao(refeicao: any): FormGroup {
+    const tipo = refeicao.tipo || 'pequeno_almoco';
+    return this.fb.group({ tipo: [tipo, Validators.required], nome: [this.refeicaoLabel(tipo), Validators.required], horaSugerida: [refeicao.horaSugerida || ''], observacoes: [refeicao.observacoes || ''], itens: this.fb.array((refeicao.itens || []).map((i: any) => this.criarItem(i))) });
+  }
   private criarItem(item: any = {}): FormGroup { return this.fb.group({ alimentoId: [item.alimentoId || '', Validators.required], nomeAlimento: [item.nomeAlimento || item.descricao || '', Validators.required], quantidadeGramas: [item.quantidadeGramas || 0, [Validators.required, Validators.min(0.1), Validators.max(5000)]], categoria: [item.categoria || 'Alimento'], descricao: [item.descricao || ''], quantidade: [item.quantidade || ''], proteina: [item.proteina || 0], hidratos: [item.hidratos || 0], acucares: [item.acucares || 0], fibra: [item.fibra || 0], gordura: [item.gordura || 0], calorias: [item.calorias || 0] }); }
   private refeicaoVazia() { return { tipo: 'pequeno_almoco', nome: 'Pequeno-almoço', horaSugerida: '08:00', observacoes: '', itens: [{}] }; }
   private itemDeAlimento(alimento: Alimento, quantidadeGramas: number) { const f = quantidadeGramas / 100; const n = (v: number | null | undefined) => Math.round((Number(v) || 0) * f * 100) / 100; return { alimentoId: alimento._id, nomeAlimento: alimento.nome, quantidadeGramas, categoria: alimento.categoria || 'Alimento', descricao: alimento.nome, quantidade: `${quantidadeGramas} g`, proteina: n(alimento.proteina), hidratos: n(alimento.hidratosCarbono), acucares: n(alimento.acucares), fibra: n(alimento.fibra), gordura: n(alimento.lipidios ?? alimento.gordura), calorias: n(alimento.energiaKcal ?? alimento.calorias) }; }
   private somar(valores: any[]): TotaisPlanoRefeicoes { const t = vazio(); valores.forEach((v) => Object.keys(t).forEach((c) => (t as any)[c] += Number(v?.[c]) || 0)); Object.keys(t).forEach((c) => (t as any)[c] = Math.round((t as any)[c] * 100) / 100); return t; }
-  private proximoDiaDisponivel(): string { return DIAS.find(([dia]) => !this.dias.controls.some((d) => d.get('diaSemana')?.value === dia))?.[0] || ''; }
+  private refeicaoLabel(tipo: string): string { return REFEICOES.find(([valor]) => valor === tipo)?.[1] || tipo; }
+  private sincronizarNomesRefeicoes(): void {
+    this.dias.controls.forEach((_, dia) => this.refeicoes(dia).controls.forEach((refeicao) => {
+      refeicao.get('nome')?.setValue(this.refeicaoLabel(refeicao.get('tipo')?.value), { emitEvent: false });
+    }));
+  }
+  private inicializarSemana(diasExistentes: any[] = []): void {
+    const diasValidos = new Set(DIAS.map(([diaSemana]) => diaSemana));
+    const diasPorSemana = new Map<string, any>();
+    diasExistentes.forEach((dia) => {
+      const diaSemana = String(dia?.diaSemana || '');
+      if (diasValidos.has(diaSemana) && !diasPorSemana.has(diaSemana)) diasPorSemana.set(diaSemana, dia);
+    });
+
+    this.dias.clear();
+    DIAS.forEach(([diaSemana]) => {
+      const diaExistente = diasPorSemana.get(diaSemana);
+      this.dias.push(this.criarDia({
+        diaSemana,
+        refeicoes: diaExistente?.refeicoes?.length ? diaExistente.refeicoes : [this.refeicaoVazia()]
+      }));
+    });
+  }
+  private semanaCompletaValida(): boolean {
+    const diasAtuais = this.dias.controls.map((dia) => String(dia.get('diaSemana')?.value || ''));
+    return diasAtuais.length === DIAS.length
+      && new Set(diasAtuais).size === DIAS.length
+      && DIAS.every(([diaSemana]) => diasAtuais.includes(diaSemana));
+  }
   private hoje(): string { return new Date().toISOString().slice(0, 10); }
   private adicionarDias(data: string, dias: number): string { const d = new Date(`${data}T12:00:00`); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
 }

@@ -1,5 +1,5 @@
 import path = require('path');
-import XLSX = require('xlsx');
+import ExcelJS = require('exceljs');
 
 const Alimento = require('../models/alimentos');
 const { classificarAlimentoParaDiabetes } = require('./nutritionClassification.service');
@@ -28,16 +28,20 @@ const procurarColuna = (headers: unknown[], candidates: string[], fallback: numb
 };
 
 const importarAlimentosInsa = async (filePath = path.resolve(__dirname, '../../data/insa_tca.xlsx')) => {
-  const workbook = XLSX.readFile(filePath, { raw: true });
-  const sheetName = workbook.SheetNames.find((name) => normalizar(name).includes('insa - bdca')) || workbook.SheetNames[0];
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(filePath);
+  const worksheet = workbook.worksheets.find((sheet: ExcelJS.Worksheet) =>
+    normalizar(sheet.name).includes('insa - bdca')
+  ) || workbook.worksheets[0];
+  const sheetName = worksheet?.name;
   if (!sheetName) throw new Error('O ficheiro Excel não contém folhas.');
-  const sheet = workbook.Sheets[sheetName];
+  const sheet = worksheet;
   if (!sheet) throw new Error(`Não foi possível ler a folha "${sheetName}".`);
 
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    raw: true,
-    defval: null
+  const rows: unknown[][] = [];
+  sheet.eachRow({ includeEmpty: true }, (row: ExcelJS.Row) => {
+    const values = Array.isArray(row.values) ? row.values : [];
+    rows.push(values.slice(1));
   });
   const headerIndex = rows.findIndex((row) => Array.isArray(row) && normalizar(row[0]) === 'cod');
   if (headerIndex < 0) throw new Error('Não foi encontrado o cabeçalho "Cod" na folha INSA.');

@@ -14,6 +14,12 @@
   --color-success-soft: #e5f3ec;
   --color-warning: #8a5a12;
   --color-warning-soft: #fff7df;
+  --chart-food-primary: #1f7a5c;
+  --chart-food-soft: #dff3e8;
+  --chart-insulin-primary: #d946ef;
+  --chart-insulin-soft: #f5d0fe;
+  --chart-activity-primary: #7c3aed;
+  --chart-activity-soft: #ddd6fe;
   --radius-control: 8px;
   --radius-card: 10px;
   --shadow-card: 0 10px 26px rgba(23, 77, 64, 0.08);
@@ -517,6 +523,11 @@ label {
   overflow-x: auto;
 }
 
+.table-wrap {
+  max-height: 440px;
+  overflow: auto;
+}
+
 .table-wrap table,
 .table-responsive table,
 table.admin-table {
@@ -560,6 +571,20 @@ table tbody tr:hover td,
   color: var(--color-text);
 }
 
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.table-wrap th {
+  padding-block: 0.75rem;
+}
+
+.table-wrap td {
+  padding-block: 0.72rem;
+}
+
 .badge,
 .state-badge,
 .role-badge,
@@ -569,6 +594,36 @@ table tbody tr:hover td,
   font-size: 0.8rem;
   font-weight: 750;
   padding: 0.42rem 0.65rem;
+}
+
+app-historico-alimentar-clinico .metric-card .nutrient-state-badge {
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  justify-self: start;
+  letter-spacing: 0;
+  padding: 5px 8px;
+  text-transform: none;
+}
+
+app-historico-alimentar-clinico .nutrient-state-badge.acima {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+app-historico-alimentar-clinico .nutrient-state-badge.dentro {
+  background: #dcfce7;
+  color: #166534;
+}
+
+app-historico-alimentar-clinico .nutrient-state-badge.abaixo {
+  background: #e8f0f7;
+  color: #36566f;
+}
+
+app-historico-alimentar-clinico .nutrient-state-badge.sem_plano {
+  background: #f1f5f3;
+  color: var(--color-muted);
 }
 
 .message,
@@ -692,22 +747,8 @@ table tbody tr:hover td,
 
   margin-top: 20px;
   padding: 15px 0;
-}.table-wrap {
-  min-height: 700px;
-  display: flex;
-  flex-direction: column;
 }
 
-.pagination-container {
-  margin-top: auto;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-
-  padding-top: 20px;
-}
 .success-btn {
   background: #dcfce7;
   color: #166534;

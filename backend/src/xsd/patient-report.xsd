@@ -8,7 +8,6 @@
             <xs:sequence>
               <xs:element name="id" type="xs:string"/>
               <xs:element name="dataNascimento" type="xs:string"/>
-              <xs:element name="tipoDiabetes" type="xs:string"/>
               <xs:element name="medicoId" type="xs:string"/>
               <xs:element name="peso" type="xs:string"/>
               <xs:element name="altura" type="xs:string"/>

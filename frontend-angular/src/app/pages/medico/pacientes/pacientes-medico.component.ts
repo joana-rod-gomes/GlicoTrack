@@ -69,15 +69,15 @@ import { MedicoPaciente } from '../../../shared/models/medico-paciente.model';
               <td>{{ paciente.email || 'Email não disponível' }}</td>
               <td>{{ idade(paciente.dataNascimento) }}<span *ngIf="paciente.dataNascimento" class="muted"> · {{ paciente.dataNascimento | date:'dd/MM/yyyy' }}</span></td>
               <td>
-                <ng-container *ngIf="numeroAlertas(paciente) > 0 && getPacienteId(paciente); else semAlertas">
+                <ng-container *ngIf="getNumeroDiasComAlertas(paciente) > 0 && getPacienteId(paciente); else semAlertas">
                   <a class="badge fail badge-link" [routerLink]="['/medico/pacientes', getPacienteId(paciente), 'alertas']">
-                    {{ numeroAlertas(paciente) }} alerta(s) ativo(s)
+                    {{ diasComAlertasLabel(paciente) }}
                   </a>
                 </ng-container>
                 <ng-template #semAlertas>
-                  <span *ngIf="numeroAlertas(paciente) === 0" class="badge ok">Sem alertas ativos</span>
+                  <span *ngIf="getNumeroDiasComAlertas(paciente) === 0" class="badge ok">Sem alertas ativos</span>
                 </ng-template>
-                <span *ngIf="numeroAlertas(paciente) > 0 && !getPacienteId(paciente)" class="badge fail">Alerta(s) disponíveis</span>
+                <span *ngIf="getNumeroDiasComAlertas(paciente) > 0 && !getPacienteId(paciente)" class="badge fail">{{ diasComAlertasLabel(paciente) }}</span>
               </td>
               <td class="actions-cell">
                 <div class="table-actions">
@@ -163,7 +163,7 @@ export class PacientesMedicoComponent implements OnInit {
   error = '';
 
   get pacientesComAlertas(): number {
-    return this.pacientes.filter((paciente) => this.numeroAlertas(paciente) > 0).length;
+    return this.pacientes.filter((paciente) => this.getNumeroDiasComAlertas(paciente) > 0).length;
   }
 
   get ultimoRegisto(): string | null {
@@ -210,8 +210,8 @@ export class PacientesMedicoComponent implements OnInit {
     const pesquisa = this.normalizar(this.pesquisa.trim());
 
     this.pacientesFiltrados = this.pacientes.filter((paciente) => {
-      const alertasAtivos = this.numeroAlertas(paciente);
-      const estadoAlertas = alertasAtivos > 0 ? 'com alertas ativos' : 'sem alertas ativos';
+      const diasComAlertas = this.getNumeroDiasComAlertas(paciente);
+      const estadoAlertas = diasComAlertas > 0 ? 'com alertas ativos' : 'sem alertas ativos';
       const correspondePesquisa = !pesquisa || [
         paciente.nome,
         paciente.email,
@@ -219,8 +219,8 @@ export class PacientesMedicoComponent implements OnInit {
       ].some((valor) => this.normalizar(valor).includes(pesquisa));
 
       const correspondeAlertas = this.filtroAlertas === 'todos'
-        || (this.filtroAlertas === 'com-alertas' && alertasAtivos > 0)
-        || (this.filtroAlertas === 'sem-alertas' && alertasAtivos === 0);
+        || (this.filtroAlertas === 'com-alertas' && diasComAlertas > 0)
+        || (this.filtroAlertas === 'sem-alertas' && diasComAlertas === 0);
       return correspondePesquisa && correspondeAlertas;
     });
   }
@@ -231,9 +231,14 @@ export class PacientesMedicoComponent implements OnInit {
     this.aplicarFiltros();
   }
 
-  numeroAlertas(paciente: MedicoPaciente): number {
-    const alertas = Number(paciente.alertasAtivos);
-    return Number.isFinite(alertas) && alertas > 0 ? alertas : 0;
+  getNumeroDiasComAlertas(paciente: MedicoPaciente): number {
+    const dias = Number(paciente.diasComAlertas);
+    return Number.isFinite(dias) && dias > 0 ? dias : 0;
+  }
+
+  diasComAlertasLabel(paciente: MedicoPaciente): string {
+    const dias = this.getNumeroDiasComAlertas(paciente);
+    return dias === 1 ? '1 dia com alertas' : `${dias} dias com alertas`;
   }
 
   getPacienteId(paciente: MedicoPaciente & { _id?: string }): string {

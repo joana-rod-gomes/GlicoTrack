@@ -56,19 +56,21 @@
     <button type="button" class="secondary" (click)="limparFiltrosSecundarios()">Limpar filtros</button>
   </section>
 
-  <section class="dashboard-main" [class.chart-only]="periodo === 'quatroSemanas' || periodo === 'ano'">
-    <article *ngIf="periodo === 'dia' || periodo === 'semana'" class="panel goal-card">
+  <section class="dashboard-main">
+    <article class="panel goal-card">
       <div>
-        <span class="eyebrow">Objetivo de atividade</span>
-        <h2>{{ resumo.totalMinutos }} <small>min registados</small></h2>
+        <span class="eyebrow">Recomendação de atividade</span>
+        <h2>{{ resumo.minutosEquivalentes }} <small>min de atividade</small></h2>
         <p>{{ mensagemObjetivo }}</p>
+        <p class="recommendation-note">A atividade vigorosa tem maior peso no cálculo do objetivo.</p>
       </div>
       <div class="goal-progress" [style.--progress]="percentagemObjetivo + '%'">
-        <div><strong>{{ percentagemObjetivo | number:'1.0-0' }}%</strong><span>do objetivo</span></div>
+        <div><strong>{{ percentagemObjetivo | number:'1.0-0' }}%</strong><span>do mínimo</span></div>
       </div>
-      <div class="goal-details" [class.single-detail]="periodo === 'dia'">
-        <span><small>Objetivo</small><strong>{{ objetivoPeriodo }} min</strong></span>
-        <span *ngIf="periodo === 'semana'"><small>Nível</small><strong>{{ nivelAtividade }}</strong></span>
+      <div class="goal-details">
+        <span><small>Atividade moderada · {{ recomendacaoPeriodo.descricao }}</small><strong>{{ objetivoPeriodo }} a {{ objetivoMaximoPeriodo }} min</strong></span>
+        <span><small>Atividade vigorosa · {{ recomendacaoVigorosaPeriodo.descricao }}</small><strong>{{ recomendacaoVigorosaPeriodo.minimo }} a {{ recomendacaoVigorosaPeriodo.maximo }} min</strong></span>
+        <span><small>Classificação</small><strong class="status-pill" [ngClass]="classeClassificacaoAtividade">{{ textoClassificacaoAtividade }}</strong></span>
       </div>
     </article>
 
@@ -79,13 +81,13 @@
       </div>
 
       <div *ngIf="pontosGrafico.length" class="activity-chart" [class.dense]="pontosGrafico.length > 14">
-        <div class="goal-line" [style.bottom.%]="alturaObjetivoGrafico"><span>Objetivo proporcional</span></div>
+        <div class="goal-line" [style.bottom.%]="alturaObjetivoGrafico"><span>Mínimo recomendado</span></div>
         <div
           *ngFor="let ponto of pontosGrafico; trackBy: trackByPonto"
           class="chart-column"
-          [title]="ponto.labelCompleta + ': ' + ponto.minutos + ' min, ' + ponto.calorias + ' kcal'">
-          <strong>{{ ponto.minutos || '' }}</strong>
-          <div class="bar-track"><span [style.height.%]="ponto.percentagem" [class.has-value]="ponto.minutos > 0"></span></div>
+          [title]="ponto.labelCompleta + ': ' + ponto.minutos + ' min registados, ' + ponto.minutosEquivalentes + ' min considerados para o objetivo, ' + ponto.calorias + ' kcal'">
+          <strong>{{ ponto.minutosEquivalentes || '' }}</strong>
+          <div class="bar-track"><span [style.height.%]="ponto.percentagem" [class.has-value]="ponto.minutosEquivalentes > 0"></span></div>
           <small>{{ ponto.label }}</small>
         </div>
       </div>
@@ -203,7 +205,7 @@
             <td>{{ ponto.minutos }} min</td>
             <td>{{ ponto.calorias | number:'1.0-0' }} kcal</td>
             <td>{{ intensidadeLabel(ponto.intensidade) }}</td>
-            <td>{{ (ponto.minutos / (objetivoPeriodo / pontosGrafico.length)) * 100 | number:'1.0-0' }}%</td>
+            <td>{{ (ponto.minutosEquivalentes / objetivoGraficoPorPonto) * 100 | number:'1.0-0' }}%</td>
           </tr>
         </tbody>
       </table>

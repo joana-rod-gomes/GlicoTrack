@@ -28,10 +28,9 @@ export class MedicoAlertasComponent implements OnInit {
   pacienteId = '';
 
   readonly tiposAlerta = [
-    'Excesso de açúcar',
-    'Excesso de hidratos de carbono',
     'Limite diário de calorias ultrapassado',
     'Limite diário de hidratos ultrapassado',
+    'Limite diário de açúcar ultrapassado',
     'Limite diário de proteína ultrapassado',
     'Limite diário de gordura ultrapassado',
     'Refeição inadequada',

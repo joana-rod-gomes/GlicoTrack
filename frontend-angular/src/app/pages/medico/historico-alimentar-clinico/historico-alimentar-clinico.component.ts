@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
@@ -8,7 +9,8 @@ import {
   HistoricoAlimentarClinico,
   PeriodoAlimentarClinico,
   PontoAlimentarClinico,
-  RefeicaoAlimentarClinico
+  RefeicaoAlimentarClinico,
+  TotaisAlimentaresClinicos
 } from '../../../shared/models/historico-alimentar-clinico.model';
 
 interface IntervaloTemporal {
@@ -16,9 +18,25 @@ interface IntervaloTemporal {
   fim: Date;
 }
 
+interface AlertaAgrupado {
+  tipo: string;
+  ocorrencias: number;
+}
+
+interface AlertasPorDia {
+  data: string;
+  alertas: AlertaAgrupado[];
+  total: number;
+}
+
+type EstadoFiltro = 'todos' | 'dentro' | 'acima';
+type OrdenacaoDias = 'recente' | 'antigo';
+type EstadoNutriente = 'acima' | 'abaixo' | 'dentro' | 'sem_plano';
+type NutrienteComparavel = Exclude<keyof TotaisAlimentaresClinicos, 'fibra'>;
+
 @Component({
   selector: 'app-historico-alimentar-clinico',
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './historico-alimentar-clinico.component.html',
   styleUrl: './historico-alimentar-clinico.component.css'
 })
@@ -42,6 +60,8 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   refeicoesExpandidas = new Set<string>();
   alimentosExpandidos = new Set<string>();
   mostrarTodosDias = false;
+  estadoFiltro: EstadoFiltro = 'todos';
+  ordenacaoDias: OrdenacaoDias = 'recente';
   readonly limiteRefeicoesVisiveis = 3;
   readonly limiteAlimentosVisiveis = 5;
   loading = true;
@@ -141,15 +161,45 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   get limiteDiasVisiveis(): number {
     if (this.periodo === 'quatroSemanas') return 7;
     if (this.periodo === 'ano') return 10;
-    return this.diasComDados.length;
+    return this.diasFiltrados.length;
   }
 
   get diasVisiveis(): DiaAlimentarClinico[] {
-    return this.mostrarTodosDias ? this.diasComDados : this.diasComDados.slice(0, this.limiteDiasVisiveis);
+    return this.mostrarTodosDias ? this.diasFiltrados : this.diasFiltrados.slice(0, this.limiteDiasVisiveis);
+  }
+
+  get diasFiltrados(): DiaAlimentarClinico[] {
+    return this.diasComDados
+      .filter((dia) => this.estadoFiltro === 'todos' || dia.comparacaoPlano.estado === this.estadoFiltro)
+      .sort((a, b) => this.ordenacaoDias === 'recente'
+        ? b.data.localeCompare(a.data)
+        : a.data.localeCompare(b.data));
+  }
+
+  get contadorDiasFiltrados(): string {
+    const total = this.diasFiltrados.length;
+    return total === 1 ? '1 dia com dados' : `${total} dias com dados`;
+  }
+
+  get alertasPorDia(): AlertasPorDia[] {
+    return (this.historico?.dias || [])
+      .filter((dia) => dia.alertas.length > 0)
+      .map((dia) => this.agruparAlertasDoDia(dia))
+      .sort((a, b) => b.data.localeCompare(a.data));
   }
 
   alternarTodosDias(): void {
     this.mostrarTodosDias = !this.mostrarTodosDias;
+  }
+
+  atualizarFiltros(): void {
+    this.mostrarTodosDias = false;
+  }
+
+  limparFiltros(): void {
+    this.estadoFiltro = 'todos';
+    this.ordenacaoDias = 'recente';
+    this.atualizarFiltros();
   }
 
   refeicoesVisiveis(dia: DiaAlimentarClinico): RefeicaoAlimentarClinico[] {
@@ -224,15 +274,37 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   }
 
   estadoLabel(dia: DiaAlimentarClinico): string {
-    if (dia.comparacaoPlano.estado === 'acima') return 'Acima dos limites';
-    if (dia.comparacaoPlano.estado === 'dentro') return 'Dentro dos limites';
-    if (dia.comparacaoPlano.estado === 'abaixo') return 'Abaixo dos limites';
-    if (dia.comparacaoPlano.estado === 'sem_meta') return 'Sem limite definido para comparação';
-    return 'Sem plano ativo para comparação';
+    if (dia.comparacaoPlano.estado === 'acima') return 'Acima do plano';
+    if (dia.comparacaoPlano.estado === 'dentro') return 'Dentro do plano';
+    if (dia.comparacaoPlano.estado === 'abaixo') return 'Abaixo do plano';
+    if (dia.comparacaoPlano.estado === 'plano_sem_refeicoes' || dia.comparacaoPlano.estado === 'sem_meta') {
+      return 'Plano sem refeições para este dia';
+    }
+    return 'Sem plano ativo nesta data';
   }
 
   temLimite(valor: number | null | undefined): boolean {
     return Number(valor) > 0;
+  }
+
+  getEstadoNutriente(campo: NutrienteComparavel, valorMedio: number): EstadoNutriente {
+    const metas = (this.historico?.dias || [])
+      .map((dia) => Number(dia.comparacaoPlano.metas?.[campo]))
+      .filter((valor) => valor > 0);
+    if (!metas.length) return 'sem_plano';
+
+    const mediaPlano = metas.reduce((total, valor) => total + valor, 0) / metas.length;
+    const percentagem = Math.round(((Number(valorMedio) || 0) / mediaPlano * 100) * 10) / 10;
+    if (percentagem < 90) return 'abaixo';
+    if (percentagem <= 110) return 'dentro';
+    return 'acima';
+  }
+
+  getTextoEstadoNutriente(estado: EstadoNutriente): string {
+    if (estado === 'acima') return 'Acima do plano ativo';
+    if (estado === 'abaixo') return 'Abaixo do plano ativo';
+    if (estado === 'dentro') return 'Dentro do plano ativo';
+    return 'Sem plano ativo';
   }
 
   diaSemanaLabel(data: string): string {
@@ -256,6 +328,20 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
     if (percentagem < 90) return 'abaixo';
     if (percentagem <= 110) return 'dentro';
     return 'acima';
+  }
+
+  diferencaLabel(valor: number | null | undefined, unidade: string): string {
+    const diferenca = Number(valor) || 0;
+    const sinal = diferenca > 0 ? '+' : '';
+    return `${sinal}${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(diferenca)} ${unidade}`;
+  }
+
+  alertasAgrupados(dia: DiaAlimentarClinico): AlertasPorDia {
+    return this.agruparAlertasDoDia(dia);
+  }
+
+  totalAlertasLabel(total: number): string {
+    return `${total} ${total === 1 ? 'alerta alimentar' : 'alertas alimentares'}`;
   }
 
   alimentosLabel(refeicao: RefeicaoAlimentarClinico): string {
@@ -307,6 +393,21 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
       meses.set(chave, atual);
     });
     return [...meses.values()];
+  }
+
+  private agruparAlertasDoDia(dia: DiaAlimentarClinico): AlertasPorDia {
+    const ocorrenciasPorTipo = new Map<string, number>();
+    dia.alertas.forEach((alerta) => {
+      ocorrenciasPorTipo.set(alerta.tipo, (ocorrenciasPorTipo.get(alerta.tipo) || 0) + 1);
+    });
+
+    return {
+      data: dia.data,
+      total: dia.alertas.length,
+      alertas: [...ocorrenciasPorTipo.entries()]
+        .map(([tipo, ocorrencias]) => ({ tipo, ocorrencias }))
+        .sort((a, b) => a.tipo.localeCompare(b.tipo, 'pt-PT'))
+    };
   }
 
   private inicioDoDia(data: Date): Date {
