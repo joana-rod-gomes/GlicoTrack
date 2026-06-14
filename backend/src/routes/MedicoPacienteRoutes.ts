@@ -1108,23 +1108,11 @@ router.get('/:id/export/xml', requireMedico, async (req, res) => {
 
 router.get('/:id', requireMedico, async (req, res) => {
   try {
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.params.id:', req.params.id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.user:', (req as any).user);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] ObjectId válido:', mongoose.Types.ObjectId.isValid(req.params.id));
-
     const paciente = await getPaciente(req.params.id, (req as any).user);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente encontrado:', paciente);
 
     if (!paciente) {
-      console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente não encontrado ou acesso negado para id=', req.params.id);
       return res.status(404).json({ error: 'Paciente nao encontrado' });
     }
-
-    const medico = await getMedicoForUser((req as any).user.id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] medico encontrado:', medico);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] paciente.medicoId:', paciente.medicoId);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] medico._id:', medico?._id);
-    console.log('[DEBUG BACKEND PACIENTE DETALHE] req.user.id:', (req as any).user?.id);
 
     return res.json(await mapPaciente(paciente));
   } catch (error) {

@@ -1,5 +1,4 @@
 import express = require('express');
-console.log('SECURITY LOG ROUTES CARREGADO');
 const router = express.Router();
 
 const SecurityLog = require('../models/securityLog');

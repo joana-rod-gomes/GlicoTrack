@@ -4,8 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "ts-node server.ts",
     "dev": "nodemon --exec ts-node server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck",
     "import:insa": "ts-node src/scripts/importInsaFoods.ts"
   },
   "keywords": [],

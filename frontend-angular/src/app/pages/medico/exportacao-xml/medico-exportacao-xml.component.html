@@ -27,7 +27,7 @@
   <div *ngIf="resultado" class="export-result">
     <div class="section-title"><div><span class="eyebrow">Resultado</span><h2>Resultado da exportação</h2></div></div>
     <div class="result-grid">
-      <div><span>Paciente</span><strong>{{ resultado.pacienteNome }}</strong></div><div><span>Tipo de dados</span><strong>{{ tipoLabel(resultado.tipoDados) }}</strong></div><div><span>Período</span><strong>{{ periodoLabel() }}</strong></div><div><span>Data de geração</span><strong>{{ resultado.dataGeracao | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+      <div><span>Paciente</span><strong>{{ resultado.pacienteNome }}</strong></div><div><span>Tipo de dados</span><strong>{{ tipoLabel(resultado.tipoDados) }}</strong></div><div><span>Período</span><strong>{{ periodoLabel() }}</strong></div><div><span>Data de geração</span><strong>{{ resultado.dataGeracao | date:'dd/MM/yyyy HH:mm' }}</strong></div><div><span>Validação XML/XSD</span><strong>{{ resultado.validacaoXsd ? 'Válido' : 'Inválido' }}</strong></div>
     </div>
     <div class="actions result-actions"><button type="button" (click)="descarregarXml()">Descarregar XML</button><button type="button" class="secondary" (click)="copiarXml()">Copiar XML</button></div>
   </div>

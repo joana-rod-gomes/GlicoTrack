@@ -38,9 +38,9 @@ import { User, UserRole } from '../../../shared/models/user.model';
         <div class="form-grid">
           <label>Nome<input [(ngModel)]="form.name" name="name" required></label>
           <label>Email<input type="email" [(ngModel)]="form.email" name="email" required></label>
-          <label *ngIf="!editing">Password<input type="text" [(ngModel)]="form.password" name="password"></label>
+          <label *ngIf="!editing">Password<input type="password" [(ngModel)]="form.password" name="password" autocomplete="new-password"></label>
           <label>Perfil
-            <select [(ngModel)]="form.role" name="role" required>
+            <select [(ngModel)]="form.role" name="role" required [disabled]="!!editing">
               <option value="paciente">Paciente</option>
               <option value="medico">Médico</option>
               <option value="admin">Administrador</option>

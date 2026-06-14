@@ -35,7 +35,7 @@ export const recomendacaoModeradaPorPeriodo = (
     return { minimo: OBJETIVO_MODERADA_MIN_DIARIO, maximo: OBJETIVO_MODERADA_MAX_DIARIO, descricao: 'Recomendação Diária' };
   }
   if (periodo === 'quatroSemanas') {
-    return { minimo: OBJETIVO_MODERADA_MIN_SEMANAL * 4, maximo: OBJETIVO_MODERADA_MAX_SEMANAL * 4, descricao: 'Recomendação Diária' };
+    return { minimo: OBJETIVO_MODERADA_MIN_SEMANAL * 4, maximo: OBJETIVO_MODERADA_MAX_SEMANAL * 4, descricao: 'recomendação para 4 semanas' };
   }
   if (periodo === 'ano') {
     return { minimo: OBJETIVO_MODERADA_MIN_SEMANAL * 52, maximo: OBJETIVO_MODERADA_MAX_SEMANAL * 52, descricao: 'recomendação anual baseada na recomendação semanal' };

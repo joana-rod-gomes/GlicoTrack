@@ -80,7 +80,7 @@ router.put('/:id', verifyTokenByRole(['admin']), async (req, res) => {
     const medico = await Medico.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!medico) {

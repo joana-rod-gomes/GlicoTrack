@@ -12,6 +12,7 @@ const Plano = require('../models/planoRefeicoes');
 const { verifyTokenByRole, getMedicoForUser, canAccessPacienteId } = require('../middleware/auth');
 const { buildGlycoTrackExportXml } = require('../xml/glycoTrackExportXml');
 const { parseGlycoTrackImportXml } = require('../xml/glycoTrackImportXml');
+const { validateGlycoTrackExportXml } = require('../xml/validateGlycoTrackExportXml');
 
 const requireMedico = verifyTokenByRole(['medico']);
 const xsdPath = path.resolve(__dirname, '../xsd/glycotrack-export.xsd');
@@ -86,6 +87,13 @@ router.post('/gerar', requireMedico, async (req, res) => {
       paciente: access.paciente, tipoDados, dataInicio: req.body.dataInicio, dataFim: req.body.dataFim,
       dataGeracao, refeicoes, insulinas, atividades, alertas, planos
     });
+    const validation = validateGlycoTrackExportXml(xml, xsdPath);
+    if (!validation.valid) {
+      return res.status(500).json({
+        error: 'O XML gerado nao cumpre o esquema definido.',
+        details: validation.errors.slice(0, 5)
+      });
+    }
 
     return res.json({
       xml,
@@ -94,6 +102,7 @@ router.post('/gerar', requireMedico, async (req, res) => {
       dataInicio: req.body.dataInicio || '',
       dataFim: req.body.dataFim || '',
       dataGeracao: dataGeracao.toISOString(),
+      validacaoXsd: true,
       semDados: refeicoes.length + insulinas.length + atividades.length + alertas.length + planos.length === 0
     });
   } catch (error) {

@@ -20,6 +20,7 @@ export interface GerarXmlResponse {
   dataInicio: string;
   dataFim: string;
   dataGeracao: string;
+  validacaoXsd: boolean;
   semDados: boolean;
 }
 
