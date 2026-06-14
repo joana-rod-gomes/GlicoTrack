@@ -6,8 +6,9 @@ import { AdminLayoutComponent } from './pages/admin/admin-layout.component';
 import { DashboardComponent } from './pages/admin/dashboard/dashboard.component';
 import { UsersComponent } from './pages/admin/users/users.component';
 import { PermissionsComponent } from './pages/admin/permissions/permissions.component';
-import { XmlExportComponent } from './pages/admin/xml-export/xml-export.component';
-import { SecurityComponent } from './pages/admin/security/security.component';
+
+
+
 import { medicoGuard } from './core/guards/medico.guard';
 import { pacienteGuard } from './core/guards/paciente.guard';
 import { MedicoLayoutComponent } from './pages/medico/medico-layout.component';
@@ -29,6 +30,9 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 import { PlanosRefeicoes } from './pages/paciente/planos-refeicoes/planos-refeicoes';
 import { PacientePlanoRefeicoesDetalhe } from './pages/paciente/plano-refeicoes-detalhe/plano-refeicoes-detalhe';
+import { Logs } from './pages/admin/logs/logs';
+
+
 
 //Pacientes
 import { Alertas } from './pages/paciente/alertas/alertas';
@@ -65,8 +69,9 @@ export const routes: Routes = [
       { path: 'users', component: UsersComponent },
       { path: 'permissoes', component: PermissionsComponent },
       { path: 'permissions', component: PermissionsComponent },
-      { path: 'xml-export', component: XmlExportComponent },
-      { path: 'logs', component: SecurityComponent }
+      { path: 'logs', component: Logs }
+      
+      
     ]
   },
 

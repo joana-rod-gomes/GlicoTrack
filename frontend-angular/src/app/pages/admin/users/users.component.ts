@@ -81,27 +81,31 @@ import { User, UserRole } from '../../../shared/models/user.model';
               </td>
             </tr>
           </tbody>
-        </table>
-        <div class="pagination-container">
+               </table>
+      </div>
+
+      <div class="pagination-container">
+
   <button
-    type="button"
-    class="secondary"
+    class="btn btn-outline-secondary"
     (click)="paginaAnterior()"
     [disabled]="paginaAtual === 1">
     ◀ Anterior
   </button>
 
-  <span>Página {{ paginaAtual }} de {{ totalPaginas }}</span>
+  <span>
+    Página {{ paginaAtual }} de {{ totalPaginas }}
+  </span>
 
   <button
-    type="button"
-    class="secondary"
+    class="btn btn-outline-secondary"
     (click)="proximaPagina()"
     [disabled]="paginaAtual === totalPaginas">
     Seguinte ▶
   </button>
+
 </div>
-      </div>
+      
     </section>
   `
 })
