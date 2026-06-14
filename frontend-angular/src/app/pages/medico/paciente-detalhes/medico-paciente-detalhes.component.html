@@ -36,10 +36,9 @@
   <section class="panel period-panel">
     <div><span class="eyebrow">Visão rápida</span><h2>Período analisado</h2><p>{{ dados.periodo.inicio | date:'dd/MM/yyyy' }} a {{ dados.periodo.fim | date:'dd/MM/yyyy' }}</p></div>
     <div class="period-controls">
-      <label>Período<select [(ngModel)]="periodo"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option><option value="personalizado">Personalizado</option></select></label>
-      <label *ngIf="periodo === 'personalizado'">Início<input type="date" [(ngModel)]="dataInicio"></label>
-      <label *ngIf="periodo === 'personalizado'">Fim<input type="date" [(ngModel)]="dataFim"></label>
-      <button type="button" (click)="carregar()">Aplicar</button>
+      <label>Período<select [(ngModel)]="periodo" (ngModelChange)="aplicarPeriodoAutomaticamente()"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option><option value="personalizado">Personalizado</option></select></label>
+      <label *ngIf="periodo === 'personalizado'">Início<input type="date" [(ngModel)]="dataInicio" (ngModelChange)="aplicarPeriodoPersonalizado()"></label>
+      <label *ngIf="periodo === 'personalizado'">Fim<input type="date" [(ngModel)]="dataFim" (ngModelChange)="aplicarPeriodoPersonalizado()"></label>
       <button type="button" class="secondary" (click)="limparPeriodo()">Limpar</button>
     </div>
   </section>
@@ -51,18 +50,41 @@
       <article class="metric-card"><i class="bi bi-graph-up"></i><span>Hidratos médios/dia</span><strong>{{ dados.indicadores.mediaHidratosDia | number:'1.0-1' }} g</strong><small>Média no período</small></article>
       <article class="metric-card"><i class="bi bi-droplet"></i><span>Açúcares médios/dia</span><strong>{{ dados.indicadores.mediaAcucaresDia | number:'1.0-1' }} g</strong><small>Média no período</small></article>
       <article class="metric-card"><i class="bi bi-capsule"></i><span>Insulina</span><strong>{{ dados.indicadores.totalInsulina }}</strong><small>Última: {{ (dados.indicadores.ultimaInsulina | date:'dd/MM/yyyy') || 'Sem registos' }}</small></article>
-      <article class="metric-card"><i class="bi bi-person-walking"></i><span>Atividade física</span><strong>{{ dados.indicadores.minutosAtividade }} min</strong><small>{{ percentagemAtividade() | number:'1.0-0' }}% do objetivo de 150 min</small><div class="mini-progress"><span [style.width.%]="percentagemAtividade()"></span></div></article>
+      <article class="metric-card"><i class="bi bi-person-walking"></i><span>Atividade física</span><strong>{{ dados.indicadores.minutosAtividade }} min</strong><small>{{ dados.indicadores.minutosAtividadeEquivalentes }} min considerados para o objetivo · recomendação {{ objetivoAtividadePeriodo }} a {{ objetivoAtividadeMaximoPeriodo }} min</small><div class="mini-progress"><span [style.width.%]="percentagemAtividade()"></span></div></article>
       <article class="metric-card"><i class="bi bi-fire"></i><span>Calorias por atividade</span><strong>{{ dados.indicadores.caloriasMediasAtividade }} kcal</strong><small>Média estimada</small></article>
-      <article class="metric-card alert-metric"><i class="bi bi-exclamation-triangle"></i><span>Alertas ativos</span><strong>{{ dados.indicadores.alertasAtivos }}</strong><small>{{ dados.indicadores.alertasAtivos ? 'Requer acompanhamento' : 'Sem alertas ativos' }}</small></article>
+      <article class="metric-card alert-metric"><i class="bi bi-exclamation-triangle"></i><span>Dias com alertas</span><strong>{{ dados.indicadores.diasComAlertas }}</strong><small>No período analisado</small></article>
       <article class="metric-card"><i class="bi bi-calendar-check"></i><span>Dias com registos</span><strong>{{ dados.indicadores.diasComRegistos }}</strong><small>Em {{ dados.periodo.dias }} dias analisados</small></article>
     </div>
   </section>
 
   <section class="charts-grid">
-    <article class="panel chart-card">
-      <div class="section-heading"><div><span class="eyebrow">Movimento</span><h2>Atividade por dia</h2></div></div>
-      <div *ngIf="!dados.graficos.atividadePorDia.length" class="empty-compact">Sem atividade física no período.</div>
-      <div class="vertical-chart activity-chart" *ngIf="dados.graficos.atividadePorDia.length"><div *ngFor="let item of dados.graficos.atividadePorDia"><strong>{{ item.valor }}</strong><div><span [style.height.%]="alturaGrafico(dados.graficos.atividadePorDia, item.valor)"></span></div><small>{{ dataCurta(item.data) }}</small></div></div>
+    <article class="panel chart-card activity-chart-card">
+      <div class="section-heading"><div><span class="eyebrow">Movimento</span><h2>Minutos de atividade por dia</h2></div></div>
+      <div *ngIf="!dados.graficos.atividadePorDia.length" class="empty-compact">Não existem registos de atividade física para o período selecionado.</div>
+      <div
+        *ngIf="dados.graficos.atividadePorDia.length"
+        class="activity-chart-scroll"
+        [class.scrollable]="dados.graficos.atividadePorDia.length > 7"
+        [style.--activity-count]="dados.graficos.atividadePorDia.length">
+        <div class="activity-chart-area">
+          <div class="activity-goal-scale">
+            <div class="goal-line" [style.bottom.%]="alturaObjetivoAtividade"><span>Objetivo diário</span></div>
+          </div>
+          <div
+            *ngFor="let item of dados.graficos.atividadePorDia"
+            class="activity-bar-column">
+            <strong class="bar-value">{{ item.valor }}</strong>
+            <div class="bar-slot">
+              <span
+                class="activity-bar"
+                [class.has-value]="item.valor > 0"
+                [style.height.%]="alturaAtividade(item.valor)">
+              </span>
+            </div>
+            <small class="bar-date">{{ dataCurta(item.data) }}</small>
+          </div>
+        </div>
+      </div>
     </article>
     <article class="panel chart-card">
       <div class="section-heading"><div><span class="eyebrow">Acompanhamento</span><h2>Alertas por tipo</h2></div></div>

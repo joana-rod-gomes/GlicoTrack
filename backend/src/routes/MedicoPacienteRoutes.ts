@@ -29,7 +29,7 @@ const {
 } = require('../services/historicoAlimentar');
 const { sincronizarAlertasPlanoDiario } = require('../services/alertasPlanoDiario');
 const { mensagemAlerta, tituloAlerta } = require('../services/alertaApresentacao');
-const { lisbonDayInterval } = require('../utils/lisbonDate');
+const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 
 const {
   verifyTokenByRole,
@@ -233,6 +233,18 @@ const chartSeries = (values: Map<string, number>) => [...values.entries()]
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([data, valor]) => ({ data, valor: Math.round(valor * 10) / 10 }));
 
+const minutosEquivalentesAtividade = (atividade: any) => {
+  const minutos = Math.max(0, Number(atividade?.duracaoMinutos || 0));
+  if (atividade?.intensidade === 'alta') return minutos * 2;
+  if (atividade?.intensidade === 'moderada') return minutos;
+  return 0;
+};
+const OBJETIVO_MODERADA_MIN_DIARIO = 21;
+const OBJETIVO_MODERADA_MIN_SEMANAL = 150;
+const objetivoMinimoAtividadePeriodo = (dias: number) => (
+  dias === 7 ? OBJETIVO_MODERADA_MIN_SEMANAL : OBJETIVO_MODERADA_MIN_DIARIO * dias
+);
+
 const parseIntervaloAlimentar = (query: any) => {
   const inicioTexto = String(query.inicio || '');
   const fimTexto = String(query.fim || '');
@@ -331,6 +343,8 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     if (!paciente) return res.status(404).json({ error: 'Paciente nao encontrado' });
 
     const { inicio, fim } = parseResumoClinicoPeriodo(req.query);
+    const inicioTexto = dateKey(inicio);
+    const fimTexto = dateKey(fim);
     const filtroPeriodo = { pacienteId: req.params.id, dataHora: { $gte: inicio, $lte: fim } };
     const [refeicoes, insulinas, atividades, alertasAtivos, planosAtivos] = await Promise.all([
       Refeicao.find(filtroPeriodo).sort({ dataHora: -1 }),
@@ -351,12 +365,21 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     const hidratosTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalHidratosCarbono || 0), 0);
     const acucaresTotal = refeicoes.reduce((sum: number, item: any) => sum + Number(item.totalAcucares || 0), 0);
     const minutosAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.duracaoMinutos || 0), 0);
+    const minutosAtividadeEquivalentes = atividades.reduce(
+      (sum: number, item: any) => sum + minutosEquivalentesAtividade(item),
+      0
+    );
     const caloriasAtividade = atividades.reduce((sum: number, item: any) => sum + Number(item.caloriasEstimadas || 0), 0);
     const diasComRegistos = new Set([
       ...refeicoes.map((item: any) => dateKey(item.dataHora)),
       ...insulinas.map((item: any) => dateKey(item.dataHora)),
       ...atividades.map((item: any) => dateKey(item.dataHora))
     ]).size;
+    const diasComAlertas = new Set(
+      alertasAtivos
+        .map((item: any) => item.dataReferencia || lisbonDateKey(item.dataHora || item.createdAt))
+        .filter((data: string) => data >= inicioTexto && data <= fimTexto)
+    ).size;
 
     const hidratosPorDia = new Map<string, number>();
     refeicoes.forEach((item: any) => {
@@ -366,7 +389,7 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
     const atividadePorDia = new Map<string, number>();
     atividades.forEach((item: any) => {
       const key = dateKey(item.dataHora);
-      atividadePorDia.set(key, (atividadePorDia.get(key) || 0) + Number(item.duracaoMinutos || 0));
+      atividadePorDia.set(key, (atividadePorDia.get(key) || 0) + minutosEquivalentesAtividade(item));
     });
     const alertasPorTipo = new Map<string, number>();
     alertasAtivos.forEach((item: any) => {
@@ -412,7 +435,9 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
 
     const sugestoes: string[] = [];
     if (alertasAtivos.length) sugestoes.push('Rever alertas recentes e avaliar necessidade de ajuste no acompanhamento.');
-    if (minutosAtividade < 150) sugestoes.push('Pode ser útil incentivar aumento gradual da atividade física, conforme tolerância e orientação clínica.');
+    if (minutosAtividadeEquivalentes < objetivoMinimoAtividadePeriodo(diasPeriodo)) {
+      sugestoes.push('Pode ser útil incentivar aumento gradual da atividade física para atingir o mínimo recomendado, conforme tolerância e orientação clínica.');
+    }
     if (hidratosTotal / diasPeriodo > 150) sugestoes.push('Pode ser adequado rever o padrão alimentar e a distribuição de hidratos ao longo do dia.');
     if (totalRegistos < 3) sugestoes.push('A interpretação pode ser limitada pela ausência de dados recentes.');
     if (!sugestoes.length) sugestoes.push('Manter o acompanhamento e a regularidade dos registos.');
@@ -439,8 +464,10 @@ router.get('/:id/resumo-clinico', requireMedico, async (req, res) => {
         totalInsulina: insulinas.length,
         totalAtividades: atividades.length,
         minutosAtividade,
+        minutosAtividadeEquivalentes,
         caloriasMediasAtividade: atividades.length ? Math.round(caloriasAtividade / atividades.length) : 0,
         alertasAtivos: alertasAtivos.length,
+        diasComAlertas,
         diasComRegistos,
         planosAtivos,
         ultimaRefeicao: refeicoes[0]?.dataHora,

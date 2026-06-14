@@ -9,7 +9,8 @@ import {
   HistoricoAlimentarClinico,
   PeriodoAlimentarClinico,
   PontoAlimentarClinico,
-  RefeicaoAlimentarClinico
+  RefeicaoAlimentarClinico,
+  TotaisAlimentaresClinicos
 } from '../../../shared/models/historico-alimentar-clinico.model';
 
 interface IntervaloTemporal {
@@ -28,9 +29,10 @@ interface AlertasPorDia {
   total: number;
 }
 
-type PeriodoFiltro = 'todos' | 'ultimos7' | 'ultimos30' | 'mesAtual' | 'personalizado';
 type EstadoFiltro = 'todos' | 'dentro' | 'acima';
 type OrdenacaoDias = 'recente' | 'antigo';
+type EstadoNutriente = 'acima' | 'abaixo' | 'dentro' | 'sem_plano';
+type NutrienteComparavel = Exclude<keyof TotaisAlimentaresClinicos, 'fibra'>;
 
 @Component({
   selector: 'app-historico-alimentar-clinico',
@@ -58,11 +60,8 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   refeicoesExpandidas = new Set<string>();
   alimentosExpandidos = new Set<string>();
   mostrarTodosDias = false;
-  periodoFiltro: PeriodoFiltro = 'todos';
   estadoFiltro: EstadoFiltro = 'todos';
   ordenacaoDias: OrdenacaoDias = 'recente';
-  dataInicialFiltro = '';
-  dataFinalFiltro = '';
   readonly limiteRefeicoesVisiveis = 3;
   readonly limiteAlimentosVisiveis = 5;
   loading = true;
@@ -170,22 +169,11 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   }
 
   get diasFiltrados(): DiaAlimentarClinico[] {
-    const intervalo = this.intervaloFiltro;
     return this.diasComDados
-      .filter((dia) => !intervalo || (dia.data >= intervalo.inicio && dia.data <= intervalo.fim))
       .filter((dia) => this.estadoFiltro === 'todos' || dia.comparacaoPlano.estado === this.estadoFiltro)
       .sort((a, b) => this.ordenacaoDias === 'recente'
         ? b.data.localeCompare(a.data)
         : a.data.localeCompare(b.data));
-  }
-
-  get erroFiltroDatas(): string {
-    return this.periodoFiltro === 'personalizado'
-      && this.dataInicialFiltro
-      && this.dataFinalFiltro
-      && this.dataInicialFiltro > this.dataFinalFiltro
-      ? 'A data inicial não pode ser posterior à data final.'
-      : '';
   }
 
   get contadorDiasFiltrados(): string {
@@ -209,11 +197,8 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   }
 
   limparFiltros(): void {
-    this.periodoFiltro = 'todos';
     this.estadoFiltro = 'todos';
     this.ordenacaoDias = 'recente';
-    this.dataInicialFiltro = '';
-    this.dataFinalFiltro = '';
     this.atualizarFiltros();
   }
 
@@ -300,6 +285,26 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
 
   temLimite(valor: number | null | undefined): boolean {
     return Number(valor) > 0;
+  }
+
+  getEstadoNutriente(campo: NutrienteComparavel, valorMedio: number): EstadoNutriente {
+    const metas = (this.historico?.dias || [])
+      .map((dia) => Number(dia.comparacaoPlano.metas?.[campo]))
+      .filter((valor) => valor > 0);
+    if (!metas.length) return 'sem_plano';
+
+    const mediaPlano = metas.reduce((total, valor) => total + valor, 0) / metas.length;
+    const percentagem = Math.round(((Number(valorMedio) || 0) / mediaPlano * 100) * 10) / 10;
+    if (percentagem < 90) return 'abaixo';
+    if (percentagem <= 110) return 'dentro';
+    return 'acima';
+  }
+
+  getTextoEstadoNutriente(estado: EstadoNutriente): string {
+    if (estado === 'acima') return 'Acima do plano ativo';
+    if (estado === 'abaixo') return 'Abaixo do plano ativo';
+    if (estado === 'dentro') return 'Dentro do plano ativo';
+    return 'Sem plano ativo';
   }
 
   diaSemanaLabel(data: string): string {
@@ -403,23 +408,6 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
         .map(([tipo, ocorrencias]) => ({ tipo, ocorrencias }))
         .sort((a, b) => a.tipo.localeCompare(b.tipo, 'pt-PT'))
     };
-  }
-
-  private get intervaloFiltro(): { inicio: string; fim: string } | null {
-    if (this.periodoFiltro === 'todos' || this.erroFiltroDatas) return null;
-    if (this.periodoFiltro === 'personalizado') {
-      return {
-        inicio: this.dataInicialFiltro || '0000-01-01',
-        fim: this.dataFinalFiltro || '9999-12-31'
-      };
-    }
-
-    const hoje = this.inicioDoDia(new Date());
-    const inicio = this.inicioDoDia(hoje);
-    if (this.periodoFiltro === 'ultimos7') inicio.setDate(inicio.getDate() - 6);
-    if (this.periodoFiltro === 'ultimos30') inicio.setDate(inicio.getDate() - 29);
-    if (this.periodoFiltro === 'mesAtual') inicio.setDate(1);
-    return { inicio: this.formatarDataApi(inicio), fim: this.formatarDataApi(hoje) };
   }
 
   private inicioDoDia(data: Date): Date {

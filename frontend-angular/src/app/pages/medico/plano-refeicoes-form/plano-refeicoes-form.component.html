@@ -1,5 +1,5 @@
 <section class="page-header form-page-header">
-  <div><span>Plano alimentar semanal</span><h1>{{ planoId ? 'Editar plano semanal' : 'Criar plano semanal' }}</h1><p *ngIf="pacienteContexto"><strong>{{ pacienteContexto.nome }}</strong> · {{ pacienteContexto.email }}</p></div>
+  <div><span>Plano alimentar semanal</span><h1>{{ planoId ? 'Editar plano semanal' : 'Criar plano nutricional' }}</h1><p *ngIf="pacienteContexto"><strong>{{ pacienteContexto.nome }}</strong> · {{ pacienteContexto.email }}</p></div>
   <button type="button" class="secondary" [disabled]="demoLoading" (click)="preencherDemonstracao()">{{ demoLoading ? 'A preencher...' : 'Preencher plano de demonstração' }}</button>
 </section>
 <div *ngIf="loading" class="message">A carregar formulário...</div><div *ngIf="error" class="message error">{{ error }}</div>
@@ -11,16 +11,16 @@
     <div class="form-grid"><label>Data de início<input type="date" formControlName="dataInicio"></label><label>Data de fim<input type="date" formControlName="dataFim"></label></div>
   </section>
 
-  <div class="days-toolbar"><div><span class="eyebrow">Semana alimentar</span><h2>Dias e refeições concretas</h2></div><button type="button" class="secondary" [disabled]="dias.length >= 7" (click)="adicionarDia()">Adicionar dia</button></div>
+  <div class="days-toolbar"><div><span class="eyebrow">Semana alimentar</span><h2>Dias e refeições concretas</h2></div></div>
   <div formArrayName="dias" class="days-list">
     <section *ngFor="let dia of dias.controls; let diaIndex = index" [formGroupName]="diaIndex" class="form-card day-card">
-      <header class="day-header"><div><span>Dia {{ diaIndex + 1 }}</span><select formControlName="diaSemana"><option *ngFor="let opcao of diasSemana" [value]="opcao[0]">{{ opcao[1] }}</option></select></div><div class="day-totals"><strong>{{ totaisDia(diaIndex).calorias }} kcal</strong><span>{{ totaisDia(diaIndex).hidratos }} g HC · {{ totaisDia(diaIndex).proteina }} g proteína</span></div><button type="button" class="remove" [disabled]="dias.length === 1" (click)="removerDia(diaIndex)">Remover dia</button></header>
+      <header class="day-header"><div><h3>{{ diaLabel(dia.get('diaSemana')?.value) }}</h3></div><div class="day-totals"><strong>{{ totaisDia(diaIndex).calorias }} kcal</strong><span>{{ totaisDia(diaIndex).hidratos }} g HC · {{ totaisDia(diaIndex).proteina }} g proteína</span></div></header>
       <div formArrayName="refeicoes" class="meals-grid">
         <article *ngFor="let refeicao of refeicoes(diaIndex).controls; let refeicaoIndex = index" [formGroupName]="refeicaoIndex" class="meal-editor">
-          <div class="meal-heading"><div class="meal-fields"><select formControlName="tipo"><option *ngFor="let r of [['pequeno_almoco','Pequeno-almoço'],['lanche_manha','Lanche da manhã'],['almoco','Almoço'],['lanche_tarde','Lanche da tarde'],['jantar','Jantar'],['ceia','Ceia']]" [value]="r[0]">{{ r[1] }}</option></select><input formControlName="nome" placeholder="Nome da refeição"><input type="time" formControlName="horaSugerida"></div><button type="button" class="remove" [disabled]="refeicoes(diaIndex).length === 1" (click)="removerRefeicao(diaIndex, refeicaoIndex)">Remover</button></div>
+          <div class="meal-heading"><div class="meal-fields"><select formControlName="tipo" aria-label="Tipo de refeição" (change)="atualizarNomeRefeicao(diaIndex, refeicaoIndex)"><option *ngFor="let opcao of tiposRefeicao" [value]="opcao[0]">{{ opcao[1] }}</option></select><input type="time" formControlName="horaSugerida" aria-label="Hora sugerida"></div><button type="button" class="remove" [disabled]="refeicoes(diaIndex).length === 1" (click)="removerRefeicao(diaIndex, refeicaoIndex)">Remover</button></div>
           <div formArrayName="itens" class="food-list">
             <div *ngFor="let item of itens(diaIndex, refeicaoIndex).controls; let itemIndex = index" [formGroupName]="itemIndex" class="food-row">
-              <input formControlName="nomeAlimento" list="alimentos-semana" placeholder="Pesquisar alimento real" (input)="pesquisarAlimentos(item.get('nomeAlimento')?.value || '')" (change)="selecionarAlimento(diaIndex, refeicaoIndex, itemIndex)">
+              <input formControlName="nomeAlimento" list="alimentos-semana" placeholder="Pesquisar alimento" (input)="pesquisarAlimentos(item.get('nomeAlimento')?.value || '')" (change)="selecionarAlimento(diaIndex, refeicaoIndex, itemIndex)">
               <input type="number" min="0.1" max="5000" formControlName="quantidadeGramas" (input)="atualizarNutrientes(diaIndex, refeicaoIndex, itemIndex)"><span>g</span>
               <small>{{ item.get('calorias')?.value }} kcal · {{ item.get('hidratos')?.value }} g HC</small>
               <button type="button" class="remove compact" [disabled]="itens(diaIndex, refeicaoIndex).length === 1" (click)="removerAlimento(diaIndex, refeicaoIndex, itemIndex)">×</button>

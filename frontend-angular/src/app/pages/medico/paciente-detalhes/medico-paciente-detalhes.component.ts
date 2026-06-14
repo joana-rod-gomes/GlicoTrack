@@ -5,10 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MedicoService } from '../../../core/services/medico.service';
+import { ResumoClinicoPaciente } from '../../../shared/models/resumo-clinico-paciente.model';
 import {
-  DadosGrafico,
-  ResumoClinicoPaciente
-} from '../../../shared/models/resumo-clinico-paciente.model';
+  OBJETIVO_MODERADA_MAX_DIARIO,
+  OBJETIVO_MODERADA_MAX_SEMANAL,
+  OBJETIVO_MODERADA_MIN_DIARIO,
+  OBJETIVO_MODERADA_MIN_SEMANAL
+} from '../../../shared/utils/atividade-fisica-recomendacoes';
 
 type PeriodoDashboard = '7' | '30' | 'mes' | 'personalizado';
 @Component({
@@ -70,6 +73,17 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     });
   }
 
+  aplicarPeriodoAutomaticamente(): void {
+    this.error = '';
+    if (this.periodo !== 'personalizado') this.carregar();
+    else this.aplicarPeriodoPersonalizado();
+  }
+
+  aplicarPeriodoPersonalizado(): void {
+    this.error = '';
+    if (this.periodo === 'personalizado' && this.dataInicio && this.dataFim) this.carregar();
+  }
+
   limparPeriodo(): void {
     this.periodo = '30';
     this.dataInicio = '';
@@ -107,17 +121,47 @@ export class MedicoPacienteDetalhesComponent implements OnInit {
     return valor === undefined || valor === null || valor === '' ? 'Não registado' : `${valor}${sufixo}`;
   }
 
-  alturaGrafico(serie: DadosGrafico[], valor: number): number {
-    const maximo = Math.max(...serie.map((item) => item.valor), 1);
-    return Math.max(4, (valor / maximo) * 100);
+  get objetivoAtividadeDiario(): number {
+    return OBJETIVO_MODERADA_MIN_DIARIO;
+  }
+
+  get objetivoAtividadePeriodo(): number {
+    if (this.periodo === '7') return OBJETIVO_MODERADA_MIN_SEMANAL;
+    return OBJETIVO_MODERADA_MIN_DIARIO * (this.dashboard?.periodo.dias || 1);
+  }
+
+  get objetivoAtividadeMaximoPeriodo(): number {
+    if (this.periodo === '7') return OBJETIVO_MODERADA_MAX_SEMANAL;
+    return OBJETIVO_MODERADA_MAX_DIARIO * (this.dashboard?.periodo.dias || 1);
+  }
+
+  get alturaObjetivoAtividade(): number {
+    if (this.maximoGraficoAtividade <= 0) return 0;
+    return Math.min(100, (this.objetivoAtividadeDiario / this.maximoGraficoAtividade) * 100);
+  }
+
+  alturaAtividade(valor: number): number {
+    if (valor <= 0 || this.maximoGraficoAtividade <= 0) return 0;
+    return Math.min(100, (valor / this.maximoGraficoAtividade) * 100);
   }
 
   percentagemAtividade(): number {
-    return Math.min(100, ((this.dashboard?.indicadores.minutosAtividade || 0) / 150) * 100);
+    return Math.min(
+      100,
+      ((this.dashboard?.indicadores.minutosAtividadeEquivalentes || 0) / this.objetivoAtividadePeriodo) * 100
+    );
   }
 
   dataCurta(data: string): string {
     return new Date(`${data}T12:00:00`).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
+  }
+
+  private get maximoGraficoAtividade(): number {
+    return Math.max(
+      this.objetivoAtividadeDiario,
+      ...(this.dashboard?.graficos.atividadePorDia || []).map((item) => item.valor),
+      1
+    );
   }
 
 }

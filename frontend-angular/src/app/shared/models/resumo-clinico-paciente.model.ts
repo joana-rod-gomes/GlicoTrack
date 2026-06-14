@@ -19,8 +19,10 @@ export interface ResumoClinicoPaciente {
     totalInsulina: number;
     totalAtividades: number;
     minutosAtividade: number;
+    minutosAtividadeEquivalentes: number;
     caloriasMediasAtividade: number;
     alertasAtivos: number;
+    diasComAlertas: number;
     diasComRegistos: number;
     planosAtivos: number;
     ultimaRefeicao?: string;
