@@ -38,6 +38,7 @@ export class MedicoExportacaoXmlComponent implements OnInit {
   fileError = '';
   fileErrors: string[] = [];
   error = '';
+  validationErrors: string[] = [];
   message = '';
   pacienteIdContexto = '';
 
@@ -73,6 +74,7 @@ export class MedicoExportacaoXmlComponent implements OnInit {
     if (!this.formValido) return;
     this.generating = true;
     this.error = '';
+    this.validationErrors = [];
     this.message = '';
     this.resultado = null;
     this.service.gerarXml(this.payload).pipe(finalize(() => {
@@ -82,10 +84,14 @@ export class MedicoExportacaoXmlComponent implements OnInit {
       next: (resultado) => {
         this.resultado = resultado;
         this.message = resultado.semDados
-          ? 'Não existem dados para o paciente e período selecionados. Foi gerado um XML com a identificação do paciente.'
-          : 'XML gerado com sucesso.';
+          ? `${resultado.message} Não existem dados para o paciente e período selecionados. Foi gerado um XML com a identificação do paciente.`
+          : resultado.message;
       },
-      error: () => this.error = 'Não foi possível gerar o XML.'
+      error: (response) => {
+        const apiError = response.error as { message?: string; errors?: string[] } | undefined;
+        this.error = apiError?.message || 'Não foi possível gerar o XML.';
+        this.validationErrors = apiError?.errors || [];
+      }
     });
   }
 

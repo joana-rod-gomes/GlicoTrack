@@ -56,8 +56,8 @@
     <button type="button" class="secondary" (click)="limparFiltrosSecundarios()">Limpar filtros</button>
   </section>
 
-  <section class="dashboard-main">
-    <article class="panel goal-card">
+  <section class="dashboard-main" [class.chart-only]="!mostrarRecomendacao">
+    <article *ngIf="mostrarRecomendacao" class="panel goal-card">
       <div>
         <span class="eyebrow">Recomendação de atividade</span>
         <h2>{{ resumo.minutosEquivalentes }} <small>min de atividade</small></h2>
@@ -81,7 +81,7 @@
       </div>
 
       <div *ngIf="pontosGrafico.length" class="activity-chart" [class.dense]="pontosGrafico.length > 14">
-        <div class="goal-line" [style.bottom.%]="alturaObjetivoGrafico"><span>Mínimo recomendado</span></div>
+        <div class="goal-line" [style.bottom.%]="alturaObjetivoGrafico"><span>{{ objetivoGraficoLabel }}</span></div>
         <div
           *ngFor="let ponto of pontosGrafico; trackBy: trackByPonto"
           class="chart-column"
@@ -90,6 +90,15 @@
           <div class="bar-track"><span [style.height.%]="ponto.percentagem" [class.has-value]="ponto.minutosEquivalentes > 0"></span></div>
           <small>{{ ponto.label }}</small>
         </div>
+      </div>
+
+      <div *ngIf="periodo === 'quatroSemanas'" class="chart-legend" aria-label="Legenda do gráfico">
+        <span><i class="legend-goal"></i>Objetivo semanal</span>
+        <span><i class="legend-minutes"></i>Minutos de intensidade</span>
+      </div>
+      <div *ngIf="periodo === 'ano'" class="chart-legend" aria-label="Legenda do gráfico">
+        <span><i class="legend-minutes"></i>Minutos de intensidade total</span>
+        <span><i class="legend-goal"></i>Objetivo</span>
       </div>
     </article>
   </section>
@@ -120,42 +129,31 @@
   <section *ngIf="periodo === 'quatroSemanas'" class="summary-grid period-summary-grid">
     <article class="summary-card">
       <i class="bi bi-speedometer" aria-hidden="true"></i>
-      <span>Minutos moderados</span>
-      <strong>{{ resumoQuatroSemanas.mediaModerada | number:'1.0-1' }} min</strong>
-      <small>Média diária no período</small>
+      <span>Média diária de minutos moderados</span>
+      <strong>{{ resumoQuatroSemanas.mediaModerada | number:'1.0-1' }} minutos</strong>
     </article>
     <article class="summary-card">
       <i class="bi bi-lightning-charge" aria-hidden="true"></i>
-      <span>Intensidade alta</span>
-      <strong>{{ resumoQuatroSemanas.mediaAlta | number:'1.0-1' }} min</strong>
-      <small>Média diária no período</small>
+      <span>Média diária de minutos vigorosos</span>
+      <strong>{{ resumoQuatroSemanas.mediaAlta | number:'1.0-1' }} minutos <small class="double-indicator">x2</small></strong>
     </article>
     <article class="summary-card">
       <i class="bi bi-stopwatch" aria-hidden="true"></i>
-      <span>Tempo total</span>
-      <strong>{{ resumoQuatroSemanas.mediaTotal | number:'1.0-1' }} min</strong>
-      <small>Média diária total</small>
+      <span>Média diária total</span>
+      <strong>{{ resumoQuatroSemanas.mediaTotal | number:'1.0-1' }} minutos</strong>
     </article>
   </section>
 
-  <section *ngIf="periodo === 'ano'" class="summary-grid period-summary-grid">
+  <section *ngIf="periodo === 'ano'" class="summary-grid period-summary-grid annual-summary-grid">
     <article class="summary-card">
       <i class="bi bi-speedometer" aria-hidden="true"></i>
-      <span>Minutos moderados</span>
-      <strong>{{ resumoAnual.mediaModerada | number:'1.0-1' }} min</strong>
-      <small>Média semanal no período</small>
+      <span>Média semanal de minutos moderados</span>
+      <strong>{{ resumoAnual.mediaModerada | number:'1.0-1' }} minutos</strong>
     </article>
     <article class="summary-card">
       <i class="bi bi-lightning-charge" aria-hidden="true"></i>
-      <span>Intensidade alta</span>
-      <strong>{{ resumoAnual.mediaAlta | number:'1.0-1' }} min</strong>
-      <small>Média semanal no período</small>
-    </article>
-    <article class="summary-card">
-      <i class="bi bi-stopwatch" aria-hidden="true"></i>
-      <span>Tempo total</span>
-      <strong>{{ resumoAnual.mediaTotal | number:'1.0-1' }} min</strong>
-      <small>Média semanal total</small>
+      <span>Média semanal de minutos vigorosos</span>
+      <strong>{{ resumoAnual.mediaAlta | number:'1.0-1' }} minutos <small class="double-indicator">x2</small></strong>
     </article>
   </section>
 
@@ -217,8 +215,8 @@
           <thead><tr><th>Data</th><th>Total</th></tr></thead>
           <tbody>
             <tr *ngFor="let ponto of linhasQuatroSemanasVisiveis; trackBy: trackByPonto">
-              <td><strong>{{ ponto.labelCompleta }}</strong></td>
-              <td>{{ ponto.minutos }} min</td>
+              <td><strong>{{ ponto.label }}</strong></td>
+              <td>{{ ponto.minutosEquivalentes }} min</td>
             </tr>
           </tbody>
         </table>
@@ -240,7 +238,7 @@
             <tr *ngFor="let ponto of linhasAnoVisiveis; trackBy: trackByPonto">
               <td><strong>{{ ponto.label }}</strong></td>
               <td>{{ ponto.percentagemObjetivo }}%</td>
-              <td>{{ ponto.minutos }} min</td>
+              <td>{{ ponto.minutosEquivalentes }} min</td>
             </tr>
           </tbody>
         </table>

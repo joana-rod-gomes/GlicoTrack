@@ -13,7 +13,7 @@ const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 
 const { verifyToken, canAccessPacienteId } = require('../middleware/auth');
 const { buildPatientReportXml } = require('../xml/patientReportXml');
-const { validateXmlAgainstPatientReportXsd } = require('../xml/validateXml');
+const { validateXmlAgainstXsd } = require('../xml/validateXmlAgainstXsd');
 
 router.get('/paciente/:id/xml', verifyToken, async (req, res) => {
   try {
@@ -59,14 +59,13 @@ router.get('/paciente/:id/xml', verifyToken, async (req, res) => {
       planosRefeicoes,
       avaliacoesNutricionais
     });
-
-    const xsdPath = path.resolve(__dirname, '../xsd/patient-report.xsd');
-    const validation = validateXmlAgainstPatientReportXsd(xml, xsdPath);
-
+    const validation = validateXmlAgainstXsd(xml, path.resolve(__dirname, '../xsd/patient-report.xsd'));
     if (!validation.valid) {
       return res.status(500).json({
-        error: 'XML gerado nao e valido contra o XSD',
-        details: validation.errors
+        success: false,
+        validacaoXsd: false,
+        message: 'XML inválido segundo o XSD.',
+        errors: validation.errors
       });
     }
 

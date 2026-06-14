@@ -37,7 +37,7 @@ const {
   getMedicoForUser
 } = require('../middleware/auth');
 const { buildPatientReportXml } = require('../xml/patientReportXml');
-const { validateXmlAgainstPatientReportXsd } = require('../xml/validateXml');
+const { validateXmlAgainstXsd } = require('../xml/validateXmlAgainstXsd');
 
 const requireMedico = verifyTokenByRole(['medico']);
 
@@ -1094,9 +1094,15 @@ router.get('/:id/export/xml', requireMedico, async (req, res) => {
       AvaliacaoNutricional.find({ pacienteId: req.params.id }).populate('refeicaoId').sort({ dataHora: -1 })
     ]);
     const xml = buildPatientReportXml({ paciente, refeicoes, insulinas, atividades, alertas, planosRefeicoes, avaliacoesNutricionais });
-    const validation = validateXmlAgainstPatientReportXsd(xml, path.resolve(__dirname, '../xsd/patient-report.xsd'));
-
-    if (!validation.valid) return res.status(500).json({ error: 'XML gerado nao e valido contra o XSD', details: validation.errors });
+    const validation = validateXmlAgainstXsd(xml, path.resolve(__dirname, '../xsd/patient-report.xsd'));
+    if (!validation.valid) {
+      return res.status(500).json({
+        success: false,
+        validacaoXsd: false,
+        message: 'XML inválido segundo o XSD.',
+        errors: validation.errors
+      });
+    }
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="patient-report-${req.params.id}.xml"`);

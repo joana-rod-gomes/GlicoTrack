@@ -13,7 +13,7 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 - [MÉDIO] `npm run dev` iniciou o processo, mas a ligação MongoDB não ficou confirmada dentro do tempo disponível.
 - [MÉDIO] `ng serve` foi bloqueado no ambiente de auditoria por restrições de leitura do sandbox/OneDrive; o build de produção passou.
 - [MÉDIO] `ng test --watch=false` foi igualmente bloqueado pelas restrições de leitura do ambiente; requer confirmação fora do sandbox.
-- [ALTO] A validação chamada XSD é automática e baseada no esquema/regras, mas não usa um motor XSD completo como libxml2. Deve ser explicada com precisão ou substituída futuramente.
+- [OK] A validação XSD usa `libxmljs2`/libxml2 na exportação e importação de XML.
 - [MÉDIO] `npm audit`: backend com 2 vulnerabilidades moderadas transitivas via `exceljs/uuid`; frontend com 4 altas na toolchain Angular/Vite/esbuild, sem correção disponível indicada pelo npm.
 
 ## 2. Pontos Fortes
@@ -36,7 +36,7 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 - [ALTO][CORRIGIDO] Tokens de recuperação não tinham expiração. Agora expiram após uma hora e têm índice TTL.
 - [ALTO][CORRIGIDO] Recuperação revelava se um email existia e imprimia links/token no terminal.
 - [ALTO][CORRIGIDO] Updates com `findByIdAndUpdate` não executavam sempre validadores Mongoose.
-- [ALTO][CORRIGIDO] Exportação XML do médico não validava automaticamente o XML gerado antes da resposta.
+- [OK] A exportação XML do médico valida automaticamente o XML gerado contra o XSD antes da resposta.
 - [CRÍTICO][CORRIGIDO] `ts-node` não reconhecia tipos globais Node devido a `"types": []`; `npm run dev` podia falhar ao carregar módulos. Alterado para `"types": ["node"]`.
 
 ## 4. Problemas Médios
@@ -64,7 +64,7 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 | Web API | [OK] | Express em `backend/server.ts` |
 | Cliente Web | [OK] | Angular em `frontend-angular` |
 | Modelo estruturado | [OK] | Models Mongoose |
-| XML/XSD | [OK]/[ALTO] | Exportação, importação, XSD e validação automática; sem motor XSD completo |
+| XML/XSD | [OK] | Exportação, importação e validação automática com libxml2 |
 | Autenticação | [OK] | JWT + bcrypt |
 | Permissões por perfil | [OK] | Middleware, roles, guards e associação médico-paciente |
 | CRUD principal | [OK] | Rotas das entidades clínicas |
@@ -72,7 +72,7 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 | Validações | [OK] | Schemas, serviços e validação de pedidos |
 | Exportação XML | [OK] | Endpoints gerais e do médico |
 | XSD definido | [OK] | `backend/src/xsd/` |
-| XML validado | [OK]/[ALTO] | Automático, mas não por engine XSD integral |
+| XML validado | [OK] | XML exportado e importado validado contra o XSD real através de libxml2 |
 
 ## 7. Checklist De Segurança
 
@@ -98,9 +98,10 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 - [OK] XSD em `backend/src/xsd/`.
 - [OK] Exemplos XML válido/inválido.
 - [OK] Validação automática antes de devolver exportação do médico.
-- [OK] Resultado de validação apresentado no frontend.
+- [OK] Validação XML Schema real com `libxmljs2`/libxml2 na exportação e importação.
+- [OK] Script `cd backend && npm run test:xml` confirma exemplo válido `true` e inválido `false`.
+- [OK] Resultado e erros de validação apresentados no frontend.
 - [OK] Importação valida estrutura, datas, enums, números e duplicados.
-- [ALTO] Substituir validação derivada do XSD por engine XSD completa se o docente exigir validação normativa estrita.
 
 ## 9. Checklist CRUD
 
@@ -134,7 +135,9 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 - `backend/src/routes/UserRoutes.ts`: validação pública, remoção de duplicações e updates limitados.
 - `backend/src/routes/*Routes.ts`: `runValidators` nos updates principais.
 - `backend/src/routes/MedicoPacienteRoutes.ts`: remoção de logs sensíveis.
-- `backend/src/routes/MedicoExportacaoXmlRoutes.ts`: validação automática do XML gerado.
+- `backend/src/routes/MedicoExportacaoXmlRoutes.ts`: validação XSD automática na exportação e importação.
+- `backend/src/xml/validateXmlAgainstXsd.ts`: validação XML Schema real com `libxmljs2`/libxml2.
+- `backend/src/scripts/testXmlXsd.ts`: teste automatizado dos exemplos XML válido e inválido.
 - `backend/src/routes/SecurityLogRoutes.ts`: remoção de log de teste.
 - `backend/src/services/passwordResetMailer.ts`: não expõe token reset no terminal.
 - `backend/server.ts`: CORS limitado e tratamento genérico de erros não capturados.
@@ -143,7 +146,7 @@ Estado global: **aceitável para entrega após confirmação manual da base de d
 - `backend/package.json` e `backend/tsconfig.json`: scripts de validação/arranque e tipos Node compatíveis com `ts-node`.
 - `frontend-angular/package.json`: `npm start` alinhado com porta 4300.
 - `frontend-angular/src/app/pages/admin/users/users.component.ts`: password mascarada e role imutável na edição.
-- `frontend-angular/src/app/pages/medico/exportacao-xml/*`: mostra validação XML/XSD.
+- `frontend-angular/src/app/pages/medico/exportacao-xml/*`: mostra o resultado da validação XML/XSD.
 - `frontend-angular/src/app/shared/utils/atividade-fisica-recomendacoes.ts`: rótulo de quatro semanas corrigido.
 - `README.md`: instruções completas de instalação, demo e entrega.
 

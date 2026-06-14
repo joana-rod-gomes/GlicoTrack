@@ -6,7 +6,7 @@ Plataforma web académica para acompanhamento de diabetes, com áreas separadas 
 
 - Backend: Node.js, Express, TypeScript, MongoDB/Mongoose
 - Frontend: Angular, TypeScript, Bootstrap
-- Interoperabilidade: XML, XSD e `fast-xml-parser`
+- Interoperabilidade: XML, XSD, `libxmljs2`/libxml2 e `fast-xml-parser`
 - Segurança: bcrypt, JWT, guards, interceptor e autorização por perfil
 
 ## Estrutura
@@ -28,7 +28,7 @@ frontend-angular/
 
 ## Configuração
 
-Requisitos: Node.js, npm e acesso a MongoDB.
+Requisitos: Node.js 22 ou superior, npm e acesso a MongoDB.
 
 1. Copiar `backend/.env.example` para `backend/.env`.
 2. Preencher `MONGO_URI` e um `JWT_SECRET` longo e aleatório.
@@ -97,7 +97,16 @@ As rotas clínicas exigem token JWT. O backend valida também a associação mé
 - Relatório completo do paciente: `backend/src/xsd/patient-report.xsd`
 - Exemplos: `backend/examples/xml/exemplo-valido.xml` e `exemplo-invalido.xml`
 
-Na interface do médico, abrir um paciente e escolher **Exportar XML**. O backend gera o XML, valida a estrutura antes de o devolver e mostra o resultado na página. A importação valida formato, campos clínicos, valores e duplicados antes de persistir.
+Na interface do médico, abrir um paciente e escolher **Exportar XML**. O backend gera o XML e valida-o com o motor libxml2 contra o ficheiro XSD real antes de o devolver. A página mostra claramente se a validação XSD teve sucesso ou falhou. Ao importar um ficheiro XML externo, o backend aplica a mesma validação XSD e as regras clínicas antes de persistir dados.
+
+Para testar diretamente a validação XSD usada na exportação e importação:
+
+```bash
+cd backend
+npm run test:xml
+```
+
+O comando deve apresentar `exemplo-valido.xml: true` e `exemplo-invalido.xml: false`.
 
 ## Segurança
 
@@ -111,7 +120,8 @@ Na interface do médico, abrir um paciente e escolher **Exportar XML**. O backen
 
 ```bash
 cd backend
-npx tsc --noEmit
+npm run test:xml
+npm run build
 
 cd ../frontend-angular
 npm run build

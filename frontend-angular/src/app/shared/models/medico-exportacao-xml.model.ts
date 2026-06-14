@@ -14,13 +14,15 @@ export interface GerarXmlPayload {
 }
 
 export interface GerarXmlResponse {
+  success: true;
+  message: string;
   xml: string;
   pacienteNome: string;
   tipoDados: TipoDadosExportacao;
   dataInicio: string;
   dataFim: string;
   dataGeracao: string;
-  validacaoXsd: boolean;
+  validacaoXsd: true;
   semDados: boolean;
 }
 

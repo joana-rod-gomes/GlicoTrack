@@ -1,7 +1,7 @@
 import path = require('path');
 
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
-const { validateGlycoTrackExportXml } = require('./validateGlycoTrackExportXml');
+const { validateGlycoTrackXmlAgainstXsd } = require('./validateGlycoTrackXmlAgainstXsd');
 
 const xsdPath = path.resolve(__dirname, '../xsd/glycotrack-export.xsd');
 const tiposRefeicao = ['pequeno_almoco', 'almoco', 'jantar', 'lanche', 'ceia'];
@@ -29,19 +29,48 @@ const hasOnlyFields = (item: Record<string, unknown>, allowed: string[]) => {
   return Object.keys(item).every((field) => allowed.includes(field));
 };
 
-const friendlyStructureErrors = (errors: string[]) => errors.map((error) => {
-  if (error.includes('obrigatório em falta')) return 'Campo obrigatório em falta.';
-  if (error.includes('mal formada') || error.includes('não balanceado') || error.includes('raiz')) return 'Estrutura do ficheiro inválida.';
-  if (error.includes('Tipo de dados inválido')) return 'Tipo de dados inválido.';
-  return 'Estrutura do ficheiro inválida.';
-});
+const friendlyStructureErrors = (errors: string[]) => {
+  const hasMissingField = errors.some((error) =>
+    error.includes('obrigatório em falta')
+  );
+
+  const hasInvalidDataType = errors.some((error) =>
+    error.includes('Tipo de dados inválido')
+  );
+
+  const hasInvalidStructure = errors.some((error) =>
+    error.includes('mal formada') ||
+    error.includes('não balanceado') ||
+    error.includes('raiz')
+  );
+
+  if (hasMissingField) {
+    return [
+      'O ficheiro não é válido porque falta informação obrigatória. Os dados não foram importados.'
+    ];
+  }
+
+  if (hasInvalidDataType) {
+    return [
+      'O ficheiro não é válido porque contém dados num formato incorreto. Os dados não foram importados.'
+    ];
+  }
+
+  if (hasInvalidStructure) {
+    return [
+      'O ficheiro não é válido porque a sua estrutura está incorreta. Os dados não foram importados.'
+    ];
+  }
+
+  return [];
+};
 
 const parseGlycoTrackImportXml = (xml: string) => {
   const errors: string[] = [];
   const xmlValidation = XMLValidator.validate(xml);
   if (xmlValidation !== true) errors.push('Estrutura do ficheiro inválida.');
 
-  const structureValidation = validateGlycoTrackExportXml(xml, xsdPath);
+  const structureValidation = validateGlycoTrackXmlAgainstXsd(xml, xsdPath);
   if (!structureValidation.valid) errors.push(...friendlyStructureErrors(structureValidation.errors));
 
   if (errors.length) return { valid: false, errors: [...new Set(errors)], data: null };

@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { AlimentoService } from '../../../core/services/alimento.service';
 import { MedicoService } from '../../../core/services/medico.service';
 import { PacienteAutocompleteComponent } from '../../../shared/components/paciente-autocomplete/paciente-autocomplete.component';
@@ -23,6 +23,46 @@ const REFEICOES = [
   ['jantar', 'Jantar', '20:00'],
   ['ceia', 'Ceia', '22:00']
 ];
+const DEMO_QUERIES = [
+  'Pão de mistura', 'Flocos de aveia', 'Iogurte natural', 'Iogurte magro', 'Leite meio gordo',
+  'Ovo de galinha inteiro', 'Frango, peito', 'Peru, peito', 'Pescada cozida', 'Salmão cozido',
+  'Atum fresco grelhado', 'Arroz integral', 'Batata doce', 'Batata cozida', 'Lentilhas',
+  'Grão-de-bico', 'Feijão', 'Sopa de', 'Brócolos cozidos', 'Salada de alface', 'Cenoura cozida',
+  'Maçã', 'Pera', 'Laranja', 'Quivi', 'Amêndoa', 'Noz, miolo', 'Azeite'
+];
+const DEMO_ALIASES = {
+  pao: ['Pão de mistura de trigo e centeio', 'Pão de mistura'],
+  aveia: ['Flocos de aveia'],
+  iogurte: ['Iogurte magro, natural', 'Iogurte grego magro natural', 'Iogurte grego natural'],
+  leite: ['Leite meio gordo, UHT', 'Leite meio gordo de pastagem, UHT'],
+  ovo: ['Ovo de galinha inteiro, cozido', 'Ovo de galinha inteiro, cru'],
+  frango: ['Frango, peito com pele, cozido', 'Frango, peito sem pele', 'Frango, peito'],
+  peru: ['Peru, peito sem pele, assado', 'Peru, peito sem pele estufado', 'Peru, peito'],
+  pescada: ['Pescada cozida (valor médio)', 'Pescada cozida'],
+  salmao: ['Salmão cozido', 'Salmão grelhado'],
+  atum: ['Atum fresco grelhado', 'Atum fresco'],
+  arroz: ['Arroz integral cru', 'Arroz integral'],
+  batataDoce: ['Batata doce assada', 'Batata doce'],
+  batata: ['Batata cozida'],
+  lentilhas: ['Lentilhas, secas, demolhadas, cozidas', 'Lentilhas'],
+  grao: ['Grão-de-bico, demolhado, cozido', 'Grão-de-bico'],
+  feijao: ['Feijão encarnado, seco, demolhado, cozido', 'Feijão branco, demolhado, cozido', 'Feijão'],
+  sopa: ['Sopa de agrião', 'Sopa de espinafres', 'Sopa de cenoura', 'Sopa de abóbora'],
+  brocolos: ['Brócolos cozidos'],
+  salada: ['Salada de alface e tomate temperada com azeite e vinagre'],
+  cenoura: ['Cenoura cozida'],
+  maca: ['Maçã (média com e sem casca)', 'Maçã'],
+  pera: ['Pera (5 variedades)', 'Pera'],
+  laranja: ['Laranja (3 variedades)', 'Laranja'],
+  kiwi: ['Quivi, "Kiwi"', 'Quivi'],
+  amendoa: ['Amêndoa, miolo, com pele', 'Amêndoa, miolo'],
+  noz: ['Noz, miolo'],
+  azeite: ['Azeite (4 marcas)', 'Azeite']
+} as const;
+type PapelDemo = keyof typeof DEMO_ALIASES;
+type CatalogoDemo = Record<PapelDemo, Alimento>;
+interface ItemDemo { papel: PapelDemo; quantidade: number; }
+interface RefeicaoDemo { tipo: string; nome: string; horaSugerida: string; observacoes: string; itens: ItemDemo[]; }
 const vazio = (): TotaisPlanoRefeicoes => ({ proteina: 0, hidratos: 0, acucares: 0, fibra: 0, gordura: 0, calorias: 0 });
 const periodoValido = (control: AbstractControl): ValidationErrors | null => {
   const inicio = control.get('dataInicio')?.value;
@@ -130,22 +170,25 @@ export class PlanoRefeicoesFormComponent implements OnInit {
 
   preencherDemonstracao(): void {
     this.demoLoading = true;
-    this.alimentoService.sugestoes(50).pipe(finalize(() => { this.demoLoading = false; this.cdr.markForCheck(); })).subscribe({
-      next: (alimentos) => {
-        if (alimentos.length < 10) { this.error = 'Não existem alimentos adequados suficientes para preencher a demonstração.'; return; }
-        this.alimentosDisponiveis = alimentos;
+    this.error = '';
+    forkJoin(DEMO_QUERIES.map((query) => this.alimentoService.pesquisar(query, 20)))
+      .pipe(finalize(() => { this.demoLoading = false; this.cdr.markForCheck(); })).subscribe({
+      next: (resultados) => {
+        const alimentos = this.alimentosUnicos(resultados.flat());
+        const catalogo = this.criarCatalogoDemonstracao(alimentos);
+        if (!catalogo) return;
+        this.alimentosDisponiveis = this.alimentosUnicos([...this.alimentosDisponiveis, ...alimentos]);
         this.dias.clear();
         DIAS.forEach(([diaSemana], diaIndex) => {
-          const refeicoes = REFEICOES.map(([tipo, nome, hora], refeicaoIndex) => ({
-            tipo, nome, horaSugerida: hora, observacoes: '',
-            itens: [0, 1].map((offset) => {
-              const alimento = alimentos[(diaIndex * 7 + refeicaoIndex * 2 + offset) % alimentos.length];
-              return this.itemDeAlimento(alimento, offset ? 80 : 120);
-            })
-          }));
+          const refeicoes = this.criarRefeicoesDemonstracao(catalogo, diaIndex);
           this.dias.push(this.criarDia({ diaSemana, refeicoes }));
         });
-        this.planoForm.patchValue({ nomePlano: 'Plano semanal de demonstração', dataFim: this.adicionarDias(this.planoForm.controls.dataInicio.value || this.hoje(), 6) });
+        const media = Math.round(this.totais.calorias / 7);
+        this.planoForm.patchValue({
+          nomePlano: 'Plano semanal equilibrado para diabetes tipo 2',
+          dataFim: this.adicionarDias(this.planoForm.controls.dataInicio.value || this.hoje(), 6),
+          observacoes: `Plano de demonstração com hidratos distribuídos ao longo do dia e média aproximada de ${media} kcal/dia.`
+        });
       },
       error: () => this.error = 'Não foi possível obter alimentos para o plano de demonstração.'
     });
@@ -197,6 +240,94 @@ export class PlanoRefeicoesFormComponent implements OnInit {
   private criarItem(item: any = {}): FormGroup { return this.fb.group({ alimentoId: [item.alimentoId || '', Validators.required], nomeAlimento: [item.nomeAlimento || item.descricao || '', Validators.required], quantidadeGramas: [item.quantidadeGramas || 0, [Validators.required, Validators.min(0.1), Validators.max(5000)]], categoria: [item.categoria || 'Alimento'], descricao: [item.descricao || ''], quantidade: [item.quantidade || ''], proteina: [item.proteina || 0], hidratos: [item.hidratos || 0], acucares: [item.acucares || 0], fibra: [item.fibra || 0], gordura: [item.gordura || 0], calorias: [item.calorias || 0] }); }
   private refeicaoVazia() { return { tipo: 'pequeno_almoco', nome: 'Pequeno-almoço', horaSugerida: '08:00', observacoes: '', itens: [{}] }; }
   private itemDeAlimento(alimento: Alimento, quantidadeGramas: number) { const f = quantidadeGramas / 100; const n = (v: number | null | undefined) => Math.round((Number(v) || 0) * f * 100) / 100; return { alimentoId: alimento._id, nomeAlimento: alimento.nome, quantidadeGramas, categoria: alimento.categoria || 'Alimento', descricao: alimento.nome, quantidade: `${quantidadeGramas} g`, proteina: n(alimento.proteina), hidratos: n(alimento.hidratosCarbono), acucares: n(alimento.acucares), fibra: n(alimento.fibra), gordura: n(alimento.lipidios ?? alimento.gordura), calorias: n(alimento.energiaKcal ?? alimento.calorias) }; }
+  private criarCatalogoDemonstracao(alimentos: Alimento[]): CatalogoDemo | null {
+    const catalogo = {} as CatalogoDemo;
+    const emFalta: string[] = [];
+    (Object.keys(DEMO_ALIASES) as PapelDemo[]).forEach((papel) => {
+      const alimento = this.encontrarAlimento(alimentos, DEMO_ALIASES[papel]);
+      if (alimento) catalogo[papel] = alimento;
+      else emFalta.push(papel);
+    });
+    if (emFalta.length) {
+      this.error = `Não existem alimentos adequados suficientes para preencher a demonstração: ${emFalta.join(', ')}.`;
+      return null;
+    }
+    return catalogo;
+  }
+  private criarRefeicoesDemonstracao(c: CatalogoDemo, dia: number): any[] {
+    const frutas: PapelDemo[] = ['maca', 'pera', 'laranja', 'kiwi'];
+    const pequenos: ItemDemo[][] = [
+      [{ papel: 'aveia', quantidade: 50 }, { papel: 'leite', quantidade: 250 }, { papel: frutas[dia % frutas.length]!, quantidade: 150 }, { papel: 'amendoa', quantidade: 15 }],
+      [{ papel: 'pao', quantidade: 70 }, { papel: 'ovo', quantidade: 100 }, { papel: 'leite', quantidade: 200 }, { papel: frutas[(dia + 1) % frutas.length]!, quantidade: 130 }],
+      [{ papel: 'iogurte', quantidade: 170 }, { papel: 'aveia', quantidade: 45 }, { papel: frutas[(dia + 2) % frutas.length]!, quantidade: 150 }, { papel: 'noz', quantidade: 15 }]
+    ];
+    const principaisAlmoco: ItemDemo[][] = [
+      [{ papel: 'frango', quantidade: 160 }, { papel: 'arroz', quantidade: 65 }],
+      [{ papel: 'peru', quantidade: 170 }, { papel: 'batataDoce', quantidade: 190 }],
+      [{ papel: 'atum', quantidade: 160 }, { papel: 'grao', quantidade: 180 }],
+      [{ papel: 'lentilhas', quantidade: 230 }, { papel: 'ovo', quantidade: 100 }],
+      [{ papel: 'frango', quantidade: 160 }, { papel: 'feijao', quantidade: 180 }],
+      [{ papel: 'pescada', quantidade: 190 }, { papel: 'arroz', quantidade: 65 }],
+      [{ papel: 'peru', quantidade: 170 }, { papel: 'lentilhas', quantidade: 190 }]
+    ];
+    const principaisJantar: ItemDemo[][] = [
+      [{ papel: 'pescada', quantidade: 190 }, { papel: 'batata', quantidade: 260 }],
+      [{ papel: 'salmao', quantidade: 130 }, { papel: 'batata', quantidade: 220 }],
+      [{ papel: 'peru', quantidade: 160 }, { papel: 'batataDoce', quantidade: 170 }],
+      [{ papel: 'atum', quantidade: 160 }, { papel: 'batata', quantidade: 250 }],
+      [{ papel: 'pescada', quantidade: 190 }, { papel: 'grao', quantidade: 160 }],
+      [{ papel: 'frango', quantidade: 150 }, { papel: 'batataDoce', quantidade: 180 }],
+      [{ papel: 'salmao', quantidade: 125 }, { papel: 'batata', quantidade: 220 }]
+    ];
+    const refeicoes: RefeicaoDemo[] = [
+      this.refeicaoDemo('pequeno_almoco', pequenos[dia % pequenos.length]!),
+      this.refeicaoDemo('lanche_manha', [{ papel: 'iogurte', quantidade: 125 }, { papel: frutas[(dia + 1) % frutas.length]!, quantidade: 120 }]),
+      this.refeicaoDemo('almoco', [...principaisAlmoco[dia]!, { papel: 'brocolos', quantidade: 180 }, { papel: 'salada', quantidade: 160 }, { papel: 'azeite', quantidade: 10 }]),
+      this.refeicaoDemo('lanche_tarde', [{ papel: 'pao', quantidade: 50 }, { papel: dia % 2 ? 'noz' : 'amendoa', quantidade: 15 }, { papel: frutas[(dia + 3) % frutas.length]!, quantidade: 130 }]),
+      this.refeicaoDemo('jantar', [{ papel: 'sopa', quantidade: 250 }, ...principaisJantar[dia]!, { papel: 'cenoura', quantidade: 160 }, { papel: 'azeite', quantidade: 7 }]),
+      this.refeicaoDemo('ceia', [{ papel: 'leite', quantidade: 200 }, { papel: 'pao', quantidade: 25 }])
+    ];
+    const ajustadas = this.ajustarRefeicoesParaCalorias(refeicoes, c);
+    return ajustadas.map((refeicao) => ({
+      ...refeicao,
+      itens: refeicao.itens.map((item) => this.itemDeAlimento(c[item.papel], item.quantidade))
+    }));
+  }
+  private refeicaoDemo(tipo: string, itens: ItemDemo[]): RefeicaoDemo {
+    const definicao = REFEICOES.find(([valor]) => valor === tipo);
+    return { tipo, nome: definicao?.[1] || tipo, horaSugerida: definicao?.[2] || '', observacoes: '', itens };
+  }
+  private ajustarRefeicoesParaCalorias(refeicoes: RefeicaoDemo[], catalogo: CatalogoDemo): RefeicaoDemo[] {
+    const calorias = refeicoes.reduce((total, refeicao) => total + refeicao.itens.reduce(
+      (soma, item) => soma + this.caloriasPor100(catalogo[item.papel]) * item.quantidade / 100, 0
+    ), 0);
+    if (calorias >= 1900 && calorias <= 2100) return refeicoes;
+    const fator = Math.min(1.25, Math.max(0.75, 2000 / Math.max(calorias, 1)));
+    return refeicoes.map((refeicao) => ({
+      ...refeicao,
+      itens: refeicao.itens.map((item) => ({ ...item, quantidade: Math.max(5, Math.round(item.quantidade * fator / 5) * 5) }))
+    }));
+  }
+  private encontrarAlimento(alimentos: Alimento[], aliases: readonly string[]): Alimento | undefined {
+    const candidatos = alimentos.filter((alimento) => alimento.classificacaoDiabetes !== 'vermelho' && this.caloriasPor100(alimento) > 0);
+    for (const alias of aliases) {
+      const procurado = this.normalizarTexto(alias);
+      const exato = candidatos.find((alimento) => this.normalizarTexto(alimento.nome) === procurado);
+      if (exato) return exato;
+      const parcial = candidatos.find((alimento) => this.normalizarTexto(alimento.nome).includes(procurado));
+      if (parcial) return parcial;
+    }
+    return undefined;
+  }
+  private alimentosUnicos(alimentos: Alimento[]): Alimento[] {
+    return [...new Map(alimentos.map((alimento) => [alimento._id, alimento])).values()];
+  }
+  private caloriasPor100(alimento: Alimento): number {
+    return Number(alimento.energiaKcal ?? alimento.calorias) || 0;
+  }
+  private normalizarTexto(valor: string): string {
+    return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
   private somar(valores: any[]): TotaisPlanoRefeicoes { const t = vazio(); valores.forEach((v) => Object.keys(t).forEach((c) => (t as any)[c] += Number(v?.[c]) || 0)); Object.keys(t).forEach((c) => (t as any)[c] = Math.round((t as any)[c] * 100) / 100); return t; }
   private refeicaoLabel(tipo: string): string { return REFEICOES.find(([valor]) => valor === tipo)?.[1] || tipo; }
   private sincronizarNomesRefeicoes(): void {

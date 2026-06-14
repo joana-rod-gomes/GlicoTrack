@@ -14,6 +14,7 @@ import { calcularResumoAtividadeFisica } from './calcular-resumo-atividade-fisic
 import {
   ClassificacaoAtividade,
   IntervaloRecomendacaoAtividade,
+  OBJETIVO_MODERADA_MIN_SEMANAL,
   classificarAtividade,
   minutosEquivalentesModerados,
   recomendacaoModeradaPorPeriodo,
@@ -21,6 +22,7 @@ import {
 } from '../../../shared/utils/atividade-fisica-recomendacoes';
 
 type PeriodoVisual = 'dia' | 'semana' | 'quatroSemanas' | 'ano';
+const OBJETIVO_SEMANAL = OBJETIVO_MODERADA_MIN_SEMANAL;
 
 interface IntervaloTemporal {
   inicio: Date;
@@ -182,11 +184,19 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
   }
 
   get tituloGrafico(): string {
-    return this.periodo === 'ano'
-      ? 'Minutos de atividade por mês'
-      : this.periodo === 'dia'
-        ? 'Atividade ao longo do dia'
-        : 'Minutos de atividade por dia';
+    if (this.periodo === 'quatroSemanas') return 'Totais diários';
+    if (this.periodo === 'ano') return 'Totais Semanais';
+    return this.periodo === 'dia' ? 'Atividade ao longo do dia' : 'Minutos de atividade por dia';
+  }
+
+  get mostrarRecomendacao(): boolean {
+    return this.periodo === 'dia' || this.periodo === 'semana';
+  }
+
+  get objetivoGraficoLabel(): string {
+    return this.periodo === 'quatroSemanas' || this.periodo === 'ano'
+      ? 'Objetivo semanal'
+      : 'Mínimo recomendado';
   }
 
   get recomendacaoPeriodo(): IntervaloRecomendacaoAtividade {
@@ -290,9 +300,11 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
       return this.criarPontosPorRegisto();
     }
 
-    return this.periodo === 'ano'
-      ? this.criarPontosPorMes()
-      : this.criarPontosPorDia();
+    if (this.periodo === 'ano') {
+      return this.comPercentagens(this.adicionarLabelsMensais([...this.agregarAtividadesPorSemana()].reverse()));
+    }
+
+    return this.criarPontosPorDia();
   }
 
   get pontosComAtividade(): PontoGrafico[] {
@@ -303,13 +315,14 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
     const pontos = this.pontosGrafico;
     const objetivoPorPonto = this.objetivoGraficoPorPonto;
     const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutosEquivalentes), 1);
-    return (objetivoPorPonto / maximo) * 100;
+    return 7 + ((objetivoPorPonto / maximo) * 70);
   }
 
   get objetivoGraficoPorPonto(): number {
-    return this.periodo === 'dia'
-      ? this.objetivoPeriodo
-      : this.objetivoPeriodo / Math.max(1, this.pontosGrafico.length);
+    if (this.periodo === 'quatroSemanas' || this.periodo === 'ano') {
+      return OBJETIVO_SEMANAL;
+    }
+    return this.periodo === 'dia' ? this.objetivoPeriodo : this.objetivoPeriodo / 7;
   }
 
   intensidadeLabel(intensidade: string): string {
@@ -357,7 +370,7 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
       const atividades = this.atividadesFiltradas.filter((atividade) => this.mesmoDia(new Date(atividade.dataHora), data));
       pontos.push(this.criarPontoAgregado(
         this.chaveDia(data),
-        this.formatarData(data, { day: '2-digit', month: 'short' }),
+        this.formatarDiaMesCurto(data),
         this.formatarData(data, { weekday: 'long', day: '2-digit', month: 'long' }),
         atividades
       ));
@@ -365,30 +378,6 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
     }
 
     return pontos;
-  }
-
-  private criarPontosPorMes(): PontoGrafico[] {
-    const { inicio, fim } = this.intervaloAtual;
-    const pontos: PontoGrafico[] = [];
-    const cursor = new Date(inicio.getFullYear(), inicio.getMonth(), 1);
-
-    while (cursor <= fim) {
-      const ano = cursor.getFullYear();
-      const mes = cursor.getMonth();
-      const atividades = this.atividadesFiltradas.filter((atividade) => {
-        const data = new Date(atividade.dataHora);
-        return data.getFullYear() === ano && data.getMonth() === mes;
-      });
-      pontos.push(this.criarPontoAgregado(
-        `${ano}-${mes}`,
-        this.formatarData(cursor, { month: 'short' }),
-        this.formatarData(cursor, { month: 'long', year: 'numeric' }),
-        atividades
-      ));
-      cursor.setMonth(cursor.getMonth() + 1);
-    }
-
-    return this.comPercentagens(pontos);
   }
 
   private agregarAtividadesPorSemana(): LinhaSemana[] {
@@ -446,11 +435,21 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
   }
 
   private comPercentagens(pontos: PontoGrafico[]): PontoGrafico[] {
-    const objetivoPorPonto = this.periodo === 'dia'
-      ? this.objetivoPeriodo
-      : this.objetivoPeriodo / Math.max(1, pontos.length);
+    const objetivoPorPonto = this.objetivoGraficoPorPonto;
     const maximo = Math.max(objetivoPorPonto, ...pontos.map((ponto) => ponto.minutosEquivalentes), 1);
     return pontos.map((ponto) => ({ ...ponto, percentagem: (ponto.minutosEquivalentes / maximo) * 100 }));
+  }
+
+  private adicionarLabelsMensais(pontos: PontoGrafico[]): PontoGrafico[] {
+    let mesAnterior = -1;
+    return pontos.map((ponto) => {
+      const [ano, mes, dia] = ponto.chave.split('-').slice(0, 3).map(Number);
+      const data = new Date(ano || 0, (mes || 1) - 1, dia || 1);
+      const mesAtual = data.getMonth();
+      const label = mesAtual === mesAnterior ? '' : this.formatarMesCurto(data);
+      mesAnterior = mesAtual;
+      return { ...ponto, label };
+    });
   }
 
   private intensidadePredominante(atividades: AtividadeFisicaPaciente[]): string {
@@ -469,22 +468,32 @@ export class MedicoAtividadeFisicaComponent implements OnInit {
     return {
       mediaModerada: totalIntensidade('moderada') / divisor,
       mediaAlta: totalIntensidade('alta') / divisor,
-      mediaTotal: this.resumo.totalMinutos / divisor
+      mediaTotal: this.resumo.minutosEquivalentes / divisor
     };
   }
 
   private get semanasPeriodo(): number {
-    return Math.max(1, this.diasPeriodo / 7);
+    return Math.max(1, this.agregarAtividadesPorSemana().length);
   }
 
   private calcularPercentagemObjetivoSemanal(totalMinutos: number): number {
-    return Math.round((totalMinutos / recomendacaoModeradaPorPeriodo('semana').minimo) * 100);
+    return Math.round((totalMinutos / OBJETIVO_SEMANAL) * 100);
   }
 
   private obterLabelSemana(inicio: Date, fim: Date): string {
-    const inicioLabel = this.formatarData(inicio, { day: '2-digit', month: 'short' });
-    const fimLabel = this.formatarData(fim, { day: '2-digit', month: 'short', year: 'numeric' });
-    return `${inicioLabel} - ${fimLabel}`;
+    if (inicio.getFullYear() === fim.getFullYear() && inicio.getMonth() === fim.getMonth()) {
+      return `${this.formatarMesCurto(inicio)} ${inicio.getDate()}-${fim.getDate()}`;
+    }
+    return `${this.formatarMesCurto(inicio)} ${inicio.getDate()}-${this.formatarMesCurto(fim)} ${fim.getDate()}`;
+  }
+
+  private formatarDiaMesCurto(data: Date): string {
+    return `${this.formatarMesCurto(data)} ${data.getDate()}`;
+  }
+
+  private formatarMesCurto(data: Date): string {
+    const mes = this.formatarData(data, { month: 'short' }).replace('.', '');
+    return `${mes.charAt(0).toUpperCase()}${mes.slice(1)}`;
   }
 
   private inicioDoDia(data: Date): Date {

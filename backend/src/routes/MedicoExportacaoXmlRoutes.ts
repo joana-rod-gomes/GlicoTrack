@@ -12,7 +12,7 @@ const Plano = require('../models/planoRefeicoes');
 const { verifyTokenByRole, getMedicoForUser, canAccessPacienteId } = require('../middleware/auth');
 const { buildGlycoTrackExportXml } = require('../xml/glycoTrackExportXml');
 const { parseGlycoTrackImportXml } = require('../xml/glycoTrackImportXml');
-const { validateGlycoTrackExportXml } = require('../xml/validateGlycoTrackExportXml');
+const { validateGlycoTrackXmlAgainstXsd } = require('../xml/validateGlycoTrackXmlAgainstXsd');
 
 const requireMedico = verifyTokenByRole(['medico']);
 const xsdPath = path.resolve(__dirname, '../xsd/glycotrack-export.xsd');
@@ -87,22 +87,26 @@ router.post('/gerar', requireMedico, async (req, res) => {
       paciente: access.paciente, tipoDados, dataInicio: req.body.dataInicio, dataFim: req.body.dataFim,
       dataGeracao, refeicoes, insulinas, atividades, alertas, planos
     });
-    const validation = validateGlycoTrackExportXml(xml, xsdPath);
+    const validation = validateGlycoTrackXmlAgainstXsd(xml, xsdPath);
     if (!validation.valid) {
       return res.status(500).json({
-        error: 'O XML gerado nao cumpre o esquema definido.',
-        details: validation.errors.slice(0, 5)
+        success: false,
+        validacaoXsd: false,
+        message: 'XML inválido segundo o XSD.',
+        errors: validation.errors.slice(0, 5)
       });
     }
 
     return res.json({
+      success: true,
+      validacaoXsd: true,
+      message: 'XML validado com sucesso contra o XSD.',
       xml,
       pacienteNome: access.paciente.userId?.name || 'Paciente',
       tipoDados,
       dataInicio: req.body.dataInicio || '',
       dataFim: req.body.dataFim || '',
       dataGeracao: dataGeracao.toISOString(),
-      validacaoXsd: true,
       semDados: refeicoes.length + insulinas.length + atividades.length + alertas.length + planos.length === 0
     });
   } catch (error) {
@@ -142,7 +146,9 @@ router.post('/validar-ficheiro', requireMedico, (req, res) => {
       const validation = parseGlycoTrackImportXml(xml);
       return res.json({
         valido: validation.valid,
-        mensagem: validation.valid ? 'Ficheiro XML válido.' : 'Ficheiro XML inválido.',
+        mensagem: validation.valid
+          ? 'Ficheiro XML válido contra o XSD e as regras de importação.'
+          : 'Ficheiro XML inválido segundo o XSD ou as regras de importação.',
         erros: validation.errors.slice(0, 5)
       });
     } catch (_error) {
