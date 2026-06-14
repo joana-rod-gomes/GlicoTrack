@@ -224,11 +224,13 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
   }
 
   estadoLabel(dia: DiaAlimentarClinico): string {
-    if (dia.comparacaoPlano.estado === 'acima') return 'Acima dos limites';
-    if (dia.comparacaoPlano.estado === 'dentro') return 'Dentro dos limites';
-    if (dia.comparacaoPlano.estado === 'abaixo') return 'Abaixo dos limites';
-    if (dia.comparacaoPlano.estado === 'sem_meta') return 'Sem limite definido para comparação';
-    return 'Sem plano ativo para comparação';
+    if (dia.comparacaoPlano.estado === 'acima') return 'Acima do plano';
+    if (dia.comparacaoPlano.estado === 'dentro') return 'Dentro do plano';
+    if (dia.comparacaoPlano.estado === 'abaixo') return 'Abaixo do plano';
+    if (dia.comparacaoPlano.estado === 'plano_sem_refeicoes' || dia.comparacaoPlano.estado === 'sem_meta') {
+      return 'Plano sem refeições para este dia';
+    }
+    return 'Sem plano ativo nesta data';
   }
 
   temLimite(valor: number | null | undefined): boolean {
@@ -256,6 +258,12 @@ export class HistoricoAlimentarClinicoComponent implements OnInit {
     if (percentagem < 90) return 'abaixo';
     if (percentagem <= 110) return 'dentro';
     return 'acima';
+  }
+
+  diferencaLabel(valor: number | null | undefined, unidade: string): string {
+    const diferenca = Number(valor) || 0;
+    const sinal = diferenca > 0 ? '+' : '';
+    return `${sinal}${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(diferenca)} ${unidade}`;
   }
 
   alimentosLabel(refeicao: RefeicaoAlimentarClinico): string {

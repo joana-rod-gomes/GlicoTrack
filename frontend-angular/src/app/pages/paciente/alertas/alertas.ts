@@ -1,11 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { PacienteService } from '../../../core/services/paciente.service';
 
 @Component({
   selector: 'app-alertas',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './alertas.html',
   styleUrl: './alertas.css'
 })

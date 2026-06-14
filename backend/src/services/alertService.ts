@@ -5,6 +5,7 @@ const InsulinaAdministracao = require('../models/insulinaAdministracao');
 const AtividadeFisica = require('../models/atividadeFisica');
 const AvaliacaoNutricional = require('../models/avaliacaoNutricional');
 const { sincronizarAlertasPlanoDiario } = require('./alertasPlanoDiario');
+const { MENSAGENS_ALERTA } = require('./alertaApresentacao');
 const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 
 const startOfDay = (value?: Date | string) => {
@@ -68,7 +69,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'excesso_acucar',
-      mensagem: 'Foi registada uma refeição com teor elevado de açúcares. Este alerta é apenas informativo e não substitui avaliação clínica.',
+      mensagem: MENSAGENS_ALERTA.excesso_acucar,
       gravidade: 'media',
       dataHora
     });
@@ -82,7 +83,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'excesso_hidratos',
-      mensagem: 'Foi registada uma refeição com teor elevado de hidratos de carbono. Este alerta é apenas informativo e não substitui avaliação clínica.',
+      mensagem: MENSAGENS_ALERTA.excesso_hidratos,
       gravidade: 'media',
       dataHora
     });
@@ -96,7 +97,7 @@ const generateMealAlerts = async (refeicao: any) => {
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'refeicao_inadequada',
-      mensagem: 'A refeição inclui vários alimentos com classificação nutricional vermelha. Este alerta é apenas informativo e não substitui avaliação clínica.',
+      mensagem: MENSAGENS_ALERTA.refeicao_inadequada,
       gravidade: 'alta',
       dataHora
     });
@@ -140,7 +141,7 @@ const generateDailyPatientAlerts = async (pacienteId: string, dateValue?: string
     const alerta = await createAlertIfNotExists({
       pacienteId,
       tipoAlerta: 'refeicao_inadequada',
-      mensagem: 'Existe avaliacao nutricional vermelha neste dia.',
+      mensagem: MENSAGENS_ALERTA.refeicao_inadequada,
       gravidade: 'alta',
       dataHora: dayStart
     });

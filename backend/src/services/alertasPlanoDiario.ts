@@ -1,7 +1,7 @@
 const Alerta = require('../models/alerta');
 const PlanoRefeicoes = require('../models/planoRefeicoes');
 const Refeicao = require('../models/refeicoes');
-const { calcularTotaisPlano } = require('./planoRefeicoesEstruturado');
+const { getTotaisPlanoNaData } = require('./planoRefeicoesEstruturado');
 const { lisbonDateKey, lisbonDayInterval } = require('../utils/lisbonDate');
 const {
   arredondarTotais,
@@ -52,9 +52,12 @@ const sincronizarAlertasPlanoDiario = async (pacienteId: string, value?: Date | 
   const totaisDia = arredondarTotais(refeicoes
     .map((refeicao: any) => mapRefeicaoHistorico(refeicao, refeicao.tipoRefeicao))
     .reduce((total: any, refeicao: any) => somarTotais(total, refeicao.totais), totaisVazios()));
-  const diasSemana = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-  const diaPlano = (plano.dias || []).find((dia: any) => dia.diaSemana === diasSemana[inicio.getDay()]);
-  const metas = arredondarTotais(diaPlano?.totaisDia || calcularTotaisPlano(plano.refeicoes || []));
+  const metasPlano = getTotaisPlanoNaData(plano, dataReferencia);
+  if (!metasPlano) {
+    await Alerta.deleteMany(filtroDia);
+    return [];
+  }
+  const metas = arredondarTotais(metasPlano);
   const excessos = limites
     .map((limite) => ({
       ...limite,

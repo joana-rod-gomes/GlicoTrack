@@ -6,6 +6,7 @@ export interface TotaisAlimentaresClinicos {
   proteina: number;
   gordura: number;
   acucares: number;
+  fibra: number;
 }
 
 export interface AlimentoAlimentarClinico {
@@ -30,16 +31,19 @@ export interface RefeicaoAlimentarClinico {
 }
 
 export interface ComparacaoPlanoAlimentar {
-  estado: 'sem_plano' | 'sem_meta' | 'abaixo' | 'dentro' | 'acima';
+  estado: 'sem_plano' | 'plano_sem_refeicoes' | 'sem_meta' | 'abaixo' | 'dentro' | 'acima';
   planoId: string | null;
   planoTitulo: string | null;
-  metas: Omit<TotaisAlimentaresClinicos, 'acucares'> | null;
+  metas: TotaisAlimentaresClinicos | null;
   percentagens: {
     calorias: number | null;
     hidratos: number | null;
     proteina: number | null;
     gordura: number | null;
+    acucares: number | null;
+    fibra: number | null;
   } | null;
+  diferencas: TotaisAlimentaresClinicos | null;
 }
 
 export interface DiaAlimentarClinico {
