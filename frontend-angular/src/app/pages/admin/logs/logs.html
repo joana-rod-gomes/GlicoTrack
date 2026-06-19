@@ -1,0 +1,80 @@
+<section class="page-header">
+  <span>Auditoria</span>
+  <h1>Logs do sistema</h1>
+  <p>Registos de login, recuperação de palavra-passe e outras ações importantes.</p>
+</section>
+
+<div *ngIf="loading" class="message">A carregar logs...</div>
+<div *ngIf="error" class="message error">{{ error }}</div>
+
+<section class="panel table-wrap" *ngIf="!loading && !error">
+    <div class="toolbar">
+  <select [(ngModel)]="tipoFiltro" (ngModelChange)="paginaAtual = 1">
+    <option value="">Todos os tipos</option>
+    <option value="login">Login</option>
+    <option value="logout">Logout</option>
+    <option value="login_failed">Login falhado</option>
+    <option value="login_blocked">Login bloqueado</option>
+    <option value="forgot_password">Recuperação password</option>
+    <option value="reset_password">Reset password</option>
+    <option value="user_created">Utilizador criado</option>
+    <option value="user_updated">Utilizador atualizado</option>
+    <option value="user_deleted">Utilizador apagado</option>
+  </select>
+
+  <input
+    placeholder="Filtrar por email"
+    [(ngModel)]="emailFiltro"
+    (ngModelChange)="paginaAtual = 1">
+
+  <input
+    placeholder="Pesquisar observações"
+    [(ngModel)]="textoFiltro"
+    (ngModelChange)="paginaAtual = 1">
+
+  <button type="button" class="secondary" (click)="limparFiltros()">
+    Limpar
+  </button>
+</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Tipo</th>
+        <th>Feito por</th>
+        <th>Função</th>
+        <th>Descrição</th>
+        <th>Data/Hora</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let log of logsPaginados">
+        <td>{{ log.tipo }}</td>
+        <td>{{ log.email || '-' }}</td>
+        <td>{{ log.role || '-' }}</td>
+        <td>{{ log.descricao }}</td>
+        <td>{{ log.dataHora | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="pagination-container">
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="paginaAnterior()"
+    [disabled]="paginaAtual === 1">
+    ◀ Anterior
+  </button>
+
+  <span>
+    Página {{ paginaAtual }} de {{ totalPaginas }}
+  </span>
+
+  <button
+    class="btn btn-outline-secondary"
+    (click)="proximaPagina()"
+    [disabled]="paginaAtual === totalPaginas">
+    Seguinte ▶
+  </button>
+
+</div>
+</section>
