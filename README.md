@@ -570,14 +570,6 @@ privacy, audit and data protection measures.
 
 ![XML Import and Export](docs/screenshots/xml-interoperability.png)
 
-### Patient Portal
-
-![Patient Dashboard](docs/screenshots/patient-dashboard.png)
-
-### Administration Portal
-
-![Administrator Dashboard](docs/screenshots/admin-dashboard.png)
-
 -->
 
 ## API Reference
