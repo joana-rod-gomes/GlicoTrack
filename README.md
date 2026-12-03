@@ -267,7 +267,7 @@ flowchart TD
 This separation improves maintainability, modularity,
 independent testing and future extensibility.
 
-<!-- Original architecture diagram from the academic report:
+Original architecture diagram from the academic report:
 ![System Architecture](docs/diagrams/system-architecture.png)
 -->
 
@@ -295,7 +295,7 @@ clinical history.
 MongoDB collections and Mongoose schemas are used to define
 data structures, references and validation rules.
 
-<!-- Original entity-relationship diagram:
+Original entity-relationship diagram:
 ![Entity Relationship Diagram](docs/diagrams/entity-relationship.png)
 -->
 
