@@ -532,9 +532,6 @@ privacy, audit and data protection measures.
 
 ## Application Screenshots
 
-<!-- Uncomment each image after adding the corresponding
-file to docs/screenshots/.
-
 ### Login and Authentication
 
 ![Login Page](docs/screenshots/login.png)
