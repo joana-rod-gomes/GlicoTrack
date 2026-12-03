@@ -14,25 +14,13 @@
 
 ## Overview
 
-GlicoTrack is a full-stack healthcare information system
-designed to support the daily management and clinical
-monitoring of Type 2 Diabetes Mellitus (T2DM).
+GlicoTrack is a full-stack healthcare information system designed to support the daily management and clinical monitoring of Type 2 Diabetes Mellitus (T2DM).
 
-The platform centralizes nutritional information, blood
-glucose readings associated with meals, insulin
-administration records, physical activity, nutritional
-plans and automated alerts.
+The platform centralizes nutritional information, blood glucose readings associated with meals, insulin administration records, physical activity, nutritional plans and automated alerts.
 
-It provides dedicated interfaces for patients, physicians
-and administrators, combining secure role-based access,
-clinical data management, automated nutritional analysis
-and structured XML/XSD interoperability.
+It provides three dedicated user portals — Patient, Physician and Administrator — combining role-based access control, clinical data management, automated nutritional analysis and structured XML/XSD interoperability.
 
-The project demonstrates the practical application of
-Biomedical Engineering, Medical Informatics and Software
-Engineering to chronic disease management.
-
-<!-- Add a screenshot of the physician portal here. -->
+The project demonstrates the practical application of Biomedical Engineering, Medical Informatics and Software Engineering to chronic disease management.
 
 ## Academic Context
 
@@ -49,13 +37,9 @@ Engineering to chronic disease management.
 
 ## My Contribution
 
-**Joana Gomes — Full-Stack Development, Physician Portal,
-Authentication, Interoperability and System Design**
+**Joana Gomes — Full-Stack Development, Physician Portal, Authentication, Interoperability and System Design**
 
-My main responsibilities included the complete development
-of the physician portal, authentication interfaces,
-password recovery, XML interoperability and system
-architecture documentation.
+My main responsibilities included the complete development of the physician-facing portal, authentication interfaces, password recovery, XML interoperability and system architecture documentation.
 
 ### Physician Portal
 
@@ -71,8 +55,7 @@ architecture documentation.
 - Implemented the XML import/export interface.
 - Developed physician profile management.
 - Designed patient-specific sidebar navigation.
-- Organized clinical and behavioral information into
-  structured, role-specific interfaces.
+- Organized clinical and behavioral information into structured, role-specific interfaces.
 
 ### Authentication and Password Recovery
 
@@ -94,10 +77,8 @@ architecture documentation.
 
 - Designed the overall system architecture diagram.
 - Developed the entity-relationship diagram.
-- Documented the interaction between the frontend,
-  backend and database layers.
-- Contributed to the organization of the system's
-  technical documentation.
+- Documented the interaction between the frontend, backend and database layers.
+- Contributed to the organization of the system's technical documentation.
 
 ### Integration and Testing
 
@@ -110,18 +91,11 @@ architecture documentation.
 
 ## Problem Statement
 
-Type 2 Diabetes Mellitus requires continuous monitoring
-of nutritional habits, physical activity, insulin
-administration and other clinical indicators.
+Type 2 Diabetes Mellitus requires continuous monitoring of nutritional habits, physical activity, insulin administration and other clinical indicators.
 
-Relevant patient information is often distributed across
-manual records, isolated applications and verbal reports,
-making longitudinal monitoring more difficult.
+Relevant patient information is often distributed across manual records, isolated applications and verbal reports, making longitudinal monitoring more difficult.
 
-GlicoTrack addresses this problem through a centralized
-digital environment that allows patients to record daily
-information and physicians to access structured data
-from their assigned patients.
+GlicoTrack addresses this problem through a centralized digital environment that allows patients to record daily information and physicians to access structured data from their assigned patients.
 
 ## Project Objectives
 
@@ -133,7 +107,7 @@ from their assigned patients.
 - Support personalized weekly meal plans.
 - Compare actual food consumption with active nutritional plans.
 - Generate rule-based monitoring alerts.
-- Implement secure role-based access control.
+- Implement role-based access control.
 - Enable structured clinical data exchange through XML/XSD.
 
 ## Key Features
@@ -205,78 +179,33 @@ from their assigned patients.
 
 ## System Architecture
 
-GlicoTrack follows a modular, three-tier client-server
-architecture separating presentation, application logic
-and data persistence.
+GlicoTrack follows a modular, three-tier client-server architecture separating the presentation layer, application logic and data persistence.
 
-```mermaid
-flowchart TD
-    P[Patient]
-    M[Physician]
-    A[Administrator]
+![Original System Architecture](docs/diagrams/system-architecture.png)
 
-    P --> FE
-    M --> FE
-    A --> FE
-
-    subgraph Presentation Layer
-        FE[Angular Web Application]
-        UI[Role-Based Interfaces]
-        G[Authentication Guards]
-        I[HTTP Interceptor]
-
-        FE --> UI
-        FE --> G
-        FE --> I
-    end
-
-    I -->|HTTP / JSON / JWT| API
-
-    subgraph Application Layer
-        API[Node.js / Express REST API]
-        AUTH[Authentication and Authorization]
-        SERVICE[Business Logic]
-        NUT[Nutritional Analysis]
-        ALERT[Alert Engine]
-        XML[XML / XSD Processing]
-        ODM[Mongoose]
-
-        API --> AUTH
-        AUTH --> SERVICE
-        SERVICE --> NUT
-        SERVICE --> ALERT
-        SERVICE --> XML
-        SERVICE --> ODM
-    end
-
-    ODM --> DB[(MongoDB)]
-    EXCEL[Excel Nutritional Dataset] --> SERVICE
-    XSD[XSD Schemas] --> XML
-    XML --> DOC[Clinical XML Documents]
-    AUTH --> SMTP[Email Service]
-```
+*Original system architecture diagram developed by Joana Gomes for the Medical Informatics project.*
 
 ### Architectural Design
 
-- Presentation layer: Angular, TypeScript, HTML and CSS.
-- Application layer: Node.js and Express REST API.
-- Persistence layer: MongoDB and Mongoose.
-- Security layer: JWT authentication and role-based authorization.
-- Interoperability layer: XML generation, parsing and XSD validation.
+- **Presentation layer:** Angular, TypeScript, HTML, CSS and Bootstrap, responsible for user interaction and role-specific interfaces.
+- **Application layer:** Node.js and Express REST API, responsible for business logic, data validation and request processing.
+- **Persistence layer:** MongoDB and Mongoose, responsible for structured data storage, retrieval and validation.
+- **Security layer:** JWT authentication, password protection and role-based authorization.
+- **Interoperability layer:** XML generation, parsing and XSD validation.
 
-This separation improves maintainability, modularity,
-independent testing and future extensibility.
+The frontend communicates with the backend through HTTP requests using JSON. Authenticated requests include a JWT token, allowing the backend to validate user identity and permissions.
 
-Original architecture diagram from the academic report:
-![System Architecture](docs/diagrams/system-architecture.png)
--->
+This separation improves maintainability, modularity, independent testing and future extensibility.
 
 ## Data Modeling
 
-The platform uses a structured document-oriented data
-model to represent clinical and behavioral information.
+The platform uses a structured document-oriented data model to represent clinical and behavioral information.
 
-The main domain entities include:
+![Original Entity-Relationship Diagram](docs/diagrams/entity-relationship.png)
+
+*Original entity-relationship diagram developed by Joana Gomes for the Medical Informatics project.*
+
+### Main Domain Entities
 
 - Users
 - Patients
@@ -288,24 +217,15 @@ The main domain entities include:
 - Meal plans
 - Alerts
 
-The data model supports patient ownership, physician-patient
-associations, nutritional data aggregation and longitudinal
-clinical history.
+The data model supports patient ownership, physician-patient associations, nutritional data aggregation and longitudinal clinical history.
 
-MongoDB collections and Mongoose schemas are used to define
-data structures, references and validation rules.
-
-Original entity-relationship diagram:
-![Entity Relationship Diagram](docs/diagrams/entity-relationship.png)
--->
+MongoDB collections and Mongoose schemas are used to define data structures, references and validation rules.
 
 ## Core Algorithms
 
 ### 1. Nutritional Intake Calculation
 
-The system calculates nutritional intake using food
-composition values stored per 100 grams and the actual
-quantity consumed by the patient.
+The system calculates nutritional intake using food composition values stored per 100 grams and the actual quantity consumed by the patient.
 
 For each food item:
 
@@ -314,8 +234,7 @@ Consumed nutrient =
 Nutrient per 100 g × Consumed quantity (g) / 100
 ```
 
-The calculated values are aggregated across all food items
-in a meal.
+The calculated values are aggregated across all food items in a meal.
 
 The system processes:
 
@@ -326,13 +245,11 @@ The system processes:
 - Fat
 - Fiber
 
-Nutritional values can be aggregated across daily, weekly,
-four-week and annual periods.
+Nutritional values can be aggregated across daily, weekly, four-week and annual periods.
 
 ### 2. Nutritional Plan Comparison
 
-The system compares actual nutritional intake with the
-meal plan applicable to the selected patient and date.
+The system compares actual nutritional intake with the meal plan applicable to the selected patient and date.
 
 The algorithm:
 
@@ -343,13 +260,11 @@ The algorithm:
 5. Compares consumption against nutritional objectives.
 6. Presents differences and generates applicable alerts.
 
-This date-based approach prevents comparisons with
-outdated or future nutritional plans.
+This date-based approach prevents comparisons with outdated or future nutritional plans.
 
 ### 3. Rule-Based Alert Generation
 
-The alert engine processes patient records and identifies
-predefined monitoring conditions.
+The alert engine processes patient records and identifies predefined monitoring conditions.
 
 Implemented alert categories include:
 
@@ -361,37 +276,21 @@ Implemented alert categories include:
 - Missing insulin administration records.
 - Missing physical activity records.
 
-```mermaid
-flowchart TD
-    A[Patient Record Created or Updated]
-    A --> B[Validate Input]
-    B --> C[Calculate Nutritional Totals]
-    C --> D[Persist Record]
-    D --> E[Evaluate Alert Rules]
-    E --> F{Alert Applicable?}
-    F -->|Yes| G[Create or Update Alert]
-    F -->|No| H[Remove Obsolete Alert if Present]
-    G --> I[Update Patient Analysis]
-    H --> I
-```
+When a meal is created or updated, the backend validates the input, calculates nutritional totals, persists the record and evaluates the applicable alert rules.
 
-These alerts are based on application rules and have
-not been clinically validated.
+Alerts are created, updated or removed according to the current state of the patient's records.
 
-Missing records do not necessarily indicate that a
-patient failed to administer insulin or perform
-physical activity.
+These alerts are based on application rules and have not been clinically validated.
+
+Missing records do not necessarily indicate that a patient failed to administer insulin or perform physical activity.
 
 ### 4. Duplicate Alert Prevention
 
-The system identifies equivalent alerts using information
-such as patient, alert type and reference date.
+The system identifies equivalent alerts using information such as patient, alert type and reference date.
 
 Existing alerts are checked before new alerts are created.
 
-Database-level constraints reinforce duplicate prevention,
-reducing redundant notifications and maintaining
-consistency when records are edited or reprocessed.
+Database-level constraints reinforce duplicate prevention, reducing redundant notifications and maintaining consistency when records are edited or reprocessed.
 
 ### 5. Nutritional Dataset Integration
 
@@ -405,17 +304,13 @@ The import process:
 4. Converts records into database-compatible documents.
 5. Stores food records in MongoDB.
 
-The imported data is used for meal registration,
-nutritional calculations and weekly meal planning.
+The imported data is used for meal registration, nutritional calculations and weekly meal planning.
 
 ### 6. Dynamic Meal Plan Management
 
-Meal plans are organized by day of the week and contain
-individual meals, foods, quantities, nutritional
-objectives and validity periods.
+Meal plans are organized by day of the week and contain individual meals, foods, quantities, nutritional objectives and validity periods.
 
-The system automatically determines plan status based
-on its start date, end date and suspension status.
+The system automatically determines plan status based on its start date, end date and suspension status.
 
 Supported states:
 
@@ -424,13 +319,11 @@ Supported states:
 - Completed
 - Suspended
 
-This ensures that nutritional analysis uses the
-appropriate plan for the selected date.
+This ensures that nutritional analysis uses the appropriate plan for the selected date.
 
 ## Clinical Data Interoperability
 
-GlicoTrack implements structured clinical data exchange
-using XML and XSD.
+GlicoTrack implements structured clinical data exchange using XML and XSD.
 
 Physicians can select:
 
@@ -446,37 +339,27 @@ Supported export categories include:
 - Alerts
 - Meal plans
 
-The system generates structured XML documents and validates
-them against predefined XSD schemas.
+The system generates structured XML documents and validates them against predefined XSD schemas.
 
-External XML documents are subjected to structural and
-semantic validation before data persistence.
+External XML documents are subjected to structural and semantic validation before data persistence.
 
-Duplicate records are identified to prevent repeated
-importation of equivalent data.
+Duplicate records are identified to prevent repeated importation of equivalent data.
 
-### XML Validation Workflow
+### XML Validation Process
 
-```mermaid
-flowchart TD
-    A[XML Document]
-    A --> B[libxml2 / XSD Validation]
-    B --> C{Valid Structure?}
-    C -->|No| D[Reject Document]
-    C -->|Yes| E[Clinical Business Rule Validation]
-    E --> F{Valid Data?}
-    F -->|No| D
-    F -->|Yes| G[Duplicate Record Detection]
-    G --> H[Persist Accepted Records]
-    H --> DB[(MongoDB)]
-```
+1. Receive or generate an XML document.
+2. Validate the document against the corresponding XSD schema using libxml2.
+3. Reject structurally invalid documents.
+4. Apply clinical business rule validation to imported data.
+5. Identify duplicate records.
+6. Persist accepted records in MongoDB.
 
 ### Available XSD Schemas
 
 | Schema | Purpose |
 |---|---|
-| glycotrack-export.xsd | Physician clinical data export |
-| patient-report.xsd | Complete patient report |
+| `glycotrack-export.xsd` | Physician clinical data export |
+| `patient-report.xsd` | Complete patient report |
 
 Schema location:
 
@@ -494,13 +377,11 @@ backend/examples/xml/
 
 The current implementation uses project-specific XML schemas.
 
-Integration with external clinical systems and adoption
-of HL7 FHIR are future development objectives.
+Integration with external clinical systems and adoption of HL7 FHIR are future development objectives.
 
 ## Security and Access Control
 
-The platform implements security mechanisms appropriate
-to its academic proof-of-concept scope.
+The platform implements security mechanisms appropriate to its academic proof-of-concept scope.
 
 | Mechanism | Implementation |
 |---|---|
@@ -522,60 +403,14 @@ Additional measures:
 - Public registration creates patient accounts only.
 - Password hashes are excluded from queries by default.
 - Password recovery tokens are not written to logs.
-- Backend authorization is enforced independently of
-  frontend interface restrictions.
-- Clinical information access is restricted according
-  to user responsibilities.
+- Backend authorization is enforced independently of frontend interface restrictions.
+- Clinical information access is restricted according to user responsibilities.
 
-Production deployment would require further security,
-privacy, audit and data protection measures.
-
-## Application Screenshots
-
-### Login and Authentication
-
-![Login Page](docs/screenshots/login.png)
-
-![Patient Registration](docs/screenshots/registration.png)
-
-![Password Recovery](docs/screenshots/password-recovery.png)
-
-### Physician Portal — My Patients
-
-![Assigned Patients](docs/screenshots/physician-patients.png)
-
-### Physician Portal — Clinical Overview
-
-![Patient Overview](docs/screenshots/clinical-overview.png)
-
-### Physician Portal — Nutritional Analysis
-
-![Nutritional Analysis](docs/screenshots/nutritional-analysis.png)
-
-### Physician Portal — Insulin Administration
-
-![Insulin History](docs/screenshots/insulin-history.png)
-
-### Physician Portal — Physical Activity
-
-![Physical Activity](docs/screenshots/physical-activity.png)
-
-### Physician Portal — Meal Planning
-
-![Meal Plans](docs/screenshots/meal-plans.png)
-
-![Create Meal Plan](docs/screenshots/create-meal-plan.png)
-
-### Physician Portal — XML Interoperability
-
-![XML Import and Export](docs/screenshots/xml-interoperability.png)
-
--->
+Production deployment would require further security, privacy, audit and data protection measures.
 
 ## API Reference
 
-The backend exposes a REST API for communication with
-the Angular frontend.
+The backend exposes a REST API for communication with the Angular frontend.
 
 | Resource | Base Endpoint |
 |---|---|
@@ -590,8 +425,7 @@ the Angular frontend.
 | Physician Patients | `/api/medico/pacientes` |
 | XML Export | `/api/medico/exportacao-xml` |
 
-Clinical endpoints require JWT authentication and
-appropriate authorization.
+Clinical endpoints require JWT authentication and appropriate authorization.
 
 ## Project Structure
 
@@ -616,6 +450,11 @@ GlicoTrack/
 │           ├── shared/
 │           └── pages/
 │
+├── docs/
+│   └── diagrams/
+│       ├── system-architecture.png
+│       └── entity-relationship.png
+│
 └── README.md
 ```
 
@@ -637,8 +476,7 @@ cd GlicoTrack
 
 ### 2. Environment Configuration
 
-Create `backend/.env` using `backend/.env.example`
-as a template.
+Create `backend/.env` using `backend/.env.example` as a template.
 
 Configure:
 
@@ -647,8 +485,7 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secure_random_secret
 ```
 
-SMTP configuration is also required to enable
-password recovery.
+SMTP configuration is also required to enable password recovery.
 
 Never commit real credentials or environment files.
 
@@ -680,18 +517,15 @@ http://localhost:4300
 
 ### 5. Demonstration Environment
 
-Demonstration accounts and clinical records are intended
-for educational testing in a controlled environment.
+Demonstration accounts and clinical records are intended for educational testing in a controlled environment.
 
-Do not use real patient information or production
-credentials for public demonstrations.
+Do not use real patient information or production credentials for public demonstrations.
 
 ## Testing and Validation
 
 ### REST API Testing
 
-Bruno API Client was used to test backend endpoints
-independently of the frontend.
+Bruno API Client was used to test backend endpoints independently of the frontend.
 
 Testing covered operations related to:
 
@@ -703,8 +537,7 @@ Testing covered operations related to:
 - Alerts
 - Clinical data export
 
-This approach supported endpoint validation, debugging
-and frontend-backend integration.
+This approach supported endpoint validation, debugging and frontend-backend integration.
 
 ### XML Schema Validation
 
@@ -742,8 +575,7 @@ Additional technical documentation is available in:
 
 ## Engineering Challenges
 
-The main technical challenges encountered during
-development included:
+The main technical challenges encountered during development included:
 
 - Implementing access restrictions for different roles.
 - Restricting physicians to their assigned patients.
@@ -757,8 +589,7 @@ development included:
 
 ## Results and Outcomes
 
-The project resulted in a functional academic proof
-of concept for Type 2 Diabetes management.
+The project resulted in a functional academic proof of concept for Type 2 Diabetes management.
 
 Implemented outcomes include:
 
@@ -776,10 +607,7 @@ Implemented outcomes include:
 - Email-based password recovery.
 - REST API testing using Bruno.
 
-GlicoTrack demonstrates how software engineering
-technologies can be integrated into a biomedical
-engineering solution to organize information relevant
-to chronic disease management.
+GlicoTrack demonstrates how software engineering technologies can be integrated into a biomedical engineering solution to organize information relevant to chronic disease management.
 
 ## Current Limitations
 
@@ -789,12 +617,10 @@ to chronic disease management.
 - No clinical validation of alert rules.
 - Project-specific XML schemas rather than HL7 FHIR.
 - No direct integration with external clinical systems.
-- Further security and privacy measures required for
-  production use.
+- Further security and privacy measures required for production use.
 - Further formal testing and clinical evaluation required.
 
-No clinical effectiveness or production-readiness
-claims are made.
+No clinical effectiveness or production-readiness claims are made.
 
 ## Future Development
 
@@ -831,8 +657,7 @@ claims are made.
 
 ## Project Team
 
-GlicoTrack was developed as a collaborative academic
-project by three Biomedical Engineering students.
+GlicoTrack was developed as a collaborative academic project by three Biomedical Engineering students.
 
 | Team Member | Main Responsibilities |
 |---|---|
@@ -842,22 +667,15 @@ project by three Biomedical Engineering students.
 
 ## Disclaimer
 
-GlicoTrack was developed exclusively for academic and
-educational purposes.
+GlicoTrack was developed exclusively for academic and educational purposes.
 
-It is a functional proof of concept and is not a
-certified medical device.
+It is a functional proof of concept and is not a certified medical device.
 
 Its monitoring rules have not been clinically validated.
 
-The platform is not intended to replace professional
-medical advice, diagnosis, treatment or clinical
-decision-making.
+The platform is not intended to replace professional medical advice, diagnosis, treatment or clinical decision-making.
 
-Real-world clinical use would require further clinical
-validation, security assessment, formal testing,
-data protection compliance and appropriate regulatory
-evaluation.
+Real-world clinical use would require further clinical validation, security assessment, formal testing, data protection compliance and appropriate regulatory evaluation.
 
 ## Contact and Portfolio
 
@@ -874,5 +692,4 @@ MSc Student in Biomedical Engineering — FEUP / ICBAS
 
 Academic project completed in June 2026.
 
-Biomedical Engineering · Medical Informatics ·
-Digital Health · Full-Stack Software Development
+Biomedical Engineering · Medical Informatics · Digital Health · Full-Stack Software Development
