@@ -408,6 +408,48 @@ Additional measures:
 
 Production deployment would require further security, privacy, audit and data protection measures.
 
+
+## Application Screenshots
+
+### Login and Authentication
+
+![Login Page](docs/screenshots/login.png)
+
+![Patient Registration](docs/screenshots/registration.png)
+
+![Password Recovery](docs/screenshots/password-recovery.png)
+
+### Physician Portal — My Patients
+
+![Assigned Patients](docs/screenshots/physician-patients.png)
+
+### Physician Portal — Clinical Overview
+
+![Patient Overview](docs/screenshots/clinical-overview.png)
+
+### Physician Portal — Nutritional Analysis
+
+![Nutritional Analysis](docs/screenshots/nutritional-analysis.png)
+
+### Physician Portal — Insulin Administration
+
+![Insulin History](docs/screenshots/insulin-history.png)
+
+### Physician Portal — Physical Activity
+
+![Physical Activity](docs/screenshots/physical-activity.png)
+
+### Physician Portal — Meal Planning
+
+![Meal Plans](docs/screenshots/meal-plans.png)
+
+![Create Meal Plan](docs/screenshots/create-meal-plan.png)
+
+### Physician Portal — XML Interoperability
+
+![XML Import and Export](docs/screenshots/xml-interoperability.png)
+
+
 ## API Reference
 
 The backend exposes a REST API for communication with the Angular frontend.
